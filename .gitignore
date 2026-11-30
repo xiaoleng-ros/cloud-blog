@@ -60,13 +60,6 @@ pnpm-debug.log*
 # Temporary debug files
 .d.txt
 
-# 本地浏览器自动化配置目录 / 调试截图（不得入库）
-.chrome-prof*/
-.debug-nav.png
-.login-dom.html
-.real-admin-login.png
-.theme-*.png
-
 # 方案/设计稿类文档（个人工作笔记，禁止入库）
 # 命名匹配即视为草稿，正式规范请落到代码内注释或 README 对应章节
 **/*-style-guide.md
