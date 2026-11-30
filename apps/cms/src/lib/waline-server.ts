@@ -537,7 +537,7 @@ export async function updateComment(id: number, patch: Record<string, unknown>):
     if (patch.comment !== undefined) {
       // 更新内容时重新清洗
       const sanitized = sanitizeComment(String(patch.comment))
-      const ci = sets.indexOf('comment = $1')
+      const _ci = sets.indexOf('comment = $1')
       // 找到 comment 那个 $N 替换为 sanitized
       const commentIdx = allowed.indexOf('comment')
       if (commentIdx >= 0) {

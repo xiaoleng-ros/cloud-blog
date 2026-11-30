@@ -73,9 +73,9 @@ check(Boolean(frameSrc), 'CSP_POLICY 里没有 frame-src 指令')
 
 if (frameSrc) {
   const allowed = frameSrc.replace(/^frame-src\s+/, '').split(/\s+/)
-  const sanitizeSchema = readFileSync(join(REPO_ROOT, 'shared', 'md-sanitize-schema.mjs'), 'utf8')
+  const sanitizeSchema = readFileSync(join(REPO_ROOT, 'packages', 'shared', 'md-sanitize-schema.mjs'), 'utf8')
   const block = sanitizeSchema.match(/MD_IFRAME_HOSTS\s*=\s*\[([\s\S]*?)\]/)
-  check(Boolean(block), 'shared/md-sanitize-schema.mjs 里找不到 MD_IFRAME_HOSTS')
+  check(Boolean(block), 'packages/shared/md-sanitize-schema.mjs 里找不到 MD_IFRAME_HOSTS')
 
   if (block) {
     const schemaHosts = [...block[1].matchAll(/'([^']+)'/g)].map((m) => m[1])

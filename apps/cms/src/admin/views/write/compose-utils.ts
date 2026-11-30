@@ -42,6 +42,10 @@ export const idsOf = (
 export interface ComposeFields {
   title: string
   description: string
+  /** 摘要由 AI 生成时所用模型名；手写摘要时为空串（不落库） */
+  descriptionModel?: string
+  /** 文章 URL 末段的英文标识（仅 posts）；留空时前台回退数字 ID */
+  slug?: string
   cover: string
   sticky: number
   mood: string
@@ -55,8 +59,8 @@ export interface ComposeFields {
 /**
  * 组装提交数据
  *
- * posts / notes 现在都以「单选必填的 categories 关系」+ 数据库自增 id 生成 URL，
- * 因此提交体里不再带 slug，categories 传单个 id（关系字段的正确载荷形态）。
+ * posts / notes 都以「单选必填的 categories 关系」定分类段；posts 另外带一个可选的
+ * 英文 slug 作为 URL 末段（留空则前台回退数字 ID），categories 传单个 id（关系字段的正确载荷形态）。
  */
 export const buildPayload = (collection: 'posts' | 'notes', s: ComposeFields): Record<string, unknown> => {
   // 关系字段是单选，取第一个 id；空数组时传 undefined，让后端必填校验报错
@@ -64,7 +68,9 @@ export const buildPayload = (collection: 'posts' | 'notes', s: ComposeFields): R
   return collection === 'posts'
     ? {
         title: s.title,
+        slug: s.slug || undefined,
         description: s.description,
+        descriptionModel: s.descriptionModel || undefined,
         cover: s.cover,
         sticky: s.sticky,
         categories: firstCategory,
@@ -75,6 +81,7 @@ export const buildPayload = (collection: 'posts' | 'notes', s: ComposeFields): R
     : {
         title: s.title || undefined,
         description: s.description,
+        descriptionModel: s.descriptionModel || undefined,
         mood: s.mood,
         date: s.date,
         categories: firstCategory,

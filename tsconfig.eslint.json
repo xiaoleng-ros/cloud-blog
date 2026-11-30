@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowJs": true,
+    "checkJs": false,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "baseUrl": ".",
+    "paths": { "cloud-blog/shared/*": ["packages/shared/*"] }
+  },
+  "include": [
+    "apps/**/*.ts",
+    "apps/**/*.tsx",
+    "apps/**/*.mjs",
+    "packages/shared/**/*.ts",
+    "packages/shared/**/*.mjs",
+    "tests/**/*.ts",
+    "scripts/**/*.mjs",
+    "*.mjs"
+  ],
+  "exclude": ["**/node_modules/**", "**/.next/**", "**/.astro/**", "**/dist/**"]
+}

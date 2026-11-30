@@ -15,7 +15,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { PageHeader } from '../../components/PageHeader'
 import { Toast, useToast } from '../../components/Toast'
 import { deleteCategory, describeApiError, listCategoryDocs, type CategoryDoc } from '../lib/api'
-import { CategoryModal, flattenWithDepth, parentIdOf } from './CategoryModal'
+import { CategoryModal, parentIdOf } from './CategoryModal'
 
 interface TreeNode {
   doc: CategoryDoc
@@ -142,7 +142,8 @@ export const CategoriesViewInner = () => {
   const toggle = (id: number) =>
     setCollapsed((prev) => {
       const next = new Set(prev)
-      next.has(id) ? next.delete(id) : next.add(id)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
 
@@ -151,17 +152,15 @@ export const CategoriesViewInner = () => {
   const toggleRow = (id: number) => {
     setSelected((prev) => {
       const next = new Set(prev)
-      next.has(id) ? next.delete(id) : next.add(id)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
   }
 
   const allVisibleSelected = rows.length > 0 && rows.every((r) => selected.has(r.doc.id))
   const toggleSelectAll = () => {
-    setSelected((prev) => {
-      if (allVisibleSelected) return new Set()
-      return new Set(rows.map((r) => r.doc.id))
-    })
+    setSelected(new Set(allVisibleSelected ? [] : rows.map((r) => r.doc.id)))
   }
 
   // ---- 单条删除 ----

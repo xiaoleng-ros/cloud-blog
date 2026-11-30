@@ -44,6 +44,25 @@ function resolvePayloadUrl(): string {
 
 export const PAYLOAD_URL = resolvePayloadUrl()
 
+/**
+ * dev 首刷窗口（毫秒）。进程启动后这段时间内的请求用短超时：
+ *
+ * 背景：`astro dev` 启动时 CMS 往往还没起或正在 Turbopack 冷编译，三个 loader 会各自
+ * 等满 30s 超时才回退假数据，表现为前台 ready 要等 60s+（实测 62s）。
+ * 现在 dev 下首刷用 5s：拿不到就立刻回退 dev-fixtures，content sync 秒级完成，
+ * 之后 schedulePolling 的轮询（仍用 30s 长超时）在后台起来后自动切回真实数据。
+ * build / preview 不受影响（走 30s）。
+ */
+const DEV_FIRST_PAINT_MS = 5_000
+const DEV_FIRST_PAINT_WINDOW_MS = 20_000
+const bootedAt = Date.now()
+
+/** 当前请求应使用的超时：dev 首刷窗口内用短超时，其余按调用方给定值 */
+function resolveTimeout(requested: number): number {
+  if (!import.meta.env.DEV) return requested
+  return Date.now() - bootedAt < DEV_FIRST_PAINT_WINDOW_MS ? Math.min(requested, DEV_FIRST_PAINT_MS) : requested
+}
+
 /** 基于 node:http 的 GET+JSON 请求，超时或非 2xx 时抛错
  *  超时 30s：容忍后台 Turbopack 冷编译 + Supabase pooler 偶发慢查询（免费档连接池
  *  在并发下单查询可达 20s，20s 超时刚好踩在边界上会误杀正常请求） */
@@ -52,7 +71,7 @@ function fetchJson<T>(path: string, timeoutMs = 30000): Promise<T> {
   // http / https 共用同一套 options 与回调签名，按协议选择模块
   const get = url.startsWith('https:') ? httpsGet : httpGet
   return new Promise<T>((resolve, reject) => {
-    const req = get(url, { timeout: timeoutMs, headers: { accept: 'application/json' } }, (res) => {
+    const req = get(url, { timeout: resolveTimeout(timeoutMs), headers: { accept: 'application/json' } }, (res) => {
       let raw = ''
       res.setEncoding('utf8')
       res.on('data', (chunk) => (raw += chunk))
@@ -95,8 +114,12 @@ interface RefDoc {
 interface ApiPost {
   id: number
   title: string
+  /** 文章 URL 末段用的英文 slug；留空时前台回退数字 ID */
+  slug?: string | null
   createdAt: string
   description?: string | null
+  /** 摘要由 AI 生成时所用模型名；手写摘要为 null */
+  descriptionModel?: string | null
   cover?: string | null
   categories?: RefDoc | number
   tags?: (RefDoc | number)[]
@@ -112,6 +135,9 @@ interface ApiNote {
   id: number
   date: string
   title?: string | null
+  description?: string | null
+  /** 摘要由 AI 生成时所用模型名；手写摘要为 null */
+  descriptionModel?: string | null
   mood?: string | null
   categories?: RefDoc | number
   status?: string | null
@@ -317,7 +343,10 @@ export async function fetchPosts(altMap?: Map<string, string>): Promise<MdEntry[
           // 数字 ID 挂在 data.id 上，前台解析路径时用
           id: String(doc.id),
           title: doc.title,
+          slug: doc.slug ?? undefined,
           description: doc.description ?? undefined,
+          // AI 生成摘要时记录所用模型，前台摘要卡片右下角展示；手写摘要为 undefined
+          descriptionModel: doc.descriptionModel ?? undefined,
           // 后台不再维护「发布时间」，前台用创建时间（createdAt）兜底，保证排序与展示正常。
           // 这里是 UTC ISO instant（与时区无关）；「哪天发布」的展示/归档统一由
           // shared/post-utils 的 toShanghaiParts/formatDate 按 Asia/Shanghai 定格
@@ -353,6 +382,8 @@ export async function fetchNotes(): Promise<MdEntry[]> {
         data: {
           date: doc.date,
           title: doc.title ?? undefined,
+          description: doc.description ?? undefined,
+          descriptionModel: doc.descriptionModel ?? undefined,
           mood: doc.mood ?? undefined,
           tags: namesOf(doc.tags)?.map(sanitizeTerm).filter(Boolean) || undefined,
         },

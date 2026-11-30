@@ -178,17 +178,15 @@ export const TagsViewInner = () => {
   const toggleRow = (id: number) => {
     setSelected((prev) => {
       const next = new Set(prev)
-      next.has(id) ? next.delete(id) : next.add(id)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
   }
 
   const allFilteredSelected = filtered.length > 0 && filtered.every((d) => selected.has(d.id))
   const toggleSelectAll = () => {
-    setSelected((prev) => {
-      if (allFilteredSelected) return new Set()
-      return new Set(filtered.map((d) => d.id))
-    })
+    setSelected(new Set(allFilteredSelected ? [] : filtered.map((d) => d.id)))
   }
 
   // ---- 单条删除 ----

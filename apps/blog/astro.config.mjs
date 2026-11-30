@@ -9,7 +9,7 @@ import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import rehypeImgAttrs from 'cloud-blog/shared/rehype-img-attrs.mjs'
 import rehypeLegacyShortcodes from 'cloud-blog/shared/rehype-legacy-shortcodes.mjs'
 import remarkLegacyShortcodes from 'cloud-blog/shared/remark-legacy-shortcodes.mjs'
-import { buildMdSanitizeSchema, mdIframeHostGuard } from 'cloud-blog/shared/md-sanitize-schema.mjs'
+import { buildMdSanitizeSchema, mdIframeHostGuard, mdStyleGuard } from 'cloud-blog/shared/md-sanitize-schema.mjs'
 // Astro 7 的 markdown.processor：astro 自身的可选 peer 依赖，显式声明在 dependencies 里
 import { unified } from '@astrojs/markdown-remark'
 
@@ -150,7 +150,13 @@ function emptySiteGuard() {
  * 这里在 dev/build 启动时把 npm 依赖里的图包拷进 public/，运行时零外链。
  */
 function walineEmojiVendor() {
-  const src = path.join(process.cwd(), 'node_modules', '@waline', 'emojis', 'weibo')
+  // npm workspace 把依赖提升到仓库根 node_modules，但非 workspace 安装（或独立部署
+  // apps/blog）时它仍在 app 自己的 node_modules 下。两处都找，兼容两种布局。
+  const candidateDirs = [
+    path.join(process.cwd(), 'node_modules', '@waline', 'emojis', 'weibo'),
+    path.resolve(process.cwd(), '..', '..', 'node_modules', '@waline', 'emojis', 'weibo'),
+  ]
+  const src = candidateDirs.find((dir) => existsSync(dir)) ?? candidateDirs[0]
   const dest = path.join(process.cwd(), 'public', 'waline-emojis', 'weibo')
   const sync = (logger) => {
     if (!existsSync(src)) {
@@ -193,6 +199,7 @@ export default defineConfig({
         rehypeRaw,
         [rehypeSanitize, buildMdSanitizeSchema(defaultSchema)],
         mdIframeHostGuard,
+        mdStyleGuard,
         rehypeImgAttrs,
       ],
     }),

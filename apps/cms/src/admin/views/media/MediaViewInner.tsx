@@ -19,7 +19,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PageHeader } from '../../components/PageHeader'
 import { Toast, useToast } from '../../components/Toast'
 import { fmt } from '../lib/format'
-import { deleteMedia, deleteMediaBatch, describeApiError, listMedia, updateMedia, type MediaDoc } from '../lib/api'
+import { deleteMedia, deleteMediaBatch, describeApiError, listMedia, updateMedia } from '../lib/api'
 import { MAX_SOURCE_IMAGE_BYTES, uploadMedia } from '../../../lib/media-upload'
 
 const PAGE_SIZE = 20
@@ -120,14 +120,15 @@ export const MediaViewInner = () => {
   const toggleRow = (id: number) => {
     setSelected((prev) => {
       const next = new Set(prev)
-      next.has(id) ? next.delete(id) : next.add(id)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
   }
 
   const allOnPageSelected = rows.length > 0 && rows.every((r) => selected.has(r.id))
   const toggleSelectAll = () => {
-    setSelected((prev) => {
+    setSelected((_prev) => {
       if (allOnPageSelected) return new Set()
       return new Set(rows.map((r) => r.id))
     })
@@ -477,7 +478,10 @@ export const MediaViewInner = () => {
                   type="button"
                   className="manage__action"
                   onClick={() => {
-                    navigator.clipboard.writeText(preview.url).then(() => show('success', 'URL 已复制到剪贴板'))
+                    void navigator.clipboard
+                      .writeText(preview.url)
+                      .then(() => show('success', 'URL 已复制到剪贴板'))
+                      .catch(() => show('error', '复制失败，请手动复制'))
                   }}
                 >
                   复制 URL

@@ -17,7 +17,7 @@
     "paths": {
       "@payload-config": ["./src/payload.config.ts"],
       "@/*": ["./src/*"],
-      "cloud-blog/shared/*": ["../../shared/*"]
+      "cloud-blog/shared/*": ["../../packages/shared/*"]
     },
     "plugins": [
       {

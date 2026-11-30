@@ -16,8 +16,7 @@ import { createHighlighter } from 'shiki'
 import remarkLegacyShortcodes from 'cloud-blog/shared/remark-legacy-shortcodes.mjs'
 import rehypeLegacyShortcodes from 'cloud-blog/shared/rehype-legacy-shortcodes.mjs'
 import { createRehypeImgAttrs } from 'cloud-blog/shared/rehype-img-attrs.mjs'
-import { buildMdSanitizeSchema, mdIframeHostGuard } from 'cloud-blog/shared/md-sanitize-schema.mjs'
-import { site } from './config'
+import { buildMdSanitizeSchema, mdIframeHostGuard, mdStyleGuard } from 'cloud-blog/shared/md-sanitize-schema.mjs'
 
 export const mdSanitizeSchema = buildMdSanitizeSchema(defaultSchema)
 
@@ -170,6 +169,9 @@ export async function renderMarkdown(
     // 空的 <iframe sandbox ...>；mdIframeHostGuard 负责把整个节点删掉。
     // shared/md-sanitize-schema.mjs 的注释明确要求两侧行为一致，此前这边漏挂。
     .use(mdIframeHostGuard)
+    // rehype-sanitize 只按属性名放行 style，不解析 CSS 值；mdStyleGuard 删掉
+    // url(javascript:) / expression() / @import 等危险构造。与 Astro 构建链对齐。
+    .use(mdStyleGuard)
     // createRehypeImgAttrs(map) 返回的是 **transformer**（tree => void），不是 plugin。
     // unified 的 .use() 会把参数当 plugin 调用一次（此时没有 tree 参数），
     // 直接把 transformer 传进去等于什么都没挂 —— 表现为正文图片既没有

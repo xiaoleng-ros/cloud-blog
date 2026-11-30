@@ -43,11 +43,11 @@ const nextConfig = {
     // 实测它也确实没生效（重复导航仍每次发 RSC 请求）。
     dynamicOnHover: true,
   },
-  // cloud-blog/shared/* 是仓库内的 TS 源码（file: 依赖），必须交给 SWC 转译，
+  // cloud-blog/shared/* 是 workspace 子包 packages/shared 的 TS 源码，必须交给 SWC 转译，
   // 否则 Next 默认跳过 node_modules 会导致构建期无法解析 .ts 源码。
   transpilePackages: ['cloud-blog'],
-  // Next 16 起 next build 默认 Turbopack，其项目根取本目录；cloud-blog 是指向仓库根的
-  // file: 依赖，../../shared/* 落在根外会 module-not-found，必须显式上提根到 monorepo 根。
+  // Next 16 起 next build 默认 Turbopack，其项目根取本目录；cloud-blog 是 workspace 子包
+  // packages/shared，../../../packages/shared/* 落在本目录外会 module-not-found，必须显式上提根到 monorepo 根。
   turbopack: { root: path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..') },
   // 全项目无人使用 next/image；置 unoptimized 后 EdgeOne 插件会跳过图像优化
   // loader 注入（见 @edgeone/opennextjs-pages 的 "images.unoptimized detected"），
@@ -63,8 +63,8 @@ const nextConfig = {
   //
   //
   // ⚠️ 千万不要往这里加 `./node_modules/**` 类的 glob（2026-10-22 构建事故）。
-  // 本项目 apps/cms/package.json 有 `"cloud-blog": "file:../.."`，安装后
-  // apps/cms/node_modules/cloud-blog 是指回仓库根的符号链接。一旦追踪 glob 的根
+  // cloud-blog 是 workspace 子包，安装后 apps/cms/node_modules/cloud-blog 是指向
+  // packages/shared 的符号链接。一旦追踪 glob 的根
   // 落在 node_modules 上，nft 会顺着这个链接走回仓库根、再走进 apps/cms/node_modules，
   // 立刻自成一圈，Turbopack 直接报：
   //   'apps/cms/node_modules/cloud-blog' is a symlink causes that causes an infinite loop!

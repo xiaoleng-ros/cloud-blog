@@ -1,13 +1,15 @@
-# 提交/PR 的最小回归门禁。
+# 提交/PR 的回归门禁。
 #
-# 只跑五件事，都是仓库里早已存在但一直靠手动执行的检查：
-#   1. typecheck —— blog 用 `astro check`，cms 用 `tsc --noEmit`；
-#   2. verify:html-inject —— 53 条断言，覆盖 parse5 注入的全部边界（未闭合标签、
+# 七件事：
+#   1. lint —— ESLint（typescript-eslint recommended + prettier），零告警门禁；
+#   2. test —— node:test 单元测试，覆盖 shared/ 净化规则与评论 Markdown 渲染等安全关键路径；
+#   3. typecheck —— blog 用 `astro check`，cms 用 `tsc --noEmit`；
+#   4. verify:html-inject —— 53 条断言，覆盖 parse5 注入的全部边界（未闭合标签、
 #      同名嵌套 article、属性引号形态、data-sync-version 覆盖等）；
-#   3. verify:csp —— 同一份 CSP 策略在 next.config.mjs 与 edgeone.json 两处必须逐字一致；
-#   4. verify:render —— 45 个页面用例的渲染输出必须与基线逐字相同。渲染层拆成
+#   5. verify:csp —— 同一份 CSP 策略在 next.config.mjs 与 edgeone.json 两处必须逐字一致；
+#   6. verify:render —— 45 个页面用例的渲染输出必须与基线逐字相同。渲染层拆成
 #      ./render/* 十几个文件后，「搬家有没有搬错」只能靠输出比对来证明；
-#   5. fmt:check —— Prettier 只做检查不改文件，格式漂移在评审阶段就暴露。
+#   7. fmt:check —— Prettier 只做检查不改文件，格式漂移在评审阶段就暴露。
 #
 # 为什么不在这里跑完整 build：`build:all` 需要连线上 Payload 拉数据（Astro 构建期
 # fetch PUBLIC_PAYLOAD_URL），CI 里没有该凭证，跑起来只会得到模板兜底页。完整构建
@@ -40,20 +42,20 @@ jobs:
         with:
           node-version: '22'
 
-      # 两个 app 各自独立 lockfile（无 workspace），必须分别 npm ci。
-      # blog 的 postinstall 会跑 patch-package（astro+7.4.0.patch），不能加 --ignore-scripts。
-      # 根目录也要装：Prettier 声明在根 devDependencies（fmt 门禁用）。
+      # npm workspaces：根目录一次 npm ci 同时装好根 devDependencies（prettier/eslint）
+      # 与两个 app 的依赖。不能加 --ignore-scripts：blog 的 postinstall 会跑
+      # patch-package（astro+7.4.0.patch）。
       - name: 安装依赖
-        run: |
-          npm ci
-          npm ci --prefix apps/blog
-          npm ci --prefix apps/cms
+        run: npm ci
 
-      - name: 类型检查（blog）
-        run: npm run typecheck --prefix apps/blog
+      - name: Lint
+        run: npm run lint
 
-      - name: 类型检查（cms）
-        run: npm run typecheck --prefix apps/cms
+      - name: 单元测试
+        run: npm test
+
+      - name: 类型检查
+        run: npm run typecheck
 
       - name: HTML 注入行为校验
         run: node apps/cms/scripts/verify-html-inject.mjs

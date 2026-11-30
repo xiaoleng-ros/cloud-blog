@@ -21,7 +21,6 @@ import { DateRangeField } from '../../components/DateField'
 import { Toast, useToast } from '../../components/Toast'
 import { clip, extractNames, fmt, tagPill } from '../lib/format'
 import {
-  ApiError,
   createDoc,
   createTerm,
   fetchTerms,
@@ -85,11 +84,6 @@ const PAGE_SIZE = 10
  * - Payload 的 4xx 业务错误（含 APIError 抛出的中文提示，如分类被引用、无权限）保留原文展示
  * - 5xx 或非 Payload（网络）错误统一为通用文案，避免把 String(err) 原样弹给用户
  */
-const friendlyError = (error: unknown, fallback = '操作失败，请稍后重试'): string => {
-  if (error instanceof ApiError && error.status < 500) return error.message
-  return fallback
-}
-
 export const ManageViewInner = ({ collection }: { collection: Collection }) => {
   const { config } = useConfig()
   const adminRoute = config.routes.admin
@@ -209,17 +203,15 @@ export const ManageViewInner = ({ collection }: { collection: Collection }) => {
   const toggleRow = (id: number) => {
     setSelected((prev) => {
       const next = new Set(prev)
-      next.has(id) ? next.delete(id) : next.add(id)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
   }
 
   const allOnPageSelected = rows.length > 0 && rows.every((r) => selected.has(r.id))
   const toggleSelectAll = () => {
-    setSelected((prev) => {
-      if (allOnPageSelected) return new Set()
-      return new Set(rows.map((r) => r.id))
-    })
+    setSelected(new Set(allOnPageSelected ? [] : rows.map((r) => r.id)))
   }
 
   /**
@@ -322,7 +314,7 @@ export const ManageViewInner = ({ collection }: { collection: Collection }) => {
         docs.push(...next.docs)
       }
       downloadJson(`${collection}-${fmt(new Date().toISOString())}.json`, docs.map(docToExport))
-    } catch (error) {
+    } catch (_error) {
       show('error', '导出失败')
     } finally {
       setBusy(false)
@@ -344,7 +336,7 @@ export const ManageViewInner = ({ collection }: { collection: Collection }) => {
         '-createdAt',
       )
       downloadJson(`${collection}-selected-${fmt(new Date().toISOString())}.json`, res.docs.map(docToExport))
-    } catch (error) {
+    } catch (_error) {
       show('error', '导出失败')
     } finally {
       setBusy(false)

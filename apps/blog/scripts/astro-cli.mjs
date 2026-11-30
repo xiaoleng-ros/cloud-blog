@@ -19,7 +19,8 @@
  *
  * 用法：node scripts/astro-cli.mjs build
  */
-import { cli } from '../node_modules/astro/dist/cli/index.js'
+// npm workspace 后依赖提升到仓库根 node_modules（apps/blog/scripts → ../../../ 是仓库根）
+import { cli } from '../../../node_modules/astro/dist/cli/index.js'
 
 // 与 bin/astro.mjs 一致：把 argv 原样交给 yargs 解析（它会自行 slice(2)）
 await cli(process.argv)

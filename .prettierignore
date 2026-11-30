@@ -5,7 +5,8 @@
 # 生成物：重跑生成命令会被覆盖，格式化只会在每次生成后产生无意义 diff
 apps/cms/src/payload-types.ts
 apps/cms/src/payload-generated-schema.ts
-apps/cms/src/editor/markdown-preview-css.ts
+apps/cms/src/app/(payload)/admin/importMap.js
+apps/cms/next-env.d.ts
 apps/cms/src/migrations/
 
 # 构建与依赖产物

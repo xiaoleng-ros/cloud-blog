@@ -245,7 +245,7 @@ async function main() {
   const siteConfigFile = path.join(CLOUD_BLOG_DIR, 'src/data/site.config.json')
   if (existsSync(siteConfigFile)) {
     const siteConfig = JSON.parse(readFileSync(siteConfigFile, 'utf-8'))
-    let global = await payload.findGlobal({ slug: 'site-settings' })
+    const global = await payload.findGlobal({ slug: 'site-settings' })
 
     // 仅当对应区块为空时才写入默认值，避免覆盖后台已手动修改的内容
     const site = global?.siteName

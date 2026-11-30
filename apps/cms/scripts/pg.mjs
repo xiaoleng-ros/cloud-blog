@@ -2,7 +2,7 @@
 // 本地开发用 PostgreSQL 的按需启停（绿色版 zip 解压在 D:\pglocal，不注册 Windows 服务）。
 //   node scripts/pg.mjs start | stop | status | init
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 
 const PG_HOME = process.env.PG_HOME || 'D:\\pglocal\\pgsql'

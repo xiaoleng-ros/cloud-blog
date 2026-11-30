@@ -8,7 +8,8 @@
  */
 import { Link, useConfig } from '@payloadcms/ui'
 import { usePathname, useRouter } from 'next/navigation'
-import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import type React from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 
 import { ShellIcon } from './icons'

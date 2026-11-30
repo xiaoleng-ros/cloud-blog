@@ -28,7 +28,11 @@ export async function POST(request: Request) {
   if (!ip || !checkFrontendRateLimit(ip)) return err('调用过于频繁，请稍后再试', 429)
 
   let body: { messages?: unknown; temperature?: unknown; maxTokens?: unknown; platformId?: unknown; modelId?: unknown }
-  try { body = await request.json() } catch { return err('请求体必须是 JSON') }
+  try {
+    body = await request.json()
+  } catch {
+    return err('请求体必须是 JSON')
+  }
 
   if (!Array.isArray(body.messages) || body.messages.length === 0 || body.messages.length > MAX_MESSAGES) {
     return err('messages 必须是 1-' + MAX_MESSAGES + ' 条的数组')
@@ -45,7 +49,10 @@ export async function POST(request: Request) {
   const providers = await readProviders()
   const wantedPlatform = body.platformId ? String(body.platformId).trim() : ''
   const provider = wantedPlatform
-    ? providers.find((p) => p.platformId === wantedPlatform && p.enabled !== false && p.allowFrontend && (p.modelIds?.length ?? 0) > 0)
+    ? providers.find(
+        (p) =>
+          p.platformId === wantedPlatform && p.enabled !== false && p.allowFrontend && (p.modelIds?.length ?? 0) > 0,
+      )
     : findFrontendProvider(providers)
   if (!provider) return err('没有可用的前台模型（请到后台开启「允许前台调用」并配置模型）', 404)
 
@@ -68,13 +75,25 @@ export async function POST(request: Request) {
 /** GET：列出前台所有可用模型（每个已选模型一项，供前台切换；不含 Key） */
 export async function GET() {
   const providers = await readProviders()
-  const models: Array<{ platformId: string; platformName: string; modelId: string; modelName: string; current: boolean }> = []
+  const models: Array<{
+    platformId: string
+    platformName: string
+    modelId: string
+    modelName: string
+    current: boolean
+  }> = []
   for (const p of providers) {
     if (p.enabled === false || !p.allowFrontend) continue
     const preset = getPlatformPreset(p.platformId)
     for (const id of p.modelIds ?? []) {
       const name = preset?.models.find((m) => m.id === id)?.name ?? id
-      models.push({ platformId: p.platformId, platformName: preset?.name ?? p.platformId, modelId: id, modelName: name, current: id === p.currentModelId })
+      models.push({
+        platformId: p.platformId,
+        platformName: preset?.name ?? p.platformId,
+        modelId: id,
+        modelName: name,
+        current: id === p.currentModelId,
+      })
     }
   }
   return json({ models })

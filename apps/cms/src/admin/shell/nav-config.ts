@@ -35,6 +35,8 @@ export type NavItem = {
 
 export type NavSection = {
   label: string
+  /** 分组图标（侧栏一级入口用，与「仪表盘」图标同一套视觉） */
+  icon?: ShellIconKey
   items: NavItem[]
   /**
    * 单条目分组压平成一级导航项：只渲染那条菜单本身，不显示分组标题与折叠箭头。
@@ -52,6 +54,7 @@ export const navSections: NavSection[] = [
   },
   {
     label: '创作',
+    icon: 'write',
     items: [
       { label: '写文章', path: '/write-post', icon: 'write', keywords: 'compose post xie wenzhang' },
       { label: '写随笔', path: '/write-note', icon: 'note', keywords: 'compose note suibi' },
@@ -61,6 +64,7 @@ export const navSections: NavSection[] = [
   },
   {
     label: '管理',
+    icon: 'posts',
     items: [
       { label: '文章管理', path: '/collections/posts', icon: 'posts', keywords: 'posts list wenzhang' },
       { label: '随笔管理', path: '/collections/notes', icon: 'notes', keywords: 'notes list suibi' },
@@ -79,10 +83,16 @@ export const navSections: NavSection[] = [
   },
   {
     label: '系统',
+    icon: 'settings',
     items: [
       // 工作台：集中展示待审 / 待处理事项，入口放在「系统」分组最上方
       { label: '工作台', path: '/workbench', icon: 'workbench', keywords: 'workbench gongzuotai daiban pending' },
-      { label: 'AI 模型', path: '/ai-models', icon: 'ai', keywords: 'ai model modelle xinghao siliconflow deepseek openai' },
+      {
+        label: 'AI 模型',
+        path: '/ai-models',
+        icon: 'ai',
+        keywords: 'ai model modelle xinghao siliconflow deepseek openai',
+      },
       { label: '站点设置', path: '/globals/site-settings', icon: 'settings', keywords: 'settings site shezhi' },
       // 更新日志：GitHub 贡献热力图 + 三个仓库的近期提交（紧挨站点设置，同属「系统」）
       {

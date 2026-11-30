@@ -192,6 +192,27 @@ const routeMotion = {
     <title>{pageTitle}</title>
     <link rel="canonical" href={canonicalUrl} />
     {noindex && <meta name="robots" content="noindex, follow" />}
+    {/* 旧地址的浏览器端纠正（等价 301）：
+        静态产物里 /posts/{id}、/posts/{分类}/{id} 都还留着一份完整页面，
+        Astro 静态输出不执行 getStaticPaths 的 redirect，真 301 只有 CMS catch-all 有。
+        dev（Astro 直连 3000）没有那一层，打开旧地址会一直停在旧 URL ——
+        这里在 <head> 里、body 渲染前用 location.replace 换成规范地址，
+        既避免闪现旧内容，也让地址栏始终是规范形态。
+        只在「传入的 canonicalPath 与当前地址不同」时跳，不会自我循环。 */}
+    {canonicalPath && (
+      <script is:inline define:vars={{ canonicalPath }}>
+        (function () {
+          try {
+            var target = new URL(canonicalPath, location.origin)
+            if (target.pathname !== location.pathname) {
+              location.replace(target.pathname + location.search + location.hash)
+            }
+          } catch (e) {
+            /* 地址异常时保持原页面，不要因为跳转逻辑把内容也弄丢 */
+          }
+        })()
+      </script>
+    )}
     <link
       rel="alternate"
       type="application/rss+xml"

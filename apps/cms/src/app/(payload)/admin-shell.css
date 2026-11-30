@@ -33,8 +33,6 @@ html {
      读起来就是上下间距不对；现在居中，上下都是 --shell-header-pad-y。 */
   --shell-header-pad-y: 0.7rem;
   --shell-header-h: calc(var(--shell-row-h) + var(--shell-header-pad-y) * 2 + 2px);
-  /* 标签行在「卡片内容线」基础上再右移的光学补偿量 */
-  --shell-row-x: 10px;
   /* 壳子卡片到屏幕边缘、到侧栏、以及顶栏卡到下方内容之间的统一留白。
      直接跟随内容栅格（--gutter），顶栏卡就悬浮在与其他卡片同宽的空隙里，
      四面（上/左/右/下）读出来是同一个数。 */
@@ -256,23 +254,43 @@ html[data-theme='dark'] .template-minimal__wrap {
   color: var(--theme-elevation-450);
 }
 
-/* 分组标题。
-   间距原先三层叠加：Payload 默认 `.nav-group` 的 margin-bottom:10px +
-   toggle 自己的 margin-top 1.2rem + margin-bottom 0.4rem，折叠态下四个分组
-   之间行距实测约 65px，显得空。这里把外层 margin 归零、toggle 收到 0.5rem/0.3rem，
-   行距降到约 42px：层级仍分得清，但不再散。 */
+/* 分组标题：与「仪表盘」这一级入口统一成同一套菜单项视觉。
+   图标 + 文字、同样的字号/字重/行高/内边距/圆角，hover 也给同样的淡底，
+   于是折叠状态下四个一级入口（仪表盘 / 创作 / 管理 / 系统）读起来是一组。 */
 .nav-group {
   margin-bottom: 0;
 }
 
 .nav-group__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   width: calc(100% - 1.5rem);
-  margin: 0.5rem 0.75rem 0.3rem;
-  color: var(--theme-elevation-450);
+  margin: 0.2rem 0.75rem;
+  padding: 0.62rem 0.75rem;
+  border-radius: var(--shell-radius-sm);
+  color: var(--theme-elevation-600);
+  font-size: 0.93rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
 }
 
 .nav-group__toggle:hover {
-  color: var(--accent-text);
+  background: var(--theme-elevation-0);
+  color: var(--theme-elevation-900);
+  box-shadow: 0 1px 3px rgb(20 27 38 / 0.05);
+}
+
+/* 分组标题里的图标与菜单项图标同尺寸、同左对齐位置 */
+.nav-group__title .shell-icon {
+  flex-shrink: 0;
+  width: 1.15rem;
+  height: 1.15rem;
+  opacity: 0.85;
 }
 
 /* 菜单项：图标 + 文字，激活态用淡蓝底 + 左侧指示条。
@@ -293,15 +311,15 @@ html[data-theme='dark'] .template-minimal__wrap {
   box-shadow: 0 1px 3px rgb(20 27 38 / 0.05);
 }
 
-/* 压平成一级的菜单项（仪表盘）：外面没有分组标题，左缩进回到「分组标题那一档」
-   （.nav-group__toggle 的文字起点 = margin 0.75rem + padding 0.5rem），
-   而不是子项那种深一级的 1.75rem，否则会像个没爹的孤儿项往右缩。 */
+/* 压平成一级的菜单项（仪表盘）：与分组标题用完全相同的 margin / padding-left / gap，
+   于是四个一级入口（仪表盘 / 创作 / 管理 / 系统）的图标和文字起点落在同一条线上；
+   子项仍是 1.75rem 深一档，层级不丢。 */
 .nav__link--top {
-  margin: 0.2rem 0.75rem 0.4rem;
-  padding-left: 0.5rem;
+  margin: 0.2rem 0.75rem;
+  padding-left: 0.75rem;
   gap: 0.5rem;
   font-weight: 600;
-  color: var(--theme-elevation-700);
+  color: var(--theme-elevation-600);
 }
 
 .nav__link--active {
@@ -510,10 +528,9 @@ html[data-theme='dark'] .shell-header__brand img {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  /* 两卡边缘重合、描边同线：标签行缩进卡片自身的内边距就落在内容起始线上，
-     左侧再叠 --shell-row-x 的光学补偿，右侧保持与内容右边缘对齐。 */
-  padding: var(--shell-header-pad-y) var(--card-pad-x) var(--shell-header-pad-y)
-    calc(var(--card-pad-x) + var(--shell-row-x));
+  /* 两卡边缘重合、描边同线：标签行与内容卡片用同一个 --card-pad-x 内边距，
+     左右文字起点严格对齐（不再加光学补偿，否则标签行比内容卡内文字右移一截）。 */
+  padding: var(--shell-header-pad-y) var(--card-pad-x);
   border: 1px solid var(--shell-line);
   border-radius: var(--shell-radius);
   background: var(--shell-gradient);

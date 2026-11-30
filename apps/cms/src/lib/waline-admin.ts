@@ -1,8 +1,6 @@
-import { Client } from 'pg'
-import { resolvePgTls } from './pg-tls'
 import { identityOf, lookupAddrs } from './comment-identity'
 import { commentToPlainText } from './comment-markdown'
-import { WalineServerError, ensureAdminAccount, table, withDb, type RawComment } from './waline-server'
+import { WalineServerError, ensureAdminAccount, table, withDb } from './waline-server'
 
 /**
  * 后台评论管理 —— 直接操作 wl_* 表，不再通过 HTTP 转发 Waline。

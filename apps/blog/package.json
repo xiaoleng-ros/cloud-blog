@@ -8,8 +8,7 @@
     "dev:proxy": "concurrently \"node proxy.mjs\" \"astro dev --port 3000\" --names proxy,astro --prefix-colors cyan,green",
     "build": "node scripts/astro-cli.mjs build",
     "preview": "astro preview",
-    "typecheck": "astro check",
-    "postinstall": "patch-package"
+    "typecheck": "astro check"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.3.3",
@@ -17,7 +16,7 @@
     "@waline/client": "^3.16.1",
     "@waline/emojis": "^1.4.0",
     "astro": "^7.4.0",
-    "cloud-blog": "file:../..",
+    "cloud-blog": "*",
     "gray-matter": "^4.0.3",
     "rehype-raw": "^7.0.0",
     "rehype-sanitize": "^6.0.0"
@@ -26,7 +25,6 @@
     "@astrojs/check": "^0.9.10",
     "@types/node": "^26.6.4",
     "concurrently": "^10.0.6",
-    "patch-package": "^8.0.0",
     "typescript": "^5.7.2"
   }
 }

@@ -9,7 +9,7 @@
  * - 骨架常驻：目录与面板框架立即渲染，/api/users/me 数据到达前用占位符
  * - 操作结果使用浮层 toast（自动消失）展示，不占正文布局
  */
-import React, { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { PASSWORD_RULE_TEXT, validatePasswordStrength } from '../../lib/password'
 import { REQUEST_TIMEOUT_MS } from './lib/api'

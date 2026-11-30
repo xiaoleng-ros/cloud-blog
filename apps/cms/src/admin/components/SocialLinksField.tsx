@@ -10,7 +10,8 @@
  * - 序列化后仍然写回 textarea 字符串，保证前台 parseSocials 无需改动
  */
 import { FieldLabel, useField } from '@payloadcms/ui'
-import React, { useCallback, useMemo } from 'react'
+import type React from 'react'
+import { useCallback, useMemo } from 'react'
 // 平台圆点颜色取自前台图标表的官方色：后台色板与前台显示不会各说各话
 import { BRAND_ICONS } from 'cloud-blog/shared/icon-paths'
 import { socialIconFor } from 'cloud-blog/shared/site-defaults'

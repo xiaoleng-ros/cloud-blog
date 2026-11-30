@@ -14,9 +14,8 @@ import {
   OFFLINE_SOCIALS,
   socialIconFor,
 } from 'cloud-blog/shared/site-defaults'
-import { siteAge } from 'cloud-blog/shared/site-age'
+
 import type { SyncData } from './config'
-import { site } from './config'
 
 export function parseSocials(raw?: string): Array<{ platform: string; href: string }> {
   if (!raw) return []

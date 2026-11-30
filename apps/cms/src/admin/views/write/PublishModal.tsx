@@ -16,6 +16,10 @@ export interface PublishMeta {
   sticky?: number
   mood?: string
   date?: string
+  /** 摘要由 AI 生成时所用模型名；手写摘要为空 */
+  descriptionModel?: string
+  /** 文章 URL 末段的英文标识（仅 posts 使用）；留空时前台回退数字 ID */
+  slug?: string
 }
 
 interface Props {
@@ -50,6 +54,11 @@ export const PublishModal: React.FC<Props> = ({
   // 表单状态（初始值来自传入草稿）
   const [title, setTitle] = useState(initial.title ?? '')
   const [description, setDescription] = useState(initial.description ?? '')
+  // 摘要生成模型：点星星后由接口返回，随 meta 一起落库，前台摘要卡片右下角展示。
+  // 手改摘要时清空——否则会把「AI 生成」的署名留在人工撰写的文案上。
+  const [descriptionModel, setDescriptionModel] = useState(initial.descriptionModel ?? '')
+  // 文章 URL 末段（仅 posts）；留空时前台用数字 ID 兜底
+  const [slug, setSlug] = useState(initial.slug ?? '')
   const [cover, setCover] = useState(initial.cover ?? '')
   const [categoryIds, setCategoryIds] = useState<number[]>(initial.categoryIds ?? [])
   // 标签走「文本框唯一数据源」：勾选卡片只是把名字写进这段文本，手打新名字也写进这里。
@@ -88,13 +97,64 @@ export const PublishModal: React.FC<Props> = ({
     return () => ro.disconnect()
   })
 
-  /** 星星按钮：调用模型根据正文生成标题 + 摘要 */
-  const generateMeta = async () => {
+  /**
+   * 星星按钮：根据正文生成内容。
+   *
+   * 标题与摘要各有一个星星，必须**只更新自己那一个字段** ——
+   * 之前两个按钮共用一个「生成标题+摘要」的调用，点摘要把标题也覆盖掉，
+   * 已经手动定好的标题会被无声改掉，这是不可接受的副作用。
+   */
+  const generateMeta = async (target: 'title' | 'description') => {
     if (aiBusy) return
     setError('')
     setAiTip('')
     if (!content.trim()) {
-      setError('正文还是空的，先写点内容再让 AI 生成标题和摘要。')
+      setError(
+        target === 'title'
+          ? '正文还是空的，先写点内容再让 AI 生成标题。'
+          : '正文还是空的，先写点内容再让 AI 生成摘要。',
+      )
+      return
+    }
+    setAiBusy(true)
+    try {
+      // 把「当前已有的内容」当作上次结果发过去：再次点星星时模型会换一种写法，
+      // 而不是把同一句话原样吐回来。首次生成时这些字段为空，不影响结果。
+      const previous = (target === 'title' ? title : description).trim()
+      const res = await fetch('/api/admin/ai-compose', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'meta', target, content, previous: previous || undefined }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error((data as { error?: string }).error || '生成失败')
+      const model = String((data as { model?: string }).model ?? '').trim()
+      if (target === 'title') {
+        const title = String((data as { title?: string }).title ?? '').trim()
+        if (title) setTitle(title)
+        setAiTip('已生成标题')
+      } else {
+        const description = String((data as { description?: string }).description ?? '').trim()
+        if (description) {
+          setDescription(description)
+          setDescriptionModel(model)
+        }
+        setAiTip('已生成摘要')
+      }
+    } catch (e) {
+      setError('AI 生成失败：' + (e as Error).message)
+    } finally {
+      setAiBusy(false)
+    }
+  }
+
+  /** 星星按钮：根据正文生成英文 URL 标识（slug） */
+  const generateSlug = async () => {
+    if (aiBusy) return
+    setError('')
+    setAiTip('')
+    if (!content.trim()) {
+      setError('正文还是空的，先写点内容再让 AI 生成 URL 标识。')
       return
     }
     setAiBusy(true)
@@ -102,15 +162,13 @@ export const PublishModal: React.FC<Props> = ({
       const res = await fetch('/api/admin/ai-compose', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'meta', content }),
+        body: JSON.stringify({ action: 'slug', content, previous: slug.trim() || undefined }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error((data as { error?: string }).error || '生成失败')
-      const title = String((data as { title?: string }).title ?? '').trim()
-      const description = String((data as { description?: string }).description ?? '').trim()
-      if (title) setTitle(title)
-      if (description) setDescription(description)
-      setAiTip('已生成标题与摘要')
+      const next = String((data as { slug?: string }).slug ?? '').trim()
+      if (next) setSlug(next)
+      setAiTip('已生成 URL 标识')
     } catch (e) {
       setError('AI 生成失败：' + (e as Error).message)
     } finally {
@@ -204,6 +262,8 @@ export const PublishModal: React.FC<Props> = ({
     await onConfirm({
       title: title.trim(),
       description: description.trim(),
+      descriptionModel: descriptionModel.trim() || undefined,
+      slug: slug.trim() || undefined,
       cover: cover.trim(),
       categoryIds,
       tagIds,
@@ -262,22 +322,82 @@ export const PublishModal: React.FC<Props> = ({
               className="ai-combo__input"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder={isDraft ? '可留空，自动按日期命名' : collection === 'posts' ? '请输入文章标题' : '可输入，或点右侧星星一键生成'}
+              placeholder={
+                isDraft
+                  ? '可留空，自动按日期命名'
+                  : collection === 'posts'
+                    ? '请输入文章标题'
+                    : '可输入，或点右侧星星一键生成'
+              }
             />
             <button
               type="button"
               className="ai-combo__btn"
-              title="根据正文一键生成标题与摘要"
-              aria-label="AI 生成标题与摘要"
-              onClick={() => void generateMeta()}
+              title="根据正文生成标题（不影响已填的摘要）"
+              aria-label="AI 生成标题"
+              onClick={() => void generateMeta('title')}
               disabled={aiBusy || saving}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
                 <path d="M12 2l1.9 5.6L20 9.5l-6.1 1.9L12 17l-1.9-5.6L4 9.5l6.1-1.9L12 2z" />
                 <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
               </svg>
             </button>
           </div>
+
+          {/* URL 标识：仅文章需要。留空则前台回退数字 ID，老文章不受影响。 */}
+          {collection === 'posts' && (
+            <>
+              <label className="publish-modal__label">URL 标识（英文）</label>
+              <div className="ai-combo">
+                <input
+                  type="text"
+                  className="ai-combo__input"
+                  value={slug}
+                  onChange={(e) => setSlug(e.target.value)}
+                  placeholder="如 hello-world，留空则用数字 ID"
+                />
+                <button
+                  type="button"
+                  className="ai-combo__btn"
+                  title="根据正文生成英文 URL 标识"
+                  aria-label="AI 生成 URL 标识"
+                  onClick={() => void generateSlug()}
+                  disabled={aiBusy || saving}
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 2l1.9 5.6L20 9.5l-6.1 1.9L12 17l-1.9-5.6L4 9.5l6.1-1.9L12 2z" />
+                    <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
+                  </svg>
+                </button>
+              </div>
+              {slug.trim() && (
+                <p className="publish-modal__hint">
+                  预览：/posts/{'{分类标识}'}/{slug.trim()}
+                </p>
+              )}
+            </>
+          )}
 
           <label className="publish-modal__label">摘要</label>
           <div className="ai-combo ai-combo--area">
@@ -286,24 +406,38 @@ export const PublishModal: React.FC<Props> = ({
               className="ai-combo__input"
               rows={3}
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => {
+                setDescription(e.target.value)
+                // 手动改过就不再是「AI 生成」的了，清掉署名
+                setDescriptionModel('')
+              }}
               placeholder="可输入，或点右侧星星一键生成摘要"
             />
             <button
               type="button"
               className="ai-combo__btn"
-              title="根据正文一键生成标题与摘要"
-              aria-label="AI 生成标题与摘要"
-              onClick={() => void generateMeta()}
+              title="根据正文生成摘要（不影响已填的标题）"
+              aria-label="AI 生成摘要"
+              onClick={() => void generateMeta('description')}
               disabled={aiBusy || saving}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
                 <path d="M12 2l1.9 5.6L20 9.5l-6.1 1.9L12 17l-1.9-5.6L4 9.5l6.1-1.9L12 2z" />
                 <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
               </svg>
             </button>
           </div>
-          {aiBusy && <p className="publish-modal__ai-tip">AI 正在阅读正文并生成标题与摘要…</p>}
+          {aiBusy && <p className="publish-modal__ai-tip">AI 正在阅读正文…</p>}
           {aiTip && <p className="publish-modal__ai-tip publish-modal__ai-tip--ok">{aiTip}</p>}
 
           {collection === 'posts' && (

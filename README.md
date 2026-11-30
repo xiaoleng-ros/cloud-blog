@@ -76,14 +76,18 @@ cloud/
 ├── 📄 package.json                # 根编排脚本（唯一 devDependency：prettier），exports 暴露 ./shared/*
 ├── 📌 .gitignore
 ├── 🎨 .prettierrc.json / .editorconfig   # 格式化规则（两端同源，编辑器与 CLI 结果一致）
-├── 🤖 .github/workflows/ci.yml    # 提交门禁：typecheck ×2 + 注入断言 + 格式检查
+├── 🤖 .github/workflows/ci.yml    # 提交门禁：lint + 单测 + typecheck + 注入断言 + 格式检查
 ├── 📚 docs/adr/                   # 架构决策记录（唯一允许入库的 docs 子目录）
 ├── 📜 LICENSE                      # GPL-3.0 全文
 └── 🙏 THIRD-PARTY-NOTICES.md       # 第三方来源与署名（clay-blog / ThriveX）
 ```
 
-> `shared/` 的接线方式：两个应用都在各自 `package.json` 里声明依赖 `"cloud-blog": "file:../.."`
-> （指回根包），再通过根包 `exports` 的 `./shared/*` 子路径导入，如 `import { ... } from 'cloud-blog/shared/html-safety'`。
+> `packages/shared` 是 npm workspace 子包，包名 `cloud-blog`，通过 `exports` 的 `./shared/*` 子路径导入，
+> 如 `import { ... } from 'cloud-blog/shared/html-safety'`。两个应用各自声明 `"cloud-blog": "*"` 即可。
+>
+> 整个仓库是 **npm workspaces**（根 `package.json` 的 `workspaces: ["apps/*", "packages/*"]`），
+> 依赖统一提升到根 `node_modules/`，**根目录一次 `npm install` 装好全部**。
+> 两个应用对上游包的补丁（`patches/*.patch`）由根目录的 `postinstall` 统一通过 `patch-package` 应用。
 
 ---
 
@@ -132,7 +136,7 @@ flowchart LR
 ### 快速开始（连线上库）
 
 ```bash
-# 🛠️ 首次：安装两个应用的依赖
+# 🛠️ 首次：在仓库根目录安装全部依赖（workspace 一次装好）
 npm run setup
 
 # 🖥️ 终端 1：博客前端 → http://localhost:3000
@@ -154,7 +158,7 @@ npm run dev:cms
 # 起本地 PG + 后台（端口 5433，库 blog_dev）
 npm run dev:cms:warm     # 按需启停 PG，零常驻；首次需手动 import schema（见 apps/cms/scripts/waline/schema.sql）
 # 或不起预热
-npm run dev:local --prefix apps/cms
+npm run dev:local --workspace=apps/cms
 ```
 
 - 本地 PG 需要自备 `waline_user` 角色与 `waline.wl_*` 表结构（`apps/cms/scripts/waline/README.md` 有说明）；
@@ -166,6 +170,8 @@ npm run dev:local --prefix apps/cms
 ### 通用说明
 
 - 📡 前端构建/开发时从后台 API（`PUBLIC_PAYLOAD_URL`，默认 `http://localhost:9527`）拉取内容；**后台未运行时文章/随笔/项目为空**，但页面仍可正常访问（站点默认值兜底）。
+- ⏱️ dev 启动后 20s 内对后台的请求用 5s 短超时：CMS 还没起或正在冷编译时，loader 秒级回退 `dev-fixtures/` 假数据，`astro dev` 几秒就能 ready；之后的轮询仍用 30s 长超时，后台起来后自动切回真实数据。
+- ⏱️ dev 启动后 20s 内对后台的请求用 5s 短超时：CMS 还没起或正在冷编译时，loader 秒级回退 `dev-fixtures/` 假数据，`astro dev` 几秒就能 ready；之后的轮询仍用 30s 长超时，后台起来后自动切回真实数据。
 - ⚡ 开发期后台数据变更会热同步到前台页面（`payload-hot-reload`：loader 检测变化后 touch 标记文件并广播整页刷新；生产走 SSE + 轮询）。
 - 🔀 需要**同源 `/api/*`**（验证评论、SSE 等依赖同源的行为）时，用 `npm run dev:proxy`：它会在 `4321` 起一个代理并把 Astro 一并拉起；纯 UI 调试跑 `dev:blog` 单进程即可。
 
@@ -332,11 +338,12 @@ curl -s -H "x-csp-token: $CSP_REPORT_TOKEN" https://blog.iceuu.icu/api/csp-repor
 | `apps/cms/scripts/verify-html-inject.mjs`    | 53 条断言校验 `data-sync-block` 注入逻辑（`npm run verify:html-inject`，CI 与构建均执行）                              |
 | `apps/cms/scripts/verify-csp-sync.mjs`       | 校验 CSP 策略在 `next.config.mjs` 与 `edgeone.json` 两处逐字一致（`npm run verify:csp`，CI 与构建均执行）              |
 | `apps/cms/scripts/verify-render-parity.mjs`  | 45 个页面用例比对渲染输出与基线是否逐字相同（`npm run verify:render`，CI 与构建均执行；`--update` 重算基线）           |
-| `apps/cms/scripts/generate-preview-css.mjs`  | 读取 `apps/blog/src/styles/global.css` 生成后台 Markdown 预览样式                                                      |
 | `apps/cms/scripts/warmup.mjs`                | 部署后 / 开发期预热后台接口                                                                                            |
 | `apps/cms/scripts/pg.mjs`                    | 本地绿色版 Postgres 的 `start` / `stop` / `status`                                                                     |
 | `apps/cms/src/scripts/import-markdown.ts`    | 把历史 `apps/blog/src/content` 的 Markdown 导入后台（`npm run import:data`），用于一次性数据迁移，日常维护均在后台完成 |
 | `npm run typecheck`                          | 两个应用的类型检查（`astro check` + `tsc --noEmit`）                                                                   |
+| `npm test`                                   | `node:test` 单元测试（净化白名单 / 评论渲染 / 播放器纯逻辑，安全关键路径）                                             |
+| `npm run lint`                               | ESLint 检查（`lint:fix` 自动修复），CI 零告警门禁                                                                      |
 | `npm run fmt`                                | 用 Prettier 格式化全仓（`fmt:check` 只检查、`fmt:changed` 只看 git 改动）                                              |
 
 ---

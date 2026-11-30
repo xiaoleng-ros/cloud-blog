@@ -1,0 +1,11 @@
+{
+  "name": "cloud-blog",
+  "private": true,
+  "version": "1.0.0",
+  "description": "博客前后台共用的纯逻辑模块（Markdown 净化、文章路径、站点默认值等）。包名保留 cloud-blog，所有 import 路径 cloud-blog/shared/* 不变。",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "exports": {
+    "./shared/*": "./*"
+  }
+}

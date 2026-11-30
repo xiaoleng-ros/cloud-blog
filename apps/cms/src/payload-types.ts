@@ -144,7 +144,15 @@ export interface UserAuthOperations {
 export interface Post {
   id: number;
   title: string;
+  /**
+   * 文章链接末段，如 hello-world → /posts/daily/hello-world。只能用英文字母、数字、连字符。留空则回退用数字 ID。发布后改动会让旧链接失效（会自动 301 到新地址）。
+   */
+  slug?: string | null;
   description?: string | null;
+  /**
+   * 点星星一键生成摘要时自动记录所用模型，前台摘要卡片右下角展示。手写摘要时留空。
+   */
+  descriptionModel?: string | null;
   /**
    * 支持外链 URL 或本地上传图片
    */
@@ -221,6 +229,10 @@ export interface Note {
   date: string;
   title?: string | null;
   description?: string | null;
+  /**
+   * 点星星一键生成摘要时自动记录所用模型。手写摘要时留空。
+   */
+  descriptionModel?: string | null;
   mood?: string | null;
   /**
    * 仅能选择系统里已有的分类，URL 由「分类名 + 随笔 ID」自动拼接
@@ -495,7 +507,9 @@ export interface PayloadMigration {
  */
 export interface PostsSelect<T extends boolean = true> {
   title?: T;
+  slug?: T;
   description?: T;
+  descriptionModel?: T;
   cover?: T;
   categories?: T;
   tags?: T;
@@ -516,6 +530,7 @@ export interface NotesSelect<T extends boolean = true> {
   date?: T;
   title?: T;
   description?: T;
+  descriptionModel?: T;
   mood?: T;
   categories?: T;
   status?: T;

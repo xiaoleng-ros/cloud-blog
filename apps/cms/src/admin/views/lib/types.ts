@@ -18,7 +18,11 @@ export interface ListResponse<T> {
 export interface AdminPost {
   id: number
   title?: string | null
+  /** 文章 URL 末段的英文标识；留空时前台回退数字 ID */
+  slug?: string | null
   description?: string | null
+  /** 摘要由 AI 生成时所用模型名；手写摘要为空 */
+  descriptionModel?: string | null
   cover?: string | null
   categories?: Array<{ id: number; name: string } | number> | { id: number; name: string } | number | null
   tags?: Array<{ id: number; name: string } | number> | null
@@ -37,6 +41,9 @@ export interface AdminNote {
   id: number
   date?: string | null
   title?: string | null
+  description?: string | null
+  /** 摘要由 AI 生成时所用模型名；手写摘要为空 */
+  descriptionModel?: string | null
   mood?: string | null
   categories?: Array<{ id: number; name: string } | number> | { id: number; name: string } | number | null
   tags?: Array<{ id: number; name: string } | number> | null

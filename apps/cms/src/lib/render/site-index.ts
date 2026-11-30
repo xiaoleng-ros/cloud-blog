@@ -19,7 +19,7 @@ import {
 } from 'cloud-blog/shared/post-utils'
 import { groupProjects, projectGroupDomId } from './blocks-about'
 import { noteMonthAnchorIds } from './blocks-notes'
-import { site } from './config'
+
 import { getPostPath } from './util'
 
 export interface SiteIndexEntry {

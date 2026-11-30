@@ -21,7 +21,7 @@
  * - GET /api/notes?sort=-date&limit=5&depth=0       → 最近随笔（消费 docs）
  */
 import { Link, useConfig } from '@payloadcms/ui'
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { REQUEST_TIMEOUT_MS } from './lib/api'
 import { PageHeader } from '../components/PageHeader'
 

@@ -9,10 +9,7 @@ import {
   updateComment,
   updateCounter,
   WalineServerError,
-  ensureAdminAccount,
   normalizeComment,
-  withDb,
-  table,
 } from '../../../../lib/waline-server'
 import { scheduleLazyGc } from '../../../../lib/comment-image-gc'
 import { lookupAddr as prefetchAddr } from '../../../../lib/comment-identity'
@@ -27,8 +24,6 @@ import { clientIp } from '../../../../lib/client-ip'
 export const runtime = 'nodejs'
 // 每次都要实时读写，禁止静态化/缓存
 export const dynamic = 'force-dynamic'
-
-const ADMIN_EMAIL = 'cms-moderation@invalid.local'
 
 /**
  * 鉴权：管理动作（改/删评论）必须来自**真实登录的后台会话**。

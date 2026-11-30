@@ -11,6 +11,7 @@ import {
   getShanghaiPeriod,
   sortPosts,
   getPostDescription,
+  getPostDescriptionModel,
   getPostCategory,
   getPostTags,
   getPostCover,
@@ -29,7 +30,6 @@ export function renderArticleHeader(post: MdEntry): string {
   const category = getPostCategory(post)
   const date = toDate(post.data.date)
   const tags = getPostTags(post)
-  const description = getPostDescription(post)
   const readingMinutes = getReadingMinutes(post)
   const updated = toDate(post.data.updated)
 
@@ -53,8 +53,13 @@ export function renderArticleHeader(post: MdEntry): string {
 /** 文章摘要卡片（锚点 posts/[...slug].astro 的 aside[data-sync-block="articleSummary"]） */
 export function renderArticleSummary(post: MdEntry): string {
   const description = getPostDescription(post)
+  // 右下角署名：仅在摘要确实由 AI 生成时展示，手写摘要保持原样不出现
+  const model = getPostDescriptionModel(post)
+  const modelHtml = model
+    ? `<span class="article-summary__model" title="本摘要由 AI 生成">${escapeHtml(model)}</span>`
+    : ''
   return `<span class="article-summary__label">摘要</span>
-  <p class="article-summary__text">${escapeHtml(description)}</p>`
+  <p class="article-summary__text">${escapeHtml(description)}</p>${modelHtml}`
 }
 
 /** 文章正文内容（锚点 posts/[...slug].astro 的 div[data-sync-block="postContent"]） */

@@ -11,8 +11,10 @@ import {
   getPostCategory,
   getPostCover,
   getPostDescription,
+  getPostDescriptionModel,
   getPostPath,
   getPostPathParams,
+  getPostCategorySegment,
   getPostTags,
   getPostUpdatedDate,
   getReadingMinutes,
@@ -26,10 +28,14 @@ import { supabaseImageTransform } from 'cloud-blog/shared/post-utils';
 export async function getStaticPaths() {
   const posts = sortPosts(await getCollection('posts'));
 
-  // 规范 URL 是 getPostPath() 产出的 /posts/{分类标识}/{id} —— sitemap、RSS、canonical、
-  // CMS 侧渲染全部按这个形态引用；这里额外保留历史 /posts/{id}/ 入口并 301 过去，
-  // 否则旧链接（以及已被搜索引擎收录的地址）会全部 404。
-  // 注：改用「分类标识」之前的历史链接 /posts/{中文分类名}/{id} 由 CMS catch-all 做 301。
+  // 规范 URL 是 getPostPath() 产出的 /posts/{分类标识}/{英文slug 或 ID} ——
+  // sitemap、RSS、canonical、CMS 侧渲染全部按这个形态引用。
+  // 另外为历史形态各生成一份入口，避免旧链接（含已被搜索引擎收录的）404：
+  //   · /posts/{id}                     最早的纯 ID 地址
+  //   · /posts/{分类标识}/{id}          改用 slug 之前的地址
+  // 静态产物里这些旧地址都是一份完整页面（redirect 仅在配置了 adapter 时生效），
+  // 所以同时把 canonical 指向新形态 + noindex；真 301 由 CMS 的 catch-all 负责。
+  // 注：改用「分类标识」之前的 /posts/{中文分类名}/{id} 同样由 CMS catch-all 做 301。
   return [
     ...posts.map((post) => ({
       params: { slug: getPostPathParams(post) },
@@ -39,11 +45,18 @@ export async function getStaticPaths() {
     })),
     ...posts.map((post) => ({
       params: { slug: String(post.id) },
-      // 静态产物里旧地址仍然是一份完整页面（redirect 只在有 adapter 时生效），
-      // 所以同时把 canonical 指向新形态；真 301 由 CMS 的 catch-all 路由负责。
       props: { post, canonicalPath: getPostPath(post) },
       redirect: { to: getPostPath(post), status: 301 as const },
     })),
+    // 上一版地址「分类 + 数字 ID」：文章配了 slug 后它就不再是规范形态，
+    // 但仍要能打开（301 到 slug 版），否则这批已被收录的链接会全部失效。
+    ...posts
+      .filter((post) => String(getPostPathParams(post)).split('/')[1] !== String(post.id))
+      .map((post) => ({
+        params: { slug: `${getPostCategorySegment(post)}/${String(post.id)}` },
+        props: { post, canonicalPath: getPostPath(post) },
+        redirect: { to: getPostPath(post), status: 301 as const },
+      })),
   ];
 }
 
@@ -56,6 +69,8 @@ const { Content, headings } = await render(post);
 const category = getPostCategory(post);
 const tags = getPostTags(post);
 const description = getPostDescription(post);
+// 摘要由 AI 生成时记录的模型名；手写摘要为 undefined，卡片右下角不显示署名
+const descriptionModel = getPostDescriptionModel(post);
 const cover = getPostCover(post);
 const readingMinutes = getReadingMinutes(post);
 const { newer, older } = getAdjacentPosts(posts, post);
@@ -167,6 +182,7 @@ const articleSchema = {
         <aside class="article-summary" data-sync-block="articleSummary" aria-label="文章摘要">
           <span class="article-summary__label">摘要</span>
           <p class="article-summary__text">{description}</p>
+          {descriptionModel && <span class="article-summary__model" title="本摘要由 AI 生成">{descriptionModel}</span>}
         </aside>
 
         <div class="post-content" data-sync-block="postContent">

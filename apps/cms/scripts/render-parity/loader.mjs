@@ -23,7 +23,8 @@ import { dirname, join } from 'node:path'
 const HERE = dirname(fileURLToPath(import.meta.url))
 // scripts/render-parity → scripts → apps/cms → apps → 仓库根
 const REPO_ROOT = join(HERE, '..', '..', '..', '..')
-const SHARED_DIR = pathToFileURL(join(REPO_ROOT, 'shared') + '/')
+// shared 已独立为 workspace 子包 packages/shared（包名仍为 cloud-blog），源码真实路径在此
+const SHARED_DIR = pathToFileURL(join(REPO_ROOT, 'packages', 'shared') + '/')
 
 const EXTS = ['.ts', '.mjs', '.js', '/index.ts']
 

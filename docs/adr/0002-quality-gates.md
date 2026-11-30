@@ -34,20 +34,21 @@
 那里有真实凭证，且 `verify-html-inject.mjs` 也已接进同一条命令——**同一份断言两处复用**，
 CI 负责快速反馈，部署负责最后一道闸。
 
-### 为什么 CI 必须 `npm ci` 三次
+### 为什么 CI 只 `npm ci` 一次
 
-仓库**不是** npm workspace：`apps/blog` 与 `apps/cms` 各自带 `package.json` 与 lockfile，
-根目录原本没有依赖。现在根目录装了 Prettier（`fmt:check` 需要），所以是三次：
+仓库**是** npm workspace（`workspaces: ["apps/*", "packages/*"]`）：根目录一份 lockfile，
+依赖统一提升到根 `node_modules/`。所以只需：
 
 ```yaml
-npm ci                      # 根：prettier
-npm ci --prefix apps/blog   # astro + patch-package
-npm ci --prefix apps/cms    # next + payload
+npm ci # 根：eslint/prettier + apps/blog + apps/cms + packages/shared
 ```
 
-**不能加 `--ignore-scripts`**：`apps/blog` 的 `postinstall` 要跑 `patch-package`
-打上 `patches/astro+7.4.0.patch`（修中文路径编码问题），跳过就等于在未打补丁的
-Astro 上跑类型检查，结果不可信。
+**不能加 `--ignore-scripts`**：根 `postinstall` 要跑 `patch-package` 打上
+`patches/*.patch`（Astro 中文路径编码、Payload Admin 去掉 ProgressBar），跳过就等于
+在未打补丁的包上跑类型检查，结果不可信。
+
+> 历史：2026-11 之前不是 workspace，两个 app 各带 lockfile，CI 要 `npm ci` 三次；
+> 补丁也散在 `apps/*/patches/` 由各自 postinstall 应用，依赖提升后那样会静默失效。
 
 ### 为什么格式检查单独写一个脚本
 

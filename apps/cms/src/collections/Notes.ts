@@ -46,6 +46,16 @@ export const Notes: CollectionConfig = {
     },
     { name: 'title', type: 'text', label: '标题（可选）' },
     { name: 'description', type: 'textarea', label: '摘要（可选）' },
+    {
+      name: 'descriptionModel',
+      type: 'text',
+      label: '摘要生成模型',
+      admin: {
+        description: '点星星一键生成摘要时自动记录所用模型。手写摘要时留空。',
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
     { name: 'mood', type: 'text', label: '心情（可选）' },
     // 随笔分类：单选必填。URL 由「分类名 / 随笔 ID」拼接，不再依赖日期
     {

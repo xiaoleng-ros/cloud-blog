@@ -1,11 +1,23 @@
 /* 由 Payload 生成的后台根布局，不要手动修改被标注的区块 */
 import config from '@payload-config'
 import '@payloadcms/next/css'
+// 本地字体包（不依赖 Google CDN，国内访问稳定）：
+// Inter = 西文 UI 主体，Noto Sans SC = 中文，JetBrains Mono = 数字/等宽标签
+import '@fontsource/inter/400.css'
+import '@fontsource/inter/500.css'
+import '@fontsource/inter/600.css'
+import '@fontsource/inter/700.css'
+import '@fontsource/noto-sans-sc/400.css'
+import '@fontsource/noto-sans-sc/500.css'
+import '@fontsource/noto-sans-sc/700.css'
+import '@fontsource/jetbrains-mono/400.css'
+import '@fontsource/jetbrains-mono/500.css'
 import './admin-theme.css' // 组件层（蓝色系令牌 + Payload 控件与自定义视图样式）
 import './admin-shell.css' // 壳子层（悬浮卡片侧栏 / 固定顶栏 / 多标签 / 暗色），需在后
+import './admin-liquid-glass.css' // 主题覆盖层：Liquid Glass 白+淡绿，最后加载以覆盖前面所有变量
 import type { ServerFunctionClient } from 'payload'
 import { handleServerFunctions, RootLayout } from '@payloadcms/next/layouts'
-import React from 'react'
+import type React from 'react'
 
 import { importMap } from './admin/importMap.js'
 

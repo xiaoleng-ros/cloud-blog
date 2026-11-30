@@ -2,7 +2,7 @@
   "extends": "astro/tsconfigs/strict",
   "compilerOptions": {
     "paths": {
-      "cloud-blog/shared/*": ["../../shared/*"]
+      "cloud-blog/shared/*": ["../../packages/shared/*"]
     }
   }
 }

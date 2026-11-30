@@ -1,39 +1,51 @@
 {
-  "name": "cloud-blog",
+  "name": "cloud-blog-monorepo",
   "private": true,
   "version": "1.0.0",
   "description": "云岫的博客 Monorepo：apps/blog（Astro 前端）+ apps/cms（Payload CMS 后台），两个独立应用可分别部署到 EdgeOne Makers。",
   "license": "GPL-3.0-only",
-  "exports": {
-    ".": "./package.json",
-    "./shared/*": "./shared/*"
-  },
+  "type": "module",
   "engines": {
     "node": ">=20.0.0"
   },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "setup": "npm install --prefix apps/blog && npm install --prefix apps/cms",
-    "dev:blog": "npm run dev --prefix apps/blog",
-    "dev:cms": "npm run dev --prefix apps/cms",
-    "dev:proxy": "npm run dev:proxy --prefix apps/blog",
-    "build:all": "npm run build --prefix apps/blog && npm run build --prefix apps/cms && node apps/cms/scripts/copy-blog-to-public.mjs && node apps/cms/scripts/prerender-blog-shells.mjs && npm run verify:html-inject && npm run verify:csp && npm run verify:render",
+    "setup": "npm install",
+    "dev:blog": "npm run dev --workspace=apps/blog",
+    "dev:cms": "npm run dev --workspace=apps/cms",
+    "dev:proxy": "npm run dev:proxy --workspace=apps/blog",
+    "build:all": "npm run build --workspace=apps/blog && npm run build --workspace=apps/cms && node apps/cms/scripts/copy-blog-to-public.mjs && node apps/cms/scripts/prerender-blog-shells.mjs && npm run verify:html-inject && npm run verify:csp && npm run verify:render",
     "sync:blog": "node apps/cms/scripts/sync-blog-shells.mjs",
     "prerender:blog": "node apps/cms/scripts/prerender-blog-shells.mjs",
     "verify:html-inject": "node apps/cms/scripts/verify-html-inject.mjs",
     "verify:csp": "node apps/cms/scripts/verify-csp-sync.mjs",
     "verify:render": "node apps/cms/scripts/verify-render-parity.mjs",
+    "test": "node --test --experimental-strip-types --experimental-loader ./apps/cms/scripts/render-parity/loader.mjs \"tests/**/*.test.ts\"",
+    "postinstall": "patch-package",
+    "lint": "eslint . --max-warnings=0",
+    "lint:fix": "eslint . --fix",
     "fmt": "node scripts/run-prettier.mjs --write",
     "fmt:check": "node scripts/run-prettier.mjs --check",
     "fmt:changed": "node scripts/run-prettier.mjs --check --changed",
     "typecheck": "npm run typecheck:blog && npm run typecheck:cms",
-    "typecheck:blog": "npm run typecheck --prefix apps/blog",
-    "typecheck:cms": "npm run typecheck --prefix apps/cms",
-    "dev:cms:warm": "npm run dev:warm --prefix apps/cms",
-    "build:blog": "npm run build --prefix apps/blog",
-    "build:cms": "npm run build --prefix apps/cms",
-    "preview:blog": "npm run preview --prefix apps/blog"
+    "typecheck:blog": "npm run typecheck --workspace=apps/blog",
+    "typecheck:cms": "npm run typecheck --workspace=apps/cms",
+    "dev:cms:warm": "npm run dev:warm --workspace=apps/cms",
+    "build:blog": "npm run build --workspace=apps/blog",
+    "build:cms": "npm run build --workspace=apps/cms",
+    "preview:blog": "npm run preview --workspace=apps/blog"
   },
   "devDependencies": {
-    "prettier": "^3.9.6"
+    "@eslint/js": "^9.39.0",
+    "eslint": "^9.39.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.4",
+    "globals": "^16.5.0",
+    "patch-package": "^8.0.0",
+    "prettier": "^3.9.6",
+    "typescript-eslint": "^8.46.3"
   }
 }

@@ -12,7 +12,6 @@ import {
   iconInnerMarkup,
   isBrandIcon,
 } from 'cloud-blog/shared/icon-paths'
-import { CATEGORY_COLORS } from './palette'
 import { escapeAttr } from './util'
 
 export function iconSvg(name: string, size = 20, className?: string, strokeWidth = 1.75): string {

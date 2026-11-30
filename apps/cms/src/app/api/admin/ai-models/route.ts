@@ -14,7 +14,6 @@ import { verifyRequestUser } from '../../../../lib/feishu-session'
 import { isSameOriginRequest } from '../../../../lib/same-origin'
 import {
   callModel,
-  fetchRemoteModels,
   findByPlatform,
   publicProviders,
   readProviders,

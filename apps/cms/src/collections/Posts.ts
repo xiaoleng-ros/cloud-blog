@@ -48,7 +48,46 @@ export const Posts: CollectionConfig = {
   },
   fields: [
     { name: 'title', type: 'text', required: true, label: '标题' },
+    {
+      name: 'slug',
+      type: 'text',
+      label: 'URL 标识（英文）',
+      index: true,
+      admin: {
+        position: 'sidebar',
+        description:
+          '文章链接末段，如 hello-world → /posts/daily/hello-world。只能用英文字母、数字、连字符。留空则回退用数字 ID。发布后改动会让旧链接失效（会自动 301 到新地址）。',
+      },
+      hooks: {
+        // 统一清洗成 URL 安全形态：小写、空白/下划线转连字符、去掉非 ASCII 与危险字符。
+        // 在后台手填了中文或空格也不会产出非法 URL。
+        beforeValidate: [
+          ({ value }) => {
+            if (typeof value !== 'string') return value
+            const cleaned = value
+              .trim()
+              .toLowerCase()
+              .replace(/[\s_]+/g, '-')
+              // 只保留 a-z0-9-（中文等非 ASCII 一律剔除，避免编码成 %E4%B8%AD 这种难读路径）
+              .replace(/[^a-z0-9-]+/g, '-')
+              .replace(/-+/g, '-')
+              .replace(/^-|-$/g, '')
+            return cleaned || null
+          },
+        ],
+      },
+    },
     { name: 'description', type: 'textarea', label: '摘要' },
+    {
+      name: 'descriptionModel',
+      type: 'text',
+      label: '摘要生成模型',
+      admin: {
+        description: '点星星一键生成摘要时自动记录所用模型，前台摘要卡片右下角展示。手写摘要时留空。',
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
     {
       name: 'cover',
       type: 'text',

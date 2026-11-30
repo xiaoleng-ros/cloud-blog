@@ -4,7 +4,7 @@ import { APIError } from 'payload'
 import { verifyRequestUser } from '../../../lib/feishu-session'
 import { isSameOriginRequest } from '../../../lib/same-origin'
 import { validatePasswordStrength } from '../../../lib/password'
-import { getDb, type PayloadDb } from '../../../lib/blog-sync'
+import { getDb } from '../../../lib/blog-sync'
 
 /**
  * 修改密码（需验旧密码）

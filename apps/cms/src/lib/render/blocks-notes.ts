@@ -6,14 +6,12 @@
  */
 
 import type { MdEntry } from '../blog-sync'
-import { type NoteItem, type SkillItem } from 'cloud-blog/shared/about-format'
 import { formatDate, toShanghaiParts } from 'cloud-blog/shared/post-utils'
 import { footerBlocks, renderMorePanel, renderNavLinks } from './blocks-home'
 import type { SyncData } from './config'
 import { site } from './config'
 import { iconSvg } from './icons'
 import { renderMarkdown } from './markdown'
-import { buildSiteIndex } from './site-index'
 import { escapeHtml, toDate } from './util'
 
 export const MOOD: Record<string, string> = {

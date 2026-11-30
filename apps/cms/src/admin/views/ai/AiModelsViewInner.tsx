@@ -131,7 +131,7 @@ export function AiModelsViewInner() {
   const [providers, setProviders] = useState<Provider[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [savedAt, setSavedAt] = useState<number | null>(null)
+  const [_savedAt, setSavedAt] = useState<number | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<number | null>(null)
   const [testPlatform, setTestPlatform] = useState('')
@@ -155,7 +155,7 @@ export function AiModelsViewInner() {
     }
   }, [show])
   useEffect(() => {
-    load()
+    void load()
   }, [load])
 
   useEffect(() => {
@@ -207,7 +207,9 @@ export function AiModelsViewInner() {
       })
       if (seq !== saveSeq.current) return
       setProviders(data.providers)
-      setTestPlatform((prev) => (data.providers.some((p) => p.platformId === prev) ? prev : data.providers[0]?.platformId || ''))
+      setTestPlatform((prev) =>
+        data.providers.some((p) => p.platformId === prev) ? prev : data.providers[0]?.platformId || '',
+      )
       setSavedAt(Date.now())
     } catch (e) {
       if (seq !== saveSeq.current) return
@@ -318,14 +320,32 @@ export function AiModelsViewInner() {
         <div className="ai-save-state" aria-live="polite">
           {saving ? (
             <>
-              <svg className="ai-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+              <svg
+                className="ai-spin"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+              >
                 <path d="M21 12a9 9 0 1 1-6.219-8.56" />
               </svg>
               保存中…
             </>
           ) : (
             <>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <path d="M20 6 9 17l-5-5" />
               </svg>
               已自动保存
@@ -634,7 +654,7 @@ export function AiModelsViewInner() {
                 </div>
                 <button
                   className="ai-btn ai-btn--primary ai-btn--block"
-                  onClick={runTest}
+                  onClick={() => void runTest()}
                   disabled={testing || !testPlatform}
                 >
                   {testing ? (

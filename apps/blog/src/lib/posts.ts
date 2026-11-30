@@ -1,5 +1,5 @@
 import type { CollectionEntry } from 'astro:content'
-import { getPostCategorySegment } from 'cloud-blog/shared/post-utils'
+import { getPostCategorySegment, getPostSlugSegment } from 'cloud-blog/shared/post-utils'
 import { SITE_DEFAULTS } from './site-defaults'
 
 // 通用文章工具函数从共享包重导出，保证前台各页面调用不变
@@ -10,6 +10,7 @@ export {
   getPostCategory,
   getPostCover,
   getPostDescription,
+  getPostDescriptionModel,
   getPostExcerpt,
   getPostTags,
   getReadingMinutes,
@@ -21,6 +22,7 @@ export {
   getCategoryPath,
   getTagPath,
   getPostCategorySegment,
+  getPostSlugSegment,
   sanitizeSlug,
   getPostsByCategory,
   getPostsByTag,
@@ -73,7 +75,10 @@ export function getPostPath(post: BlogPost) {
  * 而 CMS 的路由拿到的是解码后的分类段，两边对不上就会 404。
  */
 export function getPostPathParams(post: BlogPost) {
-  return `${postCategoryName(post)}/${String(post.id)}`
+  // 末段优先用英文 slug（/posts/daily/hello-world），没填才回退数字 ID。
+  // 详见 shared/post-utils 的 getPostSlugSegment。
+  const segment = getPostSlugSegment(post) ?? String(post.id)
+  return `${postCategoryName(post)}/${segment}`
 }
 
 /** 文章绝对 URL */

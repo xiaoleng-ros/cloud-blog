@@ -132,6 +132,8 @@ export const ComposeView: React.FC<Props> = ({ collection, title }) => {
           setMeta({
             title: doc.title ?? '',
             description: doc.description ?? '',
+            descriptionModel: doc.descriptionModel ?? '',
+            slug: doc.slug ?? '',
             cover: doc.cover ?? '',
             categoryIds: idsOf(doc.categories),
             tagIds: idsOf(doc.tags),
@@ -142,6 +144,8 @@ export const ComposeView: React.FC<Props> = ({ collection, title }) => {
           setContent(doc.content ?? '')
           setMeta({
             title: doc.title ?? '',
+            description: doc.description ?? '',
+            descriptionModel: doc.descriptionModel ?? '',
             mood: doc.mood ?? '',
             date: doc.date ? String(doc.date).slice(0, 10) : formatDate(new Date()),
             categoryIds: idsOf(doc.categories),
@@ -271,6 +275,8 @@ export const ComposeView: React.FC<Props> = ({ collection, title }) => {
         const payload = buildPayload(collection, {
           title: titleValue,
           description: m.description ?? '',
+          descriptionModel: m.descriptionModel,
+          slug: m.slug,
           cover: m.cover ?? '',
           sticky: m.sticky ?? 0,
           mood: m.mood ?? '',
@@ -335,6 +341,8 @@ export const ComposeView: React.FC<Props> = ({ collection, title }) => {
       const payload = buildPayload(collection, {
         title: m.title || meta.title || '',
         description: m.description ?? '',
+        descriptionModel: m.descriptionModel,
+        slug: m.slug,
         cover: m.cover ?? '',
         sticky: m.sticky ?? 0,
         mood: m.mood ?? '',

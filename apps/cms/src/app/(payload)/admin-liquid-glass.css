@@ -1,0 +1,622 @@
+/* ====================================================================================
+   后台主题 · Liquid Glass（白 + 高级淡绿）—— 覆盖层，最后加载
+   ------------------------------------------------------------------------------------
+   不修改 admin-theme.css / admin-shell.css 的任何规则，只重定义它们的 CSS 变量，
+   并给关键表面加 backdrop-filter 玻璃材质。想回退：删掉 layout.tsx 里这一行 import。
+
+   设计语言：Apple Liquid Glass（WWDC 2025）+ shadcn 克制体系
+   · 玻璃：半透明表面 + 背景模糊 + 内高光边缘
+   · 连续曲率大圆角
+   · 主色：鼠尾草薄荷绿 #5ba37d（降饱和，不荧光）；暗色提亮为 #7cc99e
+   · 暗色：纯黑底（OLED）
+   ==================================================================================== */
+
+/* ---------- 字体令牌：覆盖 Payload 内置 --font-body / --font-mono ----------
+   Payload 的表单控件、标题、按钮都吃这两个变量而非继承 body，
+   在这里统一指向本地字体包，整个后台（含原生控件）字体才一致。 */
+:root {
+  --font-body: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-serif: 'Noto Sans SC', Georgia, serif;
+}
+
+/* ---------- 亮色变量覆盖 ---------- */
+:root {
+  /* 页面画布：带极淡绿调的米白，叠加环境光晕（见 body 渐变） */
+  --theme-elevation-50: #f5f7f5;
+  --theme-bg: #f5f7f5;
+
+  /* 玻璃表面：半透明白。所有用 var(--theme-elevation-0) 作背景的卡片都会变玻璃 */
+  --theme-elevation-0: rgba(255, 255, 255, 0.74);
+
+  /* 浅填充 / 边框灰阶：中性偏绿，不冷不暖 */
+  --theme-elevation-100: #eef2ee;
+  --theme-elevation-150: #e6ebe6;
+  --theme-elevation-200: #dbe3dc;
+  --theme-elevation-250: #cdd7cf;
+  --theme-elevation-300: #b8c5bb;
+  --theme-elevation-350: #9dab9f;
+  --theme-elevation-400: #7e8c7f;
+  --theme-elevation-450: #6b7a6c;
+  --theme-elevation-500: #5c6a5d;
+  --theme-elevation-550: #4f5c50;
+  --theme-elevation-600: #435044;
+  --theme-elevation-650: #39453a;
+  --theme-elevation-700: #303a31;
+  --theme-elevation-750: #283229;
+  --theme-elevation-800: #212a22;
+  --theme-elevation-850: #1b221c;
+  --theme-elevation-900: #141a15;
+  --theme-elevation-950: #0e130f;
+
+  --color-base-0: rgba(255, 255, 255, 0.74);
+  --color-base-50: #f5f7f5;
+  --color-base-100: #eef2ee;
+  --color-base-150: #e6ebe6;
+  --color-base-200: #dbe3dc;
+  --color-base-250: #cdd7cf;
+  --color-base-300: #b8c5bb;
+  --color-base-350: #9dab9f;
+  --color-base-400: #7e8c7f;
+  --color-base-450: #6b7a6c;
+  --color-base-500: #5c6a5d;
+  --color-base-550: #4f5c50;
+  --color-base-600: #435044;
+  --color-base-650: #39453a;
+  --color-base-700: #303a31;
+  --color-base-750: #283229;
+  --color-base-800: #212a22;
+  --color-base-850: #1b221c;
+  --color-base-900: #141a15;
+  --color-base-950: #0e130f;
+  --color-base-1000: #070a08;
+
+  /* 文字 */
+  --theme-text: #1a1d1b;
+  --theme-input-bg: rgba(255, 255, 255, 0.85);
+
+  /* 主色：鼠尾草薄荷绿 */
+  --accent: #5ba37d;
+  --accent-hover: #4a916c;
+  --accent-soft: rgba(91, 163, 125, 0.14);
+  --accent-text: #3f7d5c;
+  --info: #4f9d7a;
+  --info-hover: #3f8a68;
+  --info-soft: rgba(79, 157, 122, 0.13);
+  --danger: #e05a5a;
+  --danger-soft: rgba(224, 90, 90, 0.12);
+  --success: var(--accent);
+  --theme-success-500: #5ba37d;
+  --theme-error-500: #e05a5a;
+  --theme-warning-500: #d99a2b;
+
+  /* 圆角：连续曲率大圆角（Liquid 质感） */
+  --card-radius: 16px;
+  --shell-radius: 1.25rem;
+  --shell-radius-sm: 0.85rem;
+
+  /* 阴影：轻、分层 */
+  --shadow-overlay: 0 2px 8px -2px rgb(26 29 27 / 0.08), 0 1px 3px rgb(26 29 27 / 0.05);
+  --shadow-popup: 0 20px 48px -16px rgb(26 29 27 / 0.2), 0 4px 12px -4px rgb(26 29 27 / 0.06);
+  --ring: 0 0 0 3px rgb(91 163 125 / 0.2);
+
+  /* 壳子层 */
+  --shell-line: rgb(60 67 63 / 0.1);
+  --shell-line-strong: rgb(60 67 63 / 0.16);
+  --shell-surface: rgba(255, 255, 255, 0.7);
+  --shell-shadow: 0 14px 32px -16px rgb(26 29 27 / 0.18), 0 2px 6px rgb(26 29 27 / 0.05);
+  --shell-blur: saturate(1.6) blur(22px);
+  --shell-gradient:
+    radial-gradient(60% 50% at 15% 0%, rgba(91, 163, 125, 0.07) 0%, transparent 60%),
+    radial-gradient(50% 40% at 85% 0%, rgba(120, 170, 140, 0.05) 0%, transparent 55%),
+    linear-gradient(180deg, #f9fbfa 0%, #f5f7f5 100%);
+}
+
+/* ---------- 暗色变量覆盖（纯黑 + 亮薄荷绿）---------- */
+html[data-theme='dark'] {
+  --theme-elevation-0: rgba(30, 34, 31, 0.55);
+  --theme-elevation-50: #000000;
+  --theme-elevation-100: #0d100e;
+  --theme-elevation-150: #131714;
+  --theme-elevation-200: #1a1f1c;
+  --theme-elevation-250: #232a26;
+  --theme-elevation-300: #2f3833;
+  --theme-elevation-350: #3e4943;
+  --theme-elevation-400: #536059;
+  --theme-elevation-450: #66746b;
+  --theme-elevation-500: #7a8880;
+  --theme-elevation-550: #8d9a91;
+  --theme-elevation-600: #a0ac9f;
+  --theme-elevation-650: #b0bbc4;
+  --theme-elevation-700: #c1ccd0;
+  --theme-elevation-750: #cdd7da;
+  --theme-elevation-800: #d9e1e3;
+  --theme-elevation-850: #e2e9eb;
+  --theme-elevation-900: #eaf1ed;
+  --theme-elevation-950: #f2f7f3;
+
+  --color-base-0: rgba(30, 34, 31, 0.55);
+  --color-base-50: #000000;
+  --color-base-100: #0d100e;
+  --color-base-150: #131714;
+  --color-base-200: #1a1f1c;
+  --color-base-250: #232a26;
+  --color-base-300: #2f3833;
+  --color-base-350: #3e4943;
+  --color-base-400: #536059;
+  --color-base-450: #66746b;
+  --color-base-500: #7a8880;
+  --color-base-550: #8d9a91;
+  --color-base-600: #a0ac9f;
+  --color-base-650: #b0bbc4;
+  --color-base-700: #c1ccd0;
+  --color-base-750: #cdd7da;
+  --color-base-800: #d9e1e3;
+  --color-base-850: #e2e9eb;
+  --color-base-900: #eaf1ed;
+  --color-base-950: #f2f7f3;
+  --color-base-1000: #f6fbf7;
+
+  --theme-text: #f0f4f1;
+  --theme-input-bg: rgba(20, 24, 21, 0.8);
+  --theme-bg: #000000;
+
+  --accent: #7cc99e;
+  --accent-hover: #95d6b2;
+  --accent-soft: rgba(124, 201, 158, 0.18);
+  --accent-text: #7cc99e;
+  --info: #6fbe94;
+  --info-hover: #86cfaa;
+  --info-soft: rgba(111, 190, 148, 0.16);
+  --danger: #f06a6a;
+  --danger-soft: rgba(240, 106, 106, 0.16);
+  --theme-success-500: #7cc99e;
+  --theme-error-500: #f06a6a;
+  --theme-warning-500: #e6a93d;
+
+  --shell-line: rgb(120 140 128 / 0.18);
+  --shell-line-strong: rgb(120 140 128 / 0.3);
+  --shell-surface: rgba(20, 23, 21, 0.6);
+  --shell-shadow: 0 18px 36px -16px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.4);
+  --shadow-overlay: 0 4px 18px -4px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
+  --shadow-popup: 0 24px 56px -16px rgb(0 0 0 / 0.75), 0 4px 12px -4px rgb(0 0 0 / 0.5);
+  --ring: 0 0 0 3px rgb(124 201 158 / 0.28);
+
+  --shell-gradient:
+    radial-gradient(60% 50% at 15% 0%, rgba(124, 201, 158, 0.12) 0%, transparent 60%),
+    radial-gradient(50% 40% at 85% 0%, rgba(90, 170, 130, 0.08) 0%, transparent 55%),
+    linear-gradient(180deg, #070908 0%, #000 100%);
+}
+
+/* ---------- 暗色下登录页强制回到亮色 Liquid（产品决定登录前不进暗色）---------- */
+html[data-theme='dark'] .template-minimal,
+html[data-theme='dark'] .template-minimal__wrap {
+  --theme-elevation-0: rgba(255, 255, 255, 0.74);
+  --theme-elevation-50: #f5f7f5;
+  --theme-elevation-100: #eef2ee;
+  --theme-elevation-150: #e6ebe6;
+  --theme-elevation-200: #dbe3dc;
+  --theme-elevation-250: #cdd7cf;
+  --theme-elevation-300: #b8c5bb;
+  --theme-elevation-350: #9dab9f;
+  --theme-elevation-400: #7e8c7f;
+  --theme-elevation-450: #6b7a6c;
+  --theme-elevation-500: #5c6a5d;
+  --theme-elevation-600: #435044;
+  --theme-elevation-700: #303a31;
+  --theme-elevation-800: #212a22;
+  --theme-elevation-850: #1b221c;
+  --theme-elevation-900: #141a15;
+  --theme-elevation-950: #0e130f;
+  --theme-text: #1a1d1b;
+  --accent: #5ba37d;
+  --accent-hover: #4a916c;
+  --accent-soft: rgba(91, 163, 125, 0.14);
+  --accent-text: #3f7d5c;
+}
+
+/* ---------- 玻璃材质：关键表面加背景模糊 + 边缘高光 ---------- */
+html,
+body {
+  background:
+    radial-gradient(80% 60% at 20% 0%, #e8f3ec 0%, transparent 55%),
+    radial-gradient(70% 50% at 90% 5%, #eef6f0 0%, transparent 50%),
+    radial-gradient(90% 70% at 50% 100%, #f0f6f1 0%, transparent 60%),
+    var(--theme-elevation-50);
+  background-attachment: fixed;
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    'PingFang SC', 'Microsoft YaHei', sans-serif;
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'cv11', 'ss01';
+}
+html[data-theme='dark'],
+html[data-theme='dark'] body {
+  background:
+    radial-gradient(80% 60% at 20% 0%, #0a1812 0%, transparent 55%),
+    radial-gradient(70% 50% at 90% 5%, #0d1a14 0%, transparent 50%),
+    #000;
+  background-attachment: fixed;
+}
+
+/* 侧栏（原生 .nav）：把写死的浅蓝 #eaf2fd 换成玻璃 */
+.nav {
+  background: var(--shell-surface) !important;
+  backdrop-filter: var(--shell-blur);
+  -webkit-backdrop-filter: var(--shell-blur);
+  border-right: 1px solid var(--shell-line) !important;
+}
+
+/* 顶栏、页头、壳子卡片：玻璃 + 内高光边
+   .shell-header 必须保持 fixed（壳子层用 left/right 定位悬浮卡片）；
+   这里只给 .page-header 补 relative 作为 ::before 的定位上下文。 */
+.shell-header,
+.page-header {
+  backdrop-filter: var(--shell-blur);
+  -webkit-backdrop-filter: var(--shell-blur);
+}
+.page-header {
+  position: relative;
+}
+.shell-header::before,
+.page-header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  pointer-events: none;
+}
+html[data-theme='dark'] .shell-header::before,
+html[data-theme='dark'] .page-header::before {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* 输入框：玻璃质感 */
+input,
+select,
+textarea,
+.react-select__control,
+[class*='input'] {
+  border-radius: 10px !important;
+}
+
+/* 按钮 / 主操作：Liquid 圆角 + 投影 */
+button[class*='btn'],
+[role='button'] {
+  border-radius: 10px;
+}
+
+/* 滚动条细化（暗色更隐） */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(91 163 125 / 0.3);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(91 163 125 / 0.5);
+  background-clip: content-box;
+}
+
+
+/* ====================================================================================
+   布局修正（按用户最终要求）：
+   · 侧栏（左目录）：贴顶，不留上空白
+   · 顶栏（上标签栏）：离顶留呼吸，不贴顶
+   · 内容区：紧贴顶栏下沿，中间无缝
+   所以侧栏上沿 = 屏幕顶；顶栏悬浮在右侧上方；内容紧接顶栏。
+   ==================================================================================== */
+:root {
+  /* 顶栏离浏览器顶的呼吸量（侧栏不受此影响，贴顶） */
+  --top-breathe: calc(0.6rem + 15px);
+  /* 顶栏左右各收进去的量：让顶栏卡片横向更短，悬浮感更强 */
+  --header-x-inset: 18px;
+  /* 内容列起始高度 = 顶栏到顶距离 + 顶栏自身高度 + 50px 下移，避免内容被顶栏遮住 */
+  --shell-content-top: calc(var(--top-breathe) + var(--shell-header-h) - 35px + 50px);
+}
+
+/* 顶栏：离顶留呼吸 + 左右收短 */
+.shell-header {
+  top: var(--top-breathe);
+  left: calc(var(--nav-width) + var(--shell-gap) + var(--header-x-inset));
+  /* 右边缘与内容卡片右边缘严格对齐（同一条 --shell-gap + --header-x-inset 尺子） */
+  right: calc(var(--shell-gap) + var(--header-x-inset));
+}
+
+/* 侧栏：贴顶，上不留白；再整体上移 30px 抵消父级 grid 的顶部间距 */
+.nav {
+  padding-top: 0;
+  margin-top: -30px;
+}
+
+/* 内容区卡片左右也各收 --header-x-inset，与顶栏边缘对齐 */
+.template-default__wrap {
+  padding-left: calc(var(--gutter) + var(--header-x-inset)) !important;
+  padding-right: calc(var(--gutter) + var(--header-x-inset)) !important;
+}
+
+/* 挡板带：从屏幕顶盖到内容起始处，防止滚动内容穿出 */
+.shell-header__band {
+  height: var(--shell-content-top);
+}
+
+/* 侧栏玻璃渐变背景尺寸：贴顶后只有底部让出 --shell-gap，减 2px 描边 */
+.nav__brand,
+.nav__controls {
+  background-size: 100% calc(100vh - 30px - var(--shell-gap) - 2px);
+}
+
+/* ---------- 字体细化：数字/代码/快捷键用 JetBrains Mono，更有数据感 ---------- */
+/* 侧栏分组计数、列表 ID、统计卡数字、日期、快捷键徽标统一等宽字体 */
+.nav-group__count,
+.tag__count,
+.dashboard__stat-value,
+.drafts__cell-date,
+.tag__col-id,
+.shell-cmdentry kbd,
+.palette__hint kbd,
+kbd {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 兜底：再声明一次，确保压过 Payload 原生 app.scss 里的 --font-body / --font-mono */
+:root {
+  --font-body: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* ====================================================================================
+   登录页 · 完全居中 + 高级玻璃质感 + 互动特效
+   ------------------------------------------------------------------------------------
+   只在 data-yx-page=login 时生效，绝不碰后台其它页面，也不动 Payload 登录逻辑。
+   ==================================================================================== */
+
+/* 1) 居中修复：干掉 Payload 原生 template-minimal 的 60px padding 与超高 min-height。
+      改用 100dvh 让整页正好等于视口高度，内容在视口里真正上下左右居中。 */
+html[data-yx-page='login'] section.template-minimal.login {
+  min-height: 100dvh !important;
+  height: 100dvh !important;
+  padding: 0 !important;
+  overflow: hidden;
+  /* 流动的光晕背景：与后台同一套淡绿调 */
+  background:
+    radial-gradient(90% 70% at 15% 10%, rgba(91, 163, 125, 0.14) 0%, transparent 60%),
+    radial-gradient(70% 60% at 85% 20%, rgba(120, 170, 140, 0.12) 0%, transparent 55%),
+    radial-gradient(80% 70% at 50% 100%, rgba(91, 163, 125, 0.1) 0%, transparent 60%),
+    #f4f7f4;
+}
+
+html[data-yx-page='login'] section.template-minimal.login .template-minimal__wrap {
+  min-height: 100dvh !important;
+  height: 100dvh !important;
+  padding: 1.5rem !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 0;
+  position: relative;
+  z-index: 1;
+}
+
+/* 漂浮光斑：两个模糊色球缓慢游动，营造呼吸感（纯 CSS，无 JS） */
+html[data-yx-page='login'] section.template-minimal.login .template-minimal__wrap::before,
+html[data-yx-page='login'] section.template-minimal.login .template-minimal__wrap::after {
+  content: '' !important;
+  display: block !important;
+  position: absolute !important;
+  inset: auto !important;
+  z-index: -1;
+  opacity: 1 !important;
+  background: none !important;
+  box-shadow: none !important;
+  filter: blur(60px);
+  border-radius: 50%;
+  pointer-events: none;
+}
+html[data-yx-page='login'] section.template-minimal.login .template-minimal__wrap::before {
+  width: 34vw;
+  height: 34vw;
+  min-width: 260px;
+  min-height: 260px;
+  left: -8vw;
+  top: -10vw;
+  background: radial-gradient(circle, rgba(91, 163, 125, 0.28), transparent 70%) !important;
+  animation: login-drift-a 18s ease-in-out infinite alternate;
+}
+html[data-yx-page='login'] section.template-minimal.login .template-minimal__wrap::after {
+  width: 30vw;
+  height: 30vw;
+  min-width: 220px;
+  min-height: 220px;
+  right: -6vw;
+  bottom: -10vw;
+  background: radial-gradient(circle, rgba(120, 170, 140, 0.26), transparent 70%) !important;
+  animation: login-drift-b 22s ease-in-out infinite alternate;
+}
+@keyframes login-drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(6vw, 8vh, 0) scale(1.15); }
+}
+@keyframes login-drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.1); }
+  to   { transform: translate3d(-7vw, -6vh, 0) scale(0.95); }
+}
+
+/* 2) 品牌区：渐变标题 + 装饰短线 + 入场动画 */
+html[data-yx-page='login'] section.template-minimal.login .login__brand {
+  margin-bottom: 1.8rem !important;
+  padding-bottom: 0 !important;
+  animation: login-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+html[data-yx-page='login'] .yx-brand { gap: 0.55rem !important; }
+html[data-yx-page='login'] .yx-brand__name {
+  font-size: 30px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  background: linear-gradient(120deg, #2f6d4f 0%, #5ba37d 45%, #7cc99e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  text-shadow: 0 1px 20px rgba(91, 163, 125, 0.18);
+}
+/* 标题下的渐变装饰线 */
+html[data-yx-page='login'] .yx-brand::after {
+  content: '';
+  width: 46px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #5ba37d, transparent);
+  opacity: 0.75;
+}
+
+/* 3) 登录卡片：更高级的玻璃拟态 + 入场上浮 */
+html[data-yx-page='login'] section.template-minimal.login .login__form {
+  width: min(92vw, 25rem) !important;
+  padding: 2.1rem 2rem 1.8rem !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+  backdrop-filter: saturate(1.6) blur(24px);
+  -webkit-backdrop-filter: saturate(1.6) blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  border-radius: 20px !important;
+  box-shadow:
+    0 24px 60px -24px rgba(47, 109, 79, 0.28),
+    0 4px 16px -6px rgba(47, 109, 79, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  animation: login-rise 800ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+@keyframes login-rise {
+  from { opacity: 0.85; transform: translateY(24px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 表单字段逐个错峰浮现 */
+html[data-yx-page='login'] section.template-minimal.login .login__form__inputWrap > *,
+html[data-yx-page='login'] section.template-minimal.login .login__form .form-submit,
+html[data-yx-page='login'] section.template-minimal.login .feishu-login-wrap {
+  animation: login-fade 600ms ease both;
+}
+html[data-yx-page='login'] section.template-minimal.login .login__form__inputWrap > *:nth-child(1) { animation-delay: 220ms; }
+html[data-yx-page='login'] section.template-minimal.login .login__form__inputWrap > *:nth-child(2) { animation-delay: 320ms; }
+html[data-yx-page='login'] section.template-minimal.login .login__form .form-submit { animation-delay: 420ms; }
+html[data-yx-page='login'] section.template-minimal.login .feishu-login-wrap { animation-delay: 520ms; }
+@keyframes login-fade {
+  from { opacity: 0.85; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* 4) 标签与输入框：聚焦时光晕跟随、边框流动 */
+html[data-yx-page='login'] section.template-minimal.login .login__form .field-label {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em;
+  color: var(--theme-elevation-600) !important;
+}
+html[data-yx-page='login'] section.template-minimal.login .login__form input,
+html[data-yx-page='login'] section.template-minimal.login .login__form textarea {
+  height: 46px !important;
+  padding: 0 14px !important;
+  font-size: 15px !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+  border: 1px solid rgba(91, 163, 125, 0.22) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 2px rgba(47, 109, 79, 0.04);
+  transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease !important;
+}
+html[data-yx-page='login'] section.template-minimal.login .login__form input:hover {
+  border-color: rgba(91, 163, 125, 0.45) !important;
+}
+html[data-yx-page='login'] section.template-minimal.login .login__form input:focus {
+  border-color: #5ba37d !important;
+  box-shadow: 0 0 0 4px rgba(91, 163, 125, 0.14), 0 8px 20px -10px rgba(91, 163, 125, 0.35) !important;
+  transform: translateY(-1px);
+  outline: none !important;
+}
+
+/* 5) 登录按钮：薄荷绿渐变 + 流光扫过 + 悬停微抬 + 按下回弹 */
+html[data-yx-page='login'] section.template-minimal.login .login__form .form-submit button[type='submit'],
+html[data-yx-page='login'] section.template-minimal.login .login__form .form-submit .btn.btn--style-primary {
+  position: relative;
+  overflow: hidden;
+  height: 46px !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.08em !important;
+  color: #fff !important;
+  background: linear-gradient(120deg, #3d8a63 0%, #5ba37d 50%, #3d8a63 100%) !important;
+  background-size: 200% 100% !important;
+  border: none !important;
+  border-radius: 11px !important;
+  box-shadow: 0 10px 24px -10px rgba(61, 138, 99, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+  transition: transform 180ms ease, box-shadow 180ms ease, background-position 400ms ease !important;
+}
+/* 流光：用伪元素做一道斜向高光，悬停时从左扫到右 */
+html[data-yx-page='login'] section.template-minimal.login .login__form .form-submit button[type='submit']::after,
+html[data-yx-page='login'] section.template-minimal.login .login__form .form-submit .btn.btn--style-primary::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: skewX(-20deg);
+  transition: left 550ms ease;
+}
+html[data-yx-page='login'] section.template-minimal.login .login__form .form-submit button[type='submit']:hover,
+html[data-yx-page='login'] section.template-minimal.login .login__form .form-submit .btn.btn--style-primary:hover {
+  background-position: 100% 0 !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 16px 30px -10px rgba(61, 138, 99, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+  filter: none !important;
+}
+html[data-yx-page='login'] section.template-minimal.login .login__form .form-submit button[type='submit']:hover::after,
+html[data-yx-page='login'] section.template-minimal.login .login__form .form-submit .btn.btn--style-primary:hover::after {
+  left: 120%;
+}
+html[data-yx-page='login'] section.template-minimal.login .login__form .form-submit button[type='submit']:active,
+html[data-yx-page='login'] section.template-minimal.login .login__form .form-submit .btn.btn--style-primary:active {
+  transform: translateY(0) scale(0.985) !important;
+  box-shadow: 0 6px 14px -8px rgba(61, 138, 99, 0.6) !important;
+}
+
+/* 6) 「或」分隔线与飞书按钮：更精致的排版与悬停 */
+html[data-yx-page='login'] section.template-minimal.login .feishu-login-divider span {
+  color: var(--theme-elevation-400) !important;
+  font-size: 12.5px !important;
+  letter-spacing: 0.12em !important;
+}
+html[data-yx-page='login'] section.template-minimal.login .feishu-login-link {
+  height: 46px !important;
+  border: 1px solid rgba(91, 163, 125, 0.22) !important;
+  border-radius: 11px !important;
+  background: rgba(255, 255, 255, 0.7) !important;
+  font-size: 14.5px !important;
+  font-weight: 500 !important;
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease !important;
+}
+html[data-yx-page='login'] section.template-minimal.login .feishu-login-link:hover {
+  border-color: #5ba37d !important;
+  background: rgba(91, 163, 125, 0.06) !important;
+  transform: translateY(-2px) !important;
+}
+
+/* 7) 尊重「减少动效」：关闭所有装饰动画，保留布局 */
+@media (prefers-reduced-motion: reduce) {
+  html[data-yx-page='login'] section.template-minimal.login .template-minimal__wrap::before,
+  html[data-yx-page='login'] section.template-minimal.login .template-minimal__wrap::after,
+  html[data-yx-page='login'] section.template-minimal.login .login__brand,
+  html[data-yx-page='login'] section.template-minimal.login .login__form,
+  html[data-yx-page='login'] section.template-minimal.login .login__form__inputWrap > *,
+  html[data-yx-page='login'] section.template-minimal.login .login__form .form-submit,
+  html[data-yx-page='login'] section.template-minimal.login .feishu-login-wrap {
+    animation: none !important;
+  }
+}

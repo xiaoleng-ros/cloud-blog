@@ -7,7 +7,7 @@
  * 所以这里挂载后要读真实 DOM 的 data-theme，而不是直接信 provider 首帧的服务端回落值（恒 light）。
  */
 import { useTheme } from '@payloadcms/ui'
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { ShellIcon } from './icons'
 

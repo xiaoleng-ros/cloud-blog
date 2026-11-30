@@ -39,19 +39,31 @@ export async function resolveLegacyPostPath(pathname: string): Promise<string | 
 
   // 段是 URL 编码的；decodeURIComponent 对畸形输入会抛，交给调用方的 try/catch 兜底
   const decode = (value: string | undefined) => decodeURIComponent(value ?? '')
-  const id = legacy ? decode(legacy[1]) : decode(current?.[2])
-  // 文章 ID 必为数字；分类段是文本，所以两种形态都能靠 ID 段识别
-  if (!/^\d+$/.test(id)) return null
+  const lastSegment = legacy ? decode(legacy[1]) : decode(current?.[2])
 
   const snapshot = await getSyncData()
-  const post = snapshot.posts.find((entry) => String(entry.id) === id)
+
+  /**
+   * 末段可能有两种形态：
+   *   1. 纯数字      → 最早/上一版路径（/posts/46、/posts/daily/46）
+   *   2. 英文 slug   → 现行路径（/posts/daily/hello-world）
+   * 两种都要能定位到文章，否则老链接会 404（已被搜索引擎收录）。
+   */
+  const post = /^\d+$/.test(lastSegment)
+    ? snapshot.posts.find((entry) => String(entry.id) === lastSegment)
+    : snapshot.posts.find((entry) => {
+        const slug = typeof entry.data?.slug === 'string' ? entry.data.slug.trim() : ''
+        return slug !== '' && slug === lastSegment
+      })
   if (!post) return null
 
   const canonical = getPostPath(post)
   // 已经是规范形态就返回 null，避免自我 301 死循环
   if (current) {
-    const segment = parsePostSegment(canonical)
-    if (decode(current[1]) === segment) return null
+    const categorySegment = parsePostSegment(canonical)
+    // 分类段与末段都一致才算「已规范」；否则（分类名被改、末段还是旧 ID）都要 301
+    const finalSegment = decodeURIComponent(canonical.split('/')[3] ?? '')
+    if (decode(current[1]) === categorySegment && lastSegment === finalSegment) return null
   }
   return canonical
 }

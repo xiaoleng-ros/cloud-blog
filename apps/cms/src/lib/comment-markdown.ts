@@ -24,7 +24,7 @@ import remarkRehype from 'remark-rehype'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import rehypeStringify from 'rehype-stringify'
-import { buildMdSanitizeSchema } from 'cloud-blog/shared/md-sanitize-schema.mjs'
+import { buildMdSanitizeSchema, mdStyleGuard } from 'cloud-blog/shared/md-sanitize-schema.mjs'
 
 /**
  * 评论的净化白名单：以文章正文那份（buildMdSanitizeSchema）为底，再收紧。
@@ -161,6 +161,9 @@ const processor = unified()
   .use(remarkRehype, { allowDangerousHtml: true })
   .use(rehypeRaw)
   .use(rehypeSanitize, commentSchema as any)
+  // 评论白名单不含 style，这里再兜一层：防止将来有人把 style 加回白名单时
+  // url(javascript:) / expression() 这类 CSS 向量穿过（sanitize 只管属性名不管值）。
+  .use(mdStyleGuard)
   .use(rehypeCommentLinks)
   .use(rehypeStringify)
 

@@ -146,27 +146,37 @@ export const MarkdownEditor: React.FC<{
     let cancelled = false
     fetch('/api/admin/ai-models')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('加载模型失败'))))
-      .then((data: { providers?: Array<{ platformId: string; platformName: string; modelIds: string[]; currentModelId: string; enabled: boolean }> }) => {
-        if (cancelled) return
-        const options: AiModelOption[] = []
-        for (const p of data.providers ?? []) {
-          if (p.enabled === false) continue
-          for (const id of p.modelIds ?? []) {
-            options.push({
-              platformId: p.platformId,
-              platformName: p.platformName,
-              modelId: id,
-              current: id === p.currentModelId,
-            })
+      .then(
+        (data: {
+          providers?: Array<{
+            platformId: string
+            platformName: string
+            modelIds: string[]
+            currentModelId: string
+            enabled: boolean
+          }>
+        }) => {
+          if (cancelled) return
+          const options: AiModelOption[] = []
+          for (const p of data.providers ?? []) {
+            if (p.enabled === false) continue
+            for (const id of p.modelIds ?? []) {
+              options.push({
+                platformId: p.platformId,
+                platformName: p.platformName,
+                modelId: id,
+                current: id === p.currentModelId,
+              })
+            }
           }
-        }
-        setAiModels(options)
-        const first = options.find((o) => o.current) ?? options[0]
-        if (first) {
-          setAiPlatform(first.platformId)
-          setAiModel(first.modelId)
-        }
-      })
+          setAiModels(options)
+          const first = options.find((o) => o.current) ?? options[0]
+          if (first) {
+            setAiPlatform(first.platformId)
+            setAiModel(first.modelId)
+          }
+        },
+      )
       .catch(() => {
         if (!cancelled) setAiError('未能加载模型列表，请先在后台「AI 模型」页配置。')
       })
@@ -222,7 +232,9 @@ export const MarkdownEditor: React.FC<{
       instance.setValue(text, true)
       internalValueRef.current = text
       onChangeRef.current(text)
-      setAiNotice(`已用 ${(data as { model?: string }).model || aiModel} ${aiAction === 'generate' ? '生成' : '优化'}完成`)
+      setAiNotice(
+        `已用 ${(data as { model?: string }).model || aiModel} ${aiAction === 'generate' ? '生成' : '优化'}完成`,
+      )
       setAiPrompt('')
     } catch (e) {
       setAiError((e as Error).message)
@@ -441,7 +453,17 @@ export const MarkdownEditor: React.FC<{
           className={`md-ai__toggle${aiOpen ? ' md-ai__toggle--active' : ''}`}
           onClick={() => setAiOpen((v) => !v)}
         >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
             <path d="M12 2l1.9 5.6L20 9.5l-6.1 1.9L12 17l-1.9-5.6L4 9.5l6.1-1.9L12 2z" />
             <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
           </svg>
@@ -457,14 +479,22 @@ export const MarkdownEditor: React.FC<{
               <button
                 type="button"
                 className={`md-ai__mode${aiAction === 'generate' ? ' md-ai__mode--active' : ''}`}
-                onClick={() => { setAiAction('generate'); setAiError(''); setAiNotice('') }}
+                onClick={() => {
+                  setAiAction('generate')
+                  setAiError('')
+                  setAiNotice('')
+                }}
               >
                 一键生成
               </button>
               <button
                 type="button"
                 className={`md-ai__mode${aiAction === 'optimize' ? ' md-ai__mode--active' : ''}`}
-                onClick={() => { setAiAction('optimize'); setAiError(''); setAiNotice('') }}
+                onClick={() => {
+                  setAiAction('optimize')
+                  setAiError('')
+                  setAiNotice('')
+                }}
               >
                 优化文章
               </button>
@@ -490,7 +520,8 @@ export const MarkdownEditor: React.FC<{
             >
               {aiPlatformModels.map((m) => (
                 <option value={m.modelId} key={m.modelId}>
-                  {m.modelId}{m.current ? '（当前）' : ''}
+                  {m.modelId}
+                  {m.current ? '（当前）' : ''}
                 </option>
               ))}
             </select>
@@ -505,13 +536,22 @@ export const MarkdownEditor: React.FC<{
               placeholder="写下文章主题与要求，例如：写一篇介绍 Astro  Islands 架构的入门文章，面向前端新手，带一个示例代码……"
             />
           ) : (
-            <p className="md-ai__hint">将当前编辑器里的全文交给所选模型，从行文、结构、错别字等方面优化后写回编辑器。</p>
+            <p className="md-ai__hint">
+              将当前编辑器里的全文交给所选模型，从行文、结构、错别字等方面优化后写回编辑器。
+            </p>
           )}
 
           <div className="md-ai__foot">
-            <button type="button" className="md-ai__run" onClick={runAi} disabled={aiBusy || !aiModels.length}>
+            <button
+              type="button"
+              className="md-ai__run"
+              onClick={() => void runAi()}
+              disabled={aiBusy || !aiModels.length}
+            >
               {aiBusy ? (
-                <><span className="md-ai__spin" /> 处理中…</>
+                <>
+                  <span className="md-ai__spin" /> 处理中…
+                </>
               ) : aiAction === 'generate' ? (
                 '生成文章'
               ) : (

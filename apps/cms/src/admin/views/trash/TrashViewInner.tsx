@@ -126,17 +126,15 @@ export const TrashViewInner = () => {
   const toggleRow = (id: number) => {
     setSelected((prev) => {
       const next = new Set(prev)
-      next.has(id) ? next.delete(id) : next.add(id)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
   }
 
   const allOnPageSelected = rows.length > 0 && rows.every((r) => selected.has(r.id))
   const toggleSelectAll = () => {
-    setSelected((prev) => {
-      if (allOnPageSelected) return new Set()
-      return new Set(rows.map((r) => r.id))
-    })
+    setSelected(new Set(allOnPageSelected ? [] : rows.map((r) => r.id)))
   }
 
   // ---- 单条操作 ----

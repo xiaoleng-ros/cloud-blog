@@ -5,7 +5,7 @@
  * 取代原先孤零零一个 Logout 按钮；账号与站点设置已由侧栏导航直达，不再在这里重复入口。
  */
 import { Link, useAuth, useConfig } from '@payloadcms/ui'
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { ShellIcon } from './icons'

@@ -61,7 +61,7 @@ markdown 渲染管线、配色算法、图标、站点设置解析、以及 9 �
 渲染层的 import 链末端是 `blog-sync` → `@payload-config` → Payload 运行时 → 数据库。
 `scripts/render-parity/loader.mjs` 是一个 ESM `resolve` 钩子：只拦渲染层对 `blog-sync` /
 `sync-cache` 的引用，换成 `sync-stub.ts`，快照通过 `__setSync()` 注入。其余 import 原样放行，
-只用两件补全——把 `cloud-blog/shared/x` 指到仓库 `shared/` 目录，以及给无扩展名相对路径补 `.ts`。
+只用两件补全——把 `cloud-blog/shared/x` 指到 workspace 子包 `packages/shared/` 目录，以及给无扩展名相对路径补 `.ts`。
 
 于是校验跑的是**源码本身**，不是副本。这一点很重要：早先尝试过生成 `blog-render.probe.ts`
 副本再 import，副本会过期，改坏的地方被陈旧副本掩盖。

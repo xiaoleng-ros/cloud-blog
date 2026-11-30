@@ -250,7 +250,9 @@ export async function fetchPosts(): Promise<MdEntry[]> {
     // select 只取渲染所需列（实测 select 对 categories/tags 关系仍会正常 populate 出 name）
     select: {
       title: true,
+      slug: true,
       description: true,
+      descriptionModel: true,
       cover: true,
       categories: true,
       tags: true,
@@ -268,7 +270,11 @@ export async function fetchPosts(): Promise<MdEntry[]> {
     id: String(doc.id),
     data: {
       title: doc.title,
+      // 文章 URL 末段用的英文 slug；留空时前台回退数字 ID
+      slug: doc.slug ?? undefined,
       description: doc.description ?? undefined,
+      // AI 生成摘要时记录的模型名，前台摘要卡片右下角展示；手写摘要为 undefined
+      descriptionModel: doc.descriptionModel ?? undefined,
       date: String(doc.createdAt),
       cover: doc.cover ?? undefined,
       // 数字 ID 挂在 data.id 上，postBlocks 用它从 URL 里精确匹配
@@ -303,6 +309,8 @@ export async function fetchNotes(): Promise<MdEntry[]> {
     select: {
       date: true,
       title: true,
+      description: true,
+      descriptionModel: true,
       mood: true,
       tags: true,
       content: true,
@@ -318,6 +326,8 @@ export async function fetchNotes(): Promise<MdEntry[]> {
       data: {
         date: doc.date,
         title: doc.title ?? undefined,
+        description: doc.description ?? undefined,
+        descriptionModel: doc.descriptionModel ?? undefined,
         mood: doc.mood ?? undefined,
         tags: namesOfSanitized(doc.tags),
       },

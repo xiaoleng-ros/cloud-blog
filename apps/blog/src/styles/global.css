@@ -2198,6 +2198,18 @@ html.is-search-open {
   text-wrap: pretty;
 }
 
+/* 摘要生成模型署名：右下角小字，弱化处理以免抢正文注意力 */
+.article-summary__model {
+  display: block;
+  margin-top: 0.55rem;
+  font-family: var(--font-hand);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  text-align: right;
+  opacity: 0.56;
+  user-select: none;
+}
+
 /* 文章详情页不渲染封面图：封面只用于列表卡片、OG 分享图与 JSON-LD image。 */
 
 .toc {

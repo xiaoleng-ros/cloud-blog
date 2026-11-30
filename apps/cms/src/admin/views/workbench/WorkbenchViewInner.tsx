@@ -15,7 +15,8 @@
  *   保证埋在已通过父评论下的待审回复也能进队列（评论页自己也是这个口径）。
  */
 import { Link, useConfig } from '@payloadcms/ui'
-import React, { useEffect, useMemo, useState } from 'react'
+import type React from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { PageHeader } from '../../components/PageHeader'
 import { ShellIcon } from '../../shell/icons'

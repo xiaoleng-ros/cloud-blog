@@ -13,7 +13,8 @@
  */
 import { useAuth, useConfig, useNav } from '@payloadcms/ui'
 import { usePathname } from 'next/navigation'
-import React, { useEffect, useState } from 'react'
+import type React from 'react'
+import { useEffect, useState } from 'react'
 
 import { CommandPalette } from './CommandPalette'
 import { ShellIcon } from './icons'

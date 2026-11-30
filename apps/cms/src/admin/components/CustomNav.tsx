@@ -10,7 +10,7 @@
  */
 import { Hamburger, Link, useConfig, useNav, useRouteTransition } from '@payloadcms/ui'
 import { usePathname } from 'next/navigation'
-import React, { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { ShellIcon } from '../shell/icons'
 import { buildAdminHref, navSections, resolveNavEntry, type NavItem } from '../shell/nav-config'
@@ -187,6 +187,7 @@ export const CustomNav = () => {
                   type="button"
                 >
                   <span className="nav-group__title">
+                    {section.icon && <ShellIcon name={section.icon} size={16} />}
                     <span className="nav-group__label">{section.label}</span>
                   </span>
                   <span

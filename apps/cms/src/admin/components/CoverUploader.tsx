@@ -107,7 +107,13 @@ export const CoverUploader: React.FC<CoverUploaderProps> = ({
   return (
     <div className={className ? `cover-uploader ${className}` : 'cover-uploader'}>
       {/* 隐藏的 file input：由「选择」按钮程序化触发 */}
-      <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleFileChange} />
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: 'none' }}
+        onChange={(event) => void handleFileChange(event)}
+      />
 
       {/* 单框样式：图片小图标 + 地址输入 + 「选择」上传按钮合并为一个描边框 */}
       <div className="cover-uploader__combo">
