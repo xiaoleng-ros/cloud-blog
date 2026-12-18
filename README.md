@@ -274,7 +274,7 @@ npm run dev:local --workspace=apps/cms
 | 框架预设   | `Next.js`（必须是这个，否则 catch-all 路由与 SSR 不生效）                                                         |
 | 构建命令   | 见 `apps/cms/edgeone.json`（装依赖 → `astro build` → 图标优化 → `next build` → 复制产物 → 静态化页面 → 注入断言） |
 | 输出目录   | `.next`                                                                                                           |
-| Node 版本  | 22.21.1                                                                                                           |
+| Node 版本  | 22.22.0（Astro 7.4.1 要求 `>=22.22.0`）                                                                          |
 
 **环境变量要配在 cms 项目上：**
 

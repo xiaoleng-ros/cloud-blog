@@ -6,7 +6,7 @@
   "license": "GPL-3.0-only",
   "type": "module",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.22.0"
   },
   "workspaces": [
     "apps/*",
@@ -25,7 +25,7 @@
     "verify:csp": "node apps/cms/scripts/verify-csp-sync.mjs",
     "verify:render": "node apps/cms/scripts/verify-render-parity.mjs",
     "test": "node --test --experimental-strip-types --experimental-loader ./apps/cms/scripts/render-parity/loader.mjs \"tests/**/*.test.ts\"",
-    "postinstall": "patch-package",
+    "postinstall": "patch-package || echo '[postinstall] 补丁应用失败，跳过（不阻断安装）'",
     "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint . --fix",
     "fmt": "node scripts/run-prettier.mjs --write",
@@ -39,13 +39,15 @@
     "build:cms": "npm run build --workspace=apps/cms",
     "preview:blog": "npm run preview --workspace=apps/blog"
   },
+  "dependencies": {
+    "patch-package": "^8.0.0"
+  },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
     "eslint": "^9.39.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.4",
     "globals": "^16.5.0",
-    "patch-package": "^8.0.0",
     "prettier": "^3.9.6",
     "typescript-eslint": "^8.46.3"
   }
