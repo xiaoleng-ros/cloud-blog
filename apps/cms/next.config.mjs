@@ -123,7 +123,15 @@ const nextConfig = {
   // 不是 `ERR_MODULE_NOT_FOUND`；而加 glob 后的构建直接失败，部署根本没发生。
   // AWS SDK 由 @payloadcms/storage-s3 静态 import 进入主包，追踪本就覆盖它。
   outputFileTracingIncludes: {
-    '/**': ['./certs/**/*.pem'],
+    '/**': [
+      './certs/**/*.pem',
+      // Linux 生产运行时 sharp 需要 libvips 共享库：node-file-trace 不会追踪 .so
+      // （原生 addon 运行时 dlopen，不是 JS require），必须显式 include，否则
+      // /api/site-icon 缩略图端点与 Payload 图片处理会加载 sharp 失败。
+      // 路径相对 apps/cms；Windows 上这些 Linux 平台包不存在，glob 为空、无影响。
+      '../../node_modules/@img/sharp-linux-x64/**',
+      '../../node_modules/@img/sharp-libvips-linux-x64/**',
+    ],
   },
   // EdgeOne 云函数 128MiB 限额：把仅构建期/CLI 使用的工具链挡在文件追踪之外
   // （不进追踪 = 不进 standalone，比构建后删文件安全）。
