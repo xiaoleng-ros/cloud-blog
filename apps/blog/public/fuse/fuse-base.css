@@ -70,8 +70,11 @@ html[data-theme='dark'] + body .site-backdrop {
   color: transparent;
 }
 
-/* ===== 主题切换图标显隐（覆盖旧 global.css 对 svg 的假设）===== */
+/* ===== 主题切换图标：只保证两个图标都参与布局 =====
+   ⚠️ 显隐交给 global.css 的 .theme-toggle 规则（opacity + rotate + scale 交叉过渡）：
+     亮色显示月亮、深色显示太阳，两个图标叠在同一个 grid 单元里做旋转动画。
+   这里曾经还有两条反向的 display:none 规则（dark 隐太阳 / light 隐月亮），
+   与 global.css 判断方向相反 —— 叠加后两个图标会同时不可见，切换按钮整个消失。
+   不要再往这里加 display 层面的显隐，否则会再次盖掉动画。 */
 [data-theme-toggle] .theme-toggle__moon,
 [data-theme-toggle] .theme-toggle__sun { display: inline-block !important; line-height: 1; }
-[data-theme-toggle][data-theme-icon="dark"] .theme-toggle__sun { display: none !important; }
-[data-theme-toggle][data-theme-icon="light"] .theme-toggle__moon { display: none !important; }
