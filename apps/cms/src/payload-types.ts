@@ -749,40 +749,34 @@ export interface SiteSetting {
   createdAt?: string | null;
 }
 /**
- * 配置前台顶部导航标签与「更多」面板条目（支持增删、排序、可见性）。
+ * 按一级/二级层级配置前台顶部导航，支持站内页面、外部链接与分组容器。
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "navigation".
  */
 export interface Navigation {
   id: number;
-  topNav?:
+  navItems?:
     | {
+        /**
+         * 内部用于二级挂载父级，保存时保持不变
+         */
+        key: string;
         label: string;
+        level: 'primary' | 'secondary';
+        nodeType: 'page' | 'external' | 'group';
         /**
-         * 站内路径如 /archive，或外链如 https://...
+         * 站内路径如 /archive，或外链如 https://...；分组容器留空
          */
-        href: string;
+        href?: string | null;
         /**
-         * 数字越小越靠前
+         * 二级导航所属一级分组的 key
          */
-        sort?: number | null;
-        visible?: boolean | null;
-        id?: string | null;
-      }[]
-    | null;
-  morePanel?:
-    | {
-        label: string;
+        parentKey?: string | null;
         /**
-         * 站内路径如 /stats，或外链如 https://...
-         */
-        href: string;
-        /**
-         * 图标名，与前台 Icon 组件一致，如 github / tag / globe
+         * 图标名，与前台 Icon 组件一致，如 layers / compass / tag
          */
         icon?: string | null;
-        external?: boolean | null;
         /**
          * 数字越小越靠前
          */
@@ -852,22 +846,16 @@ export interface SiteSettingsSelect<T extends boolean = true> {
  * via the `definition` "navigation_select".
  */
 export interface NavigationSelect<T extends boolean = true> {
-  topNav?:
+  navItems?:
     | T
     | {
+        key?: T;
         label?: T;
+        level?: T;
+        nodeType?: T;
         href?: T;
-        sort?: T;
-        visible?: T;
-        id?: T;
-      };
-  morePanel?:
-    | T
-    | {
-        label?: T;
-        href?: T;
+        parentKey?: T;
         icon?: T;
-        external?: T;
         sort?: T;
         visible?: T;
         id?: T;

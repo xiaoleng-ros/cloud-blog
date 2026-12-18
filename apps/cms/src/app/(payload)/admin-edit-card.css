@@ -1,0 +1,142 @@
+/**
+ * 文章 / 随笔编辑页的卡片化版式
+ *
+ * 背景：Payload 默认的 Edit 视图是「一整块白底表单」，字段从上到下平铺，
+ * 右侧栏也是裸的一列 —— 和站内其他页面（仪表盘 / 写文章 / 列表页）的
+ * 「白卡 + 1px 边框 + 12px 圆角」卡片语言不一致，看起来像没做完的半成品。
+ *
+ * 这里不改 Payload 组件，只用 CSS 把编辑页重新「分块成卡」：
+ *   - 主表单区 → 一张卡
+ *   - 右侧栏（slug / 封面 / 分类 / 状态等）→ 另一张卡
+ *   - 底部保存条 → 一张卡
+ *
+ * 类名依据 @payloadcms/ui 的 SCSS（elements/DocumentFields/index.scss、views/Edit/index.scss）：
+ *   .collection-edit__form
+ *     └ .document-fields（--has-sidebar 时主区占 66.66%，右栏 33.33%）
+ *         ├ .document-fields__main > .gutter.document-fields__edit > .document-fields__fields
+ *         └ .document-fields__sidebar-wrap > .document-fields__sidebar > .document-fields__sidebar-fields
+ *   .doc-controls（底部保存条）
+ *
+ * 变量与 admin-theme.css 同源（--card-radius / --card-line / --card-pad），
+ * 暗色模式靠 admin-shell.css 反转 elevation 灰阶自动跟随，无需另写 .dark 版本。
+ */
+
+/* ---------- 1. 主表单卡 ---------- */
+
+/*
+ * .document-fields__edit 是主区的 gutter：Payload 默认给它 padding-top / 左右 gutter，
+ * 且在有右栏时带一条 border-right（主区与右栏的分隔线）。
+ * 卡片化后这层 gutter 的职责被「卡片自己的 padding + 边框」接管，
+ * 所以清掉它的左右 padding 与分隔线，否则卡片会被 gutter 再缩进一次、
+ * 右栏那条竖线也会穿过卡片边缘。
+ */
+.document-fields--has-sidebar .document-fields__edit {
+  padding-left: 0;
+  padding-right: 0;
+  border-right: none;
+}
+
+.document-fields__edit {
+  background: var(--theme-elevation-0);
+  border: var(--card-line);
+  border-radius: var(--card-radius);
+  padding: var(--card-pad) var(--card-pad-x);
+  box-shadow: none;
+  margin-right: var(--card-gap);
+}
+
+/* ---------- 2. 右侧栏卡 ---------- */
+
+/*
+ * .document-fields__sidebar-wrap 是 sticky 容器（top = 底部保存条高度），
+ * 里面的 .document-fields__sidebar 自己就是 overflow-y:auto 的滚动区，
+ * .document-fields__sidebar-fields 才是字段本体（带自己的 padding）。
+ *
+ * 卡片边框/背景画在 __sidebar-fields 上（真正包住字段的那层），
+ * 这样滚动时卡片边框固定在内容区，不会跟着字段滚走。
+ */
+.document-fields__sidebar-wrap {
+  position: static;
+  height: auto;
+}
+
+.document-fields__sidebar {
+  overflow: visible;
+  height: auto;
+  min-height: initial;
+}
+
+.document-fields__sidebar-fields {
+  background: var(--theme-elevation-0);
+  border: var(--card-line);
+  border-radius: var(--card-radius);
+  padding: var(--card-pad) var(--card-pad-x);
+  box-shadow: none;
+  gap: 0;
+}
+
+/* 侧栏内每个字段之间加一条虚线分隔，读起来像「一张卡片里的清单」 */
+.document-fields__sidebar-fields > .field-type,
+.document-fields__sidebar-fields > .render-fields > .field-type {
+  padding-bottom: 0.85rem;
+  margin-bottom: 0.85rem;
+  border-bottom: 1px dashed var(--theme-elevation-150);
+}
+
+.document-fields__sidebar-fields > .field-type:last-child,
+.document-fields__sidebar-fields > .render-fields > .field-type:last-child {
+  padding-bottom: 0;
+  margin-bottom: 0;
+  border-bottom: none;
+}
+
+/* ---------- 3. 底部保存条（保存 / 保存草稿 / 发布） ---------- */
+
+.doc-controls {
+  background: var(--theme-elevation-0);
+  border: var(--card-line);
+  border-radius: var(--card-radius);
+  padding: 0.75rem var(--card-pad-x);
+  margin-top: var(--card-gap);
+  box-shadow: none;
+}
+
+/* ---------- 4. 主区里的分组（Row / Collapsible / Tabs）也做成浅卡 ---------- */
+
+.document-fields__fields > .row,
+.document-fields__fields > .collapsible,
+.document-fields__fields > .group-field,
+.edit-global__fields > .row,
+.edit-collection__fields > .row {
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  margin-bottom: 0.8rem;
+  background: var(--theme-elevation-50);
+}
+
+.document-fields__fields .collapsible__header {
+  font-weight: 600;
+}
+
+/* ---------- 5. 富文本 / Markdown 编辑器占位区 ---------- */
+
+.document-fields__fields .field-type--richText,
+.document-fields__fields .field-type--markdown {
+  background: var(--theme-elevation-0);
+  border: var(--card-line);
+  border-radius: var(--card-radius);
+  padding: 0.75rem;
+}
+
+/* ---------- 6. 窄屏：右栏落到主区下方 ---------- */
+
+@media (max-width: 900px) {
+  .document-fields__edit {
+    margin-right: 0;
+  }
+
+  .document-fields__sidebar-fields {
+    margin-top: var(--card-gap);
+  }
+}

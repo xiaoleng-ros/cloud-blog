@@ -5,6 +5,7 @@
  * （对照脚本：apps/cms/scripts/verify-render-parity.mjs）。
  */
 
+import type { NavPrimaryNode } from 'cloud-blog/shared/navigation'
 import type { FriendEntry, MdEntry, ProjectEntry } from '../blog-sync'
 
 export const SITE_DEFAULTS = {
@@ -28,9 +29,8 @@ export interface SyncData {
   /** 友链（仅 status=published），/friends 页平铺展示，不分组 */
   friends: FriendEntry[]
   settings: Record<string, any> | null
-  nav: Array<{ href: string; label: string; external?: boolean }>
-  /** 「更多」下拉面板条目（后台「导航管理」→ 更多面板 Tab 配置） */
-  morePanel: Array<{ href: string; label: string; icon?: string; external?: boolean }>
+  /** 分层导航树（一级直链/分组 + 二级子项） */
+  nav: NavPrimaryNode[]
   /** Media 集合 url → alt 映射，用于正文图片 alt 补齐 */
   mediaAltMap: Map<string, string>
   version: string

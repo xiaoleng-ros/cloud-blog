@@ -15,8 +15,8 @@ import matter from 'gray-matter'
 import { __setSync } from './sync-stub.ts'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = join(HERE, '..', '..', '..', '..')
-const FIXTURES = join(REPO_ROOT, 'apps', 'blog', 'dev-fixtures')
+// 渲染对照用的测试数据（仅本测试使用，前台 loader 永远读不到这里）
+const FIXTURES = join(HERE, 'fixtures')
 
 function loadFixtures() {
   const posts = readdirSync(join(FIXTURES, 'posts'))
@@ -73,17 +73,32 @@ const FRIENDS = [
   { id: '2', name: '无头像的友链', url: 'https://noavatar.example', description: '', group: '好友', sortOrder: 2 },
 ]
 
+// 分层导航树：一级直链 / 分组 + 二级站内页与外链（与 buildNavigationTree 输出同构）
 const NAV = [
-  { href: '/', label: '首页' },
-  { href: '/archive', label: '归档' },
-  { href: '/notes', label: '随笔' },
-  { href: '/about', label: '关于' },
-]
-
-const MORE_PANEL = [
-  { href: '/stats', label: '统计', icon: 'chart' },
-  { href: '/friends', label: '友链', icon: 'heart' },
-  { href: 'https://github.com/xl', label: 'GitHub', icon: 'github', external: true },
+  { key: 'home', kind: 'link', label: '首页', href: '/', external: false },
+  { key: 'notes', kind: 'link', label: '随笔', href: '/notes', external: false },
+  {
+    key: 'organize',
+    kind: 'group',
+    label: '整理',
+    icon: 'layers',
+    children: [
+      { key: 'archive', label: '归档', href: '/archive', external: false },
+      { key: 'categories', label: '分类', href: '/categories', external: false },
+      { key: 'tags', label: '标签墙', href: '/tags', external: false },
+    ],
+  },
+  {
+    key: 'navigate',
+    kind: 'group',
+    label: '导航',
+    icon: 'compass',
+    children: [
+      { key: 'github', label: 'GitHub', href: 'https://github.com/xl', external: true },
+      { key: 'friends', label: '友链', href: '/friends', external: false },
+    ],
+  },
+  { key: 'about', kind: 'link', label: '关于', href: '/about', external: false },
 ]
 
 function makeSnapshots() {
@@ -96,7 +111,6 @@ function makeSnapshots() {
     friends: FRIENDS,
     settings: { ...SETTINGS },
     nav: NAV,
-    morePanel: MORE_PANEL,
     mediaAltMap: new Map([['https://cdn.example/a.png', '示意图']]),
     version: 'v1',
   }
@@ -129,7 +143,6 @@ const PATHS = [
   '/archive/2/',
   '/about/',
   '/friends/',
-  '/stats/',
   '/tags/',
   '/categories/',
   '/categories/' + encodeURIComponent('开发'),
@@ -140,7 +153,7 @@ const PATHS = [
   '/unknown/',
 ]
 
-const LEGACY_PATHS = ['/posts/9001', '/posts/开发/9001', '/posts/9999', '/about', '/stats', '/']
+const LEGACY_PATHS = ['/posts/9001', '/posts/开发/9001', '/posts/9999', '/about', '/']
 
 /**
  * 跑全部用例。
@@ -185,10 +198,9 @@ export async function runCases(mod) {
     projects: base.projects,
     settings: base.settings,
     nav: base.nav,
-    morePanel: base.morePanel,
   }
   const index = mod.buildSiteIndex(indexCtx)
-  const indexEmpty = mod.buildSiteIndex({ posts: [], notes: [], projects: [], settings: null, nav: [], morePanel: [] })
+  const indexEmpty = mod.buildSiteIndex({ posts: [], notes: [], projects: [], settings: null, nav: [] })
 
   return { cases, legacy, index, indexEmpty }
 }

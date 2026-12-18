@@ -1,0 +1,79 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCategoryPath, sortPosts, getCategories } from '../../lib/posts';
+import { getSiteSettings } from '../../lib/site-settings';
+
+const posts = sortPosts(await getCollection('posts'));
+const categories = getCategories(posts);
+
+const settings = await getSiteSettings();
+const authorName = settings?.siteAuthor ?? '我';
+---
+
+<BaseLayout
+  title="分类"
+  description={`${authorName}的博客分类：按内容脉络整理文章，每个分类都是一条清晰的阅读路径。`}
+  pageClass="content-page tagwall-page categories-page"
+>
+  <div class="app-layout pb-12">
+    <div id="main-content" class="app-layout pb-12">
+      {/* 对齐目标站 /categories/：page-hero + tags-grid + tag-card，纯静态展示 */}
+      <div class="page-hero" data-aurora-hero>
+        <div class="aurora-orb aurora-orb-1" aria-hidden="true"></div>
+        <div class="aurora-orb aurora-orb-2" aria-hidden="true"></div>
+        <div class="aurora-orb aurora-orb-3" aria-hidden="true"></div>
+        <div class="aurora-mouse" data-aurora-mouse aria-hidden="true"></div>
+        <div class="relative z-10">
+          <h1 class="text-3xl font-bold tracking-tight sm:text-4xl"><span class="glow-text">分类</span></h1>
+          <p class="mt-3 max-w-lg text-foreground/70 italic">按内容脉络整理文章，每个分类都是一条清晰的阅读路径。</p>
+          <div class="mt-4 flex items-center gap-2 text-sm text-foreground/50">
+            <span class="hero-badge">{categories.length} 个分类</span>
+            <span class="hero-badge">{posts.length} 篇文章</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tags-grid">
+        {categories.length === 0 ? (
+          <p class="tags-empty">还没有分类。</p>
+        ) : (
+          categories.map((cat) => (
+            <a href={getCategoryPath(cat.name)} class="tag-card group" data-aurora-card>
+              <div class="card-aurora" data-card-aurora aria-hidden="true"></div>
+              <div class="card-border-glow" data-card-border aria-hidden="true"></div>
+              <div class="tag-content">
+                <div class="flex items-center gap-1.5">
+                  <i class="fa-solid fa-hashtag text-xl leading-none text-accent opacity-60 transition-opacity group-hover:opacity-100" aria-hidden="true"></i>
+                  <span class="tag-name">{cat.name}</span>
+                </div>
+                <div class="tag-count">
+                  <span class="tag-count-number">{cat.count}</span>
+                  <span class="tag-count-label">篇</span>
+                </div>
+              </div>
+              <div class="tag-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
+            </a>
+          ))
+        )}
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<style is:global>
+  body.tagwall-page main {
+    width: min(100% - 2.5rem, 74rem);
+  }
+
+  /* 目标站 fuse-components.css 抓取产物 @media 块丢失闭合导致 .tags-grid/.tag-card
+     规则被吞，这里兜底（与 tags/index.astro 同源），保证分类卡片外观正常。 */
+  .tags-grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:1rem;display:grid}.tag-card{background:color-mix(in srgb, var(--color-foreground) 2%, var(--color-background));border:1px solid color-mix(in srgb, var(--color-foreground) 6%, transparent);color:var(--color-foreground);isolation:isolate;border-radius:1rem;flex-direction:column;gap:.75rem;padding:1.25rem;text-decoration:none;transition:transform .3s cubic-bezier(.4,0,.2,1),border-color .3s,box-shadow .3s;display:flex;position:relative;overflow:hidden}.tag-card:hover{border-color:color-mix(in srgb, var(--color-accent) 30%, transparent);box-shadow:0 10px 40px -10px color-mix(in srgb, var(--color-accent) 15%, transparent), 0 0 0 1px color-mix(in srgb, var(--color-accent) 8%, transparent), inset 0 1px 0 color-mix(in srgb, var(--color-accent) 6%, transparent);transform:translateY(-3px)}.tag-content{z-index:1;justify-content:space-between;align-items:center;display:flex;position:relative}.tag-name{font-size:1.0625rem;font-weight:700;transition:color .2s,text-shadow .3s}.tag-card:hover .tag-name{color:var(--color-accent);text-shadow:0 0 20px color-mix(in srgb, var(--color-accent) 30%, transparent)}.tag-count{flex-direction:column;align-items:center;gap:0;display:flex}.tag-count-number{color:var(--color-accent);font-size:1.25rem;font-weight:700;line-height:1;transition:text-shadow .3s}.tag-card:hover .tag-count-number{text-shadow:0 0 15px color-mix(in srgb, var(--color-accent) 50%, transparent)}.tag-count-label{text-transform:uppercase;letter-spacing:.05em;opacity:.5;font-size:.8125rem}.tag-orbit{z-index:1;align-items:center;gap:.38rem;height:.5rem;display:flex;position:relative}.tag-orbit:before{content:"";background:linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 36%, transparent), transparent);flex:1;height:1px}.tag-orbit span{background:color-mix(in srgb, var(--color-accent) 55%, transparent);width:.34rem;height:.34rem;box-shadow:0 0 10px color-mix(in srgb, var(--color-accent) 28%, transparent);border-radius:999px;transition:background-color .25s,box-shadow .25s,transform .25s}.tag-orbit span:nth-child(2){opacity:.72;width:.24rem;height:.24rem}.tag-orbit span:nth-child(3){opacity:.48;width:.16rem;height:.16rem}.tag-card:hover .tag-orbit span{background:var(--color-accent);box-shadow:0 0 12px color-mix(in srgb, var(--color-accent) 58%, transparent), 0 0 28px color-mix(in srgb, var(--color-accent) 22%, transparent);transform:translate(-2px)}@media (width<=480px){.tags-grid{grid-template-columns:1fr}}
+
+  .tags-empty {
+    margin: 0;
+    padding: 3rem 0;
+    text-align: center;
+    color: var(--text-faint);
+  }
+</style>

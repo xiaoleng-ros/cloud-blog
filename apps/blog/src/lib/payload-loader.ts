@@ -25,7 +25,7 @@ import type { Loader, LoaderContext, DataStore } from 'astro/loaders'
 import {
   PAYLOAD_URL,
   fetchMediaAltMap,
-  fetchNavItems,
+  fetchNavigation,
   fetchNotes,
   fetchPosts,
   fetchProjects,
@@ -666,9 +666,9 @@ async function pollPostsAndSettings(ctx: LoaderContext): Promise<boolean> {
   }
 
   if (stampDiffers(ctx, digests, 'nav')) {
-    const navItems = await fetchNavItems()
+    const navItems = await fetchNavigation()
     // 同上：失败（null）时保持旧指纹、不刷新；[] 是合法的「导航清空」，照常应用
-    if (navItems) {
+    if (navItems !== null) {
       const nextDigest = ctx.generateDigest(JSON.stringify(navItems))
       const contentChanged = ctx.meta.get(DIGEST_KEYS.nav) !== nextDigest
       ctx.meta.set(DIGEST_KEYS.nav, nextDigest)

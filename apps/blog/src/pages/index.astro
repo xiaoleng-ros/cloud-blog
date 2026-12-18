@@ -1,276 +1,229 @@
 ---
 import { getCollection } from 'astro:content';
 import Icon from '../components/Icon.astro';
-import PostSummary from '../components/PostSummary.astro';
 import SiteAge from '../components/SiteAge.astro';
+import VisitorGreeting from '../components/VisitorGreeting.astro';
+import TrafficStats from '../components/TrafficStats.astro';
+import SiteInfoCard from '../components/SiteInfoCard.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getHero, getSiteSettings, getSocials } from '../lib/site-settings';
 import { hasIcon } from 'cloud-blog/shared/icon-paths';
 import {
   formatDate,
   getPostCategory,
+  getPostCategorySegment,
   getPostCover,
   getPostDescription,
+  getPostExcerpt,
   getPostPath,
+  getPostTags,
+  getCategoryPath,
+  getTagPath,
   site,
   sortPosts,
   sortPostsByDate,
+  toShanghaiParts,
 } from '../lib/posts';
 import { supabaseImageTransform } from 'cloud-blog/shared/post-utils';
+import { siteIconUrl } from 'cloud-blog/shared/site-icon';
 
-const posts = sortPosts(await getCollection('posts'));
+const posts = sortPosts(await getCollection("posts"));
 const featuredPosts = posts.filter((post) => (post.data.sticky ?? 0) > 0);
-// 「最新文章」全量输出，显隐交给页内脚本分批展开（见文件末尾 PAGE 常量）。
-// 之前是 slice(0, 8) 硬截断：文章超过 8 篇后剩下的永远看不到，也没有入口。
 const latestPosts = sortPostsByDate(posts);
-
-// Hero "精选" picks: sticky posts first, topped up with the latest, max 5.
 const heroPicks = [
   ...featuredPosts,
   ...latestPosts.filter((post) => !featuredPosts.some((f) => f.id === post.id)),
 ].slice(0, 5);
 
-// Hero 文案与社交链接：后台填了才显示，只有后台整体不可用时才用离线兜底
 const settings = await getSiteSettings();
 const hero = await getHero();
 const socials = await getSocials();
-
-// Warm clay/amber band for cover-less featured items, on palette.
-// 站点名：与 BaseLayout 保持一致，优先后台设置
 const siteName = settings?.siteName ?? site.name;
 
 const coverHue = (value: string) => {
   let hash = 0;
-  for (const char of value) {
-    hash = (hash * 31 + char.charCodeAt(0)) % 360;
-  }
+  for (const char of value) hash = (hash * 31 + char.charCodeAt(0)) % 360;
   return 12 + (hash % 32);
 };
 
+// 站点头像：优先后台 siteIcon（运行时缩略图 400×400 WebP，后台换图立即生效），
+// 留空则不渲染 <img>（与 CMS 渲染层 heroAvatarOf 同口径）
+const avatar = settings?.siteIcon?.trim() ? siteIconUrl(settings.siteIcon, 'avatar-lg') : "";
+const authorName = settings?.siteAuthor || hero.name || siteName;
 ---
 
-<BaseLayout title={siteName} description={site.description} pageClass="home-page">
-  <section class="hero">
-    <div class="hero__card" data-sync-block="heroCard">
-      <!-- 手绘箭头装饰 -->
-      <span class="hero__arrow" aria-hidden="true"></span>
-      <!-- 黄色圆点贴纸 -->
-      <span class="hero__sticker hero__sticker--1" aria-hidden="true"></span>
-      <span class="hero__sticker hero__sticker--2" aria-hidden="true"></span>
-
-      {(hero.greeting || hero.name) && (
-        <h1 class="hero__title">
-          {hero.greeting}<span class="hero__name">{hero.name}</span>！
-        </h1>
-      )}
-      {hero.subtitle && <p class="hero__subtitle">{hero.subtitle}</p>}
-      {hero.bio && <p class="hero__bio">{hero.bio}</p>}
-
-      <div class="hero__actions">
-        <a class="hero__tag" href="/archive">
-          浏览文章
-          <Icon name="arrow-right" size={16} />
-        </a>
-        {socials.length > 0 && (
-          <span class="hero__social" aria-label="社交链接">
-            {socials.map((item) => (
-              <a
-                class={hasIcon(item.icon) ? 'icon-button' : 'icon-button icon-button--label'}
-                href={item.href}
-                target={item.href.startsWith('http') ? '_blank' : undefined}
-                rel={item.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                aria-label={item.label}
-              >
-                {hasIcon(item.icon) ? <Icon name={item.icon} /> : item.label}
-              </a>
-            ))}
-          </span>
-        )}
-      </div>
-    </div>
-  </section>
-
-  <div class="home-layout">
-    <div class="home-main">
-      {/* 精选区块：锚点始终渲染（即使构建时后台还没有文章），
-          这样响应时注入 / 客户端同步才有落脚点；内容为空时由 CSS 隐藏。 */}
-      <aside class="hero__picks" aria-label="精选文章" data-sync-block="heroPicks">
-        {heroPicks.length > 0 && (
-          <>
-            <p class="hero__picks-label">精选</p>
-            <div class="picks">
-              <a class="pick-hero" href={getPostPath(heroPicks[0])}>
-                {getPostCover(heroPicks[0]) ? (
-                  <span class="pick-hero__thumb">
-                    <img
-                      src={supabaseImageTransform(getPostCover(heroPicks[0]), { width: 800, quality: 72 })}
-                      alt={heroPicks[0].data.coverAlt ?? ''}
-                      width="800"
-                      height="400"
-                      loading="eager"
-                      fetchpriority="high"
-                      referrerpolicy="no-referrer"
-                    />
-                  </span>
-                ) : (
-                  <span
-                    class="pick-hero__thumb pick__thumb--fallback"
-                    style={`--h:${coverHue(heroPicks[0].data.title)}`}
-                  />
-                )}
-                <span class="post-meta">
-                  {getPostCategory(heroPicks[0]) && <span>{getPostCategory(heroPicks[0])}</span>}
-                  {heroPicks[0].data.date && (
-                    <time datetime={heroPicks[0].data.date.toISOString()}>
-                      {formatDate(heroPicks[0].data.date)}
-                    </time>
-                  )}
-                </span>
-                <span class="pick-hero__title">{heroPicks[0].data.title}</span>
-                <span class="pick-hero__desc">{getPostDescription(heroPicks[0])}</span>
-              </a>
-
-              {heroPicks.length > 1 && (
-                <ul class="pick-side">
-                  {heroPicks.slice(1, 5).map((post) => (
-                    <li>
-                      <a class="pick-side__item" href={getPostPath(post)}>
-                        {getPostCover(post) ? (
-                          <span class="pick-side__thumb">
-                            <img src={supabaseImageTransform(getPostCover(post), { width: 400, quality: 72 })} alt={post.data.coverAlt ?? ''} width="400" height="200" loading="lazy" referrerpolicy="no-referrer" />
-                          </span>
-                        ) : (
-                          <span
-                            class="pick-side__thumb pick__thumb--fallback"
-                            style={`--h:${coverHue(post.data.title)}`}
-                          />
-                        )}
-                        <span class="pick-side__text">
-                          <span class="pick-side__title">{post.data.title}</span>
-                          {post.data.date && (
-                            <time class="pick-side__date" datetime={post.data.date.toISOString()}>
-                              {formatDate(post.data.date)}
-                            </time>
-                          )}
-                        </span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </>
-        )}
-      </aside>
-
-      <section class="section">
-        <div class="section__header section__header--row">
-          <div>
-            <h2>最新文章</h2>
+<BaseLayout title={siteName} description={site.description} pageClass="home-page fuse-home">
+  <div class="app-layout relative z-10">
+    {/* ===== Hero ===== */}
+    <section id="hero" class="hero-section relative pt-2 pb-14 sm:pt-4 sm:pb-20" data-sync-block="heroCard">
+      <div class="relative z-10">
+        <div class="flex items-center gap-6 lg:gap-8">
+          {avatar && (
+            <img src={avatar} alt="" class="hero-avatar hidden size-40 shrink-0 rounded-full border border-border/30 object-cover shadow-lg shadow-accent/8 sm:block lg:size-44" loading="eager" decoding="async" aria-hidden="true" data-site-avatar="hero" />
+          )}
+          <div class="min-w-0">
+            {(hero.greeting || hero.name) && (
+              <h1 class="hero-title mb-3 pb-1 text-6xl leading-[1.18] font-bold tracking-tight sm:text-7xl lg:text-8xl">
+                {hero.greeting}{hero.name}
+              </h1>
+            )}
+            {hero.subtitle && <p class="hero-subtitle mt-7 max-w-xl text-lg leading-relaxed opacity-75 sm:text-xl">{hero.subtitle}</p>}
+            {hero.bio && !hero.subtitle && <p class="hero-subtitle mt-7 max-w-xl text-lg leading-relaxed opacity-75 sm:text-xl">{hero.bio}</p>}
+            <p class="hero-extra mt-4 max-w-xl text-lg leading-relaxed opacity-75 sm:text-xl">小泠的个人空间 | 记录剪辑，AI 与代码</p>
+            <p class="hero-code-quote mt-3 max-w-xl text-lg leading-relaxed opacity-75 sm:text-xl"><code>System.out.print("有些梦虽然遥不可及，但并不是不可能实现！");</code></p>
           </div>
-          <a class="section__more" href="/archive">
-            <span data-sync-block="heroCount">全部 {posts.length} 篇</span>
-            <Icon name="arrow-right" size={16} />
-          </a>
         </div>
-        <div class="post-list" aria-label="文章列表" data-sync-block="latestPosts">
-          {latestPosts.map((post) => <PostSummary post={post} />)}
+        <div class="hero-author-row mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
+          <p class="flex-shrink-0 text-[0.9375rem] opacity-50">作者
+            <a tabindex="0" href="/about" class="group inline-flex items-center gap-1 hover:text-accent font-medium underline decoration-dashed underline-offset-4">{authorName}</a>
+          </p>
+          {socials.length > 0 && (
+            <>
+              <span class="hero-sep hidden opacity-40 sm:inline">|</span>
+              <div class="flex flex-wrap items-center gap-1">
+                {socials.map((item) => (
+                  <a tabindex="0" href={item.href} title={item.label} target={item.href.startsWith("http") ? "_blank" : undefined} rel={item.href.startsWith("http") ? "noopener noreferrer" : undefined} class="group inline-flex items-center gap-1 hover:text-accent p-2 hover:rotate-6 sm:p-1">
+                    {hasIcon(item.icon) ? <Icon name={item.icon} size={24} /> : <span class="text-base">{item.label}</span>}
+                    <span class="sr-only">{item.label}</span>
+                  </a>
+                ))}
+              </div>
+            </>
+          )}
         </div>
-      </section>
-    </div>
+      </div>
+    </section>
 
-    {/* 右侧模块栏：站点运行时间打头，后续要加的模块顺次往下堆。
-        站点运行时间卡整块走后台同步（后台改创建时间：刷新即变，开着的页面会被 SSE 刷进来） */}
-    <aside class="home-aside" aria-label="站点模块" data-sync-block="siteAge">
-      <SiteAge />
-    </aside>
+    {/* ===== 说说占位（样式先做好，功能后续接入） ===== */}
+    <section id="bber-talk" class="pb-6" aria-label="说说">
+      <a href="/notes" class="talk-card app-card-interactive app-card-glow card-glow group/talk relative block overflow-hidden rounded-2xl border border-border/25 bg-[var(--card-bg)] py-2 pr-3 pl-2 backdrop-blur-sm hover:border-accent/40 hover:bg-accent/5 hover:shadow-lg hover:shadow-accent/10 focus-visible:ring-2 focus-visible:ring-accent/45 sm:py-2.5 sm:pr-4 sm:pl-2.5">
+        <div class="card-glow-effect" aria-hidden="true"></div>
+        <div class="relative z-10 flex items-center gap-2.5">
+          <span class="talk-icon inline-flex size-8 shrink-0 items-center justify-center rounded-xl border border-border/25 bg-[var(--card-bg)] text-foreground/70 transition-colors duration-300 group-hover/talk:border-accent/25 group-hover/talk:bg-accent/10 group-hover/talk:text-accent">
+            <i class="fa-regular fa-comment-dots text-sm leading-none" aria-hidden="true"></i>
+          </span>
+          <div class="talk-viewport min-w-0 flex-1" aria-live="polite">
+            <ul class="talk-list"><li class="item is-active">记录生活与思考的碎片…</li></ul>
+          </div>
+          <i class="fa-solid fa-arrow-right shrink-0 text-sm leading-none text-foreground/35 transition-all duration-300 group-hover/talk:translate-x-0.5 group-hover/talk:text-accent" aria-hidden="true"></i>
+        </div>
+      </a>
+    </section>
+
+    {/* ===== 主体：文章列表 + 右侧栏 ===== */}
+    <div class="lg:flex lg:gap-6">
+      <div class="min-w-0 flex-1">
+        <section id="recent-posts" class="pt-6 pb-6">
+          <div class="mb-6 flex items-center gap-3">
+            <h2 class="text-[1.125rem] font-bold tracking-widest uppercase">最新文章</h2>
+            <div class="h-px flex-1 bg-border/20"></div>
+          </div>
+          <ul aria-label="文章列表" data-sync-block="latestPosts" class="fuse-post-list">
+            {latestPosts.map((post) => {
+              const tags = getPostTags(post);
+              const catSegment = getPostCategorySegment(post);
+              const cat = getPostCategory(post);
+              const desc = getPostDescription(post) || getPostExcerpt(post) || "";
+              const parts = toShanghaiParts(post.data.date);
+              return (
+                <li class="post-preview-card app-card-interactive app-card-glow card-glow group/card relative rounded-2xl border backdrop-blur-sm my-3 p-4 sm:p-5 border-border/25 bg-[var(--card-bg)] focus-within:border-accent/40 focus-within:bg-accent/5 hover:border-accent/40 hover:bg-accent/5 focus-within:shadow-accent/10 hover:shadow-accent/10">
+                  <div class="card-glow-effect" aria-hidden="true"></div>
+                  <div class="relative z-5">
+                    <a href={getPostPath(post)} class="rounded-sm font-semibold text-foreground transition-colors duration-200 text-[1.25rem] group-hover/card:text-accent">
+                      <h3>{post.data.title}</h3>
+                      <span class="absolute inset-0 z-10" aria-hidden="true"></span>
+                    </a>
+                    {desc && <p class="mt-2 text-[0.9375rem] leading-relaxed text-foreground/60 line-clamp-2">{desc}</p>}
+                    <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.875rem]">
+                      {parts && (
+                        <div class="flex items-center gap-x-2 text-foreground/80">
+                          <i class="fa-regular fa-calendar-days inline-block leading-none min-w-4 text-base" aria-hidden="true"></i>
+                          <time class="text-sm whitespace-nowrap" datetime={post.data.date?.toISOString()}>{parts.year}-{String(parts.month).padStart(2,"0")}-{String(parts.day).padStart(2,"0")}</time>
+                        </div>
+                      )}
+                      {cat && catSegment && (
+                        <a href={getCategoryPath(catSegment)} class="relative z-20 inline-flex items-center gap-1 rounded-full border border-accent/15 bg-accent/8 px-2 py-0.5 text-accent/70 transition-colors hover:border-accent/30 hover:bg-accent/15 hover:text-accent">
+                          <i class="fa-solid fa-folder text-[0.875rem] leading-none" aria-hidden="true"></i>{cat}
+                        </a>
+                      )}
+                      {tags.length > 0 && (
+                        <div class="flex flex-wrap gap-2.5">
+                          {tags.slice(0, 4).map((tag) => (
+                            <a href={getTagPath(tag)} class="relative z-20 text-foreground/40 underline decoration-foreground/25 decoration-dashed underline-offset-4 transition-colors hover:text-accent hover:decoration-accent/60">#{tag}</a>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      </div>
+
+      {/* 右侧栏 */}
+      <aside class="hidden w-[300px] shrink-0 lg:block" aria-label="站点模块" data-sync-block="siteAge">
+        <div data-fuse-site-age class="app-card app-card-glow card-glow mb-6 p-4">
+          <SiteAge />
+        </div>
+        {/* 访客问候（按访客 IP 实时查属地/距离/时段） */}
+        <div class="app-card app-card-glow card-glow mb-6 p-4">
+          <div class="card-glow-effect" aria-hidden="true"></div>
+          <div class="relative z-5">
+            <VisitorGreeting />
+          </div>
+        </div>
+        {/* 流量数据（假数据，后续替换真实接口） */}
+        <TrafficStats />
+        {/* 网站信息（文章数/字数走真实数据，访客数待接统计接口） */}
+        <SiteInfoCard />
+      </aside>
+    </div>
   </div>
 
   <script is:inline data-astro-rerun>
     (() => {
-      // 首页「最新文章」分批展开：默认只露出最近 5 条，点「加载更多」再展开 5 条。
-      // 沿用随笔页 notes.astro 的做法 —— 服务端渲染完整列表，纯前端控制显隐，
-      // 这样后台同步整块替换 latestPosts 后，重新分批即可，不用服务端再分一份。
       window.__blogHomeMoreCleanup?.();
       const PAGE = 5;
       const list = document.querySelector('[data-sync-block="latestPosts"]');
       if (!list) return;
-
-      const section = list.closest('.section');
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'latest-more';
-      button.setAttribute('aria-label', '加载更多文章');
-      const label = document.createElement('span');
+      const section = list.closest("#recent-posts");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "fuse-load-more";
+      button.setAttribute("aria-label", "加载更多文章");
+      const label = document.createElement("span");
       button.appendChild(label);
       section.appendChild(button);
-
       let shown = PAGE;
-
       const apply = () => {
         const rows = [...list.children];
         rows.forEach((el, i) => {
-          const visible = i < shown;
-          el.hidden = !visible;
-          if (visible) {
-            // 新展开的行直接标记已显现，否则会被滚动显现规则的初始隐藏态挡住
-            el.classList.add('is-revealed');
-            el.dataset.revealed = '1';
-          }
+          const visible = i < shown; el.hidden = !visible;
+          if (visible) { el.classList.add("is-revealed"); el.dataset.revealed = "1"; }
         });
         const rest = rows.length - shown;
         button.hidden = rest <= 0;
         if (rest > 0) label.textContent = `加载更多（还有 ${rest} 篇）`;
       };
-
-      button.addEventListener('click', () => {
-        shown += PAGE;
-        apply();
-      });
-
+      button.addEventListener("click", () => { shown += PAGE; apply(); });
       const onSync = () => apply();
-      document.addEventListener('blog:sync-updated', onSync);
+      document.addEventListener("blog:sync-updated", onSync);
       apply();
-
-      window.__blogHomeMoreCleanup = () => {
-        document.removeEventListener('blog:sync-updated', onSync);
-        button.remove();
-      };
+      window.__blogHomeMoreCleanup = () => { document.removeEventListener("blog:sync-updated", onSync); button.remove(); };
     })();
   </script>
 
   <style is:global>
-    /* 「加载更多」由页面脚本创建，模板作用域样式够不到，需全局样式。
-       沿用随笔页 .notes-more 的手账纸片形态，位置贴住列表末尾。 */
-    .latest-more {
-      display: block;
-      margin: 1.75rem auto 0;
-      padding: 0.6rem 1.5rem;
-      border: 2px solid var(--ink);
-      border-radius: 12px 16px 13px 15px;
-      background: var(--surface);
-      color: var(--text-soft);
-      font-family: var(--font-hand-cn);
-      font-size: 0.95rem;
-      font-weight: 400;
-      letter-spacing: 0.04em;
-      box-shadow: 2px 3px 0 var(--shadow-sm);
-      cursor: pointer;
-      transform: rotate(-0.5deg);
-      transition: transform var(--t-fast) var(--ease-out),
-        box-shadow var(--t-fast) var(--ease-out), background var(--t-fast) var(--ease-out);
+    .fuse-load-more {
+      display: block; margin: 1.75rem auto 0; padding: 0.6rem 1.5rem;
+      border: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+      border-radius: 9999px; background: var(--card-bg); color: var(--foreground);
+      font-size: 0.9rem; cursor: pointer; backdrop-filter: blur(6px);
+      transition: all 0.2s ease;
     }
-
-    .latest-more:hover {
-      background: var(--sticky-yellow);
-      border-color: var(--on-sticky-line);
-      color: var(--on-sticky);
-      transform: rotate(0deg) translateY(-2px);
-      box-shadow: 2px 5px 0 var(--shadow-sm);
-    }
-
-    .latest-more[hidden] {
-      display: none;
-    }
+    .fuse-load-more:hover { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+    .fuse-load-more[hidden] { display: none; }
   </style>
 </BaseLayout>

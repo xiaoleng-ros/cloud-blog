@@ -101,7 +101,6 @@ export const navSections: NavSection[] = [
         icon: 'changelog',
         keywords: 'changelog update log git commit gengxin rizhi',
       },
-      { label: '账号设置', path: '/account', icon: 'account', keywords: 'account profile zhanghao' },
     ],
   },
 ]

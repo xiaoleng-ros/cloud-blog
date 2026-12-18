@@ -1,12 +1,14 @@
 ---
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { resolveAboutColor } from 'cloud-blog/shared/about-format';
+import { siteIconUrl } from 'cloud-blog/shared/site-icon';
 import Icon from '../components/Icon.astro';
 import SkillRing from '../components/SkillRing.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { sortPosts, toShanghaiParts } from '../lib/posts';
 import { projectGroupId } from '../lib/anchors';
 import { getAboutContent, getSiteSettings } from '../lib/site-settings';
+import '../styles/info-page.css';
 
 const posts = sortPosts(await getCollection('posts'));
 const postCount = posts.length;
@@ -57,107 +59,125 @@ const STAR_FILL_SVG =
 
 <BaseLayout
   title="关于"
-  description={`关于 ${authorName}，以及这个完全由 AI 开发的博客会持续记录的内容。`}
-  pageClass="content-page"
+  description={`关于 ${authorName}，以及这个博客会持续记录的内容。`}
+  pageClass="content-page fuse-about"
 >
-  <article class="about">
-    <!-- 关于我：左文字 + 右便签（运行时同步区块） -->
-    <section class="about__profile" aria-labelledby="about-heading" data-sync-block="aboutProfile">
-      <div class="about__intro-card">
-        <span class="about__eyebrow">ABOUT</span>
-        <h1 id="about-heading" class="about__lead">关于我</h1>
-        {about.paragraphs.map((paragraph) => (
-          <p class="about__text" set:html={paragraph} />
-        ))}
-        <div class="about__facts">
-          <span class="about__fact">{postCount} 篇文章</span>
-          <span class="about__fact">写于 {firstYear} 至今</span>
-          <span class="about__fact">全站由 AI 开发</span>
+  <div class="app-layout pb-12 info-page">
+    <section class="page-hero page-hero-gradient info-hero" data-aurora-hero>
+      <div class="aurora-orb aurora-orb-1" aria-hidden="true"></div>
+      <div class="aurora-orb aurora-orb-2" aria-hidden="true"></div>
+      <div class="aurora-orb aurora-orb-3" aria-hidden="true"></div>
+      <div class="aurora-mouse" data-aurora-mouse aria-hidden="true"></div>
+      <div class="relative z-10" data-sync-block="aboutHero">
+        <h1 class="info-hero__title">关于</h1>
+        <p class="info-hero__desc">这里是{authorName}的自我介绍，也是这个博客会持续记录的内容。</p>
+        <div class="info-hero__facts">
+          <span>{postCount} 篇文章</span>
+          <span>写于 {firstYear} 至今</span>
+          <span>全站由 AI 开发</span>
         </div>
       </div>
-
-      {about.notes.length > 0 && (
-        <div class="about__notes">
-          {about.notes.map((note) => (
-            <div class="about__note" style={resolveAboutColor(note.color) ? `--note-color: ${resolveAboutColor(note.color)}` : undefined}>
-              <span class="about__note-tape" aria-hidden="true"></span>
-              <strong>{note.title}</strong>
-              <span>{note.subtitle}</span>
-            </div>
-          ))}
-        </div>
-      )}
     </section>
 
-    <!-- 我的小本领（运行时同步区块）：锚点常驻，后台没有技能时区块内不出任何内容 -->
-    <section class="about__skills" aria-labelledby="skills-heading" data-sync-block="aboutSkills">
-      {about.skills.length > 0 && (
-        <>
-          <div class="section__header">
-            <h2 id="skills-heading">我的小本领</h2>
+    <div class="info-doc">
+      <section class="info-section about-profile-section" id="about" aria-labelledby="about-heading">
+        <h2 class="info-section__title" id="about-heading"><span class="info-section__icon" aria-hidden="true">👤</span>关于我</h2>
+        <div class="about-profile">
+          <div class="about-profile__avatar">
+            <img
+              src={siteIconUrl(settings?.siteIcon, 'avatar-md')}
+              alt={`${authorName} 的头像`}
+              loading="eager"
+              decoding="async"
+              data-site-avatar="about"
+            />
           </div>
-          <div class="skill-grid">
-            {about.skills.map((skill) => <SkillRing {...skill} />)}
-          </div>
-        </>
-      )}
-    </section>
-
-    <!-- 项目区（运行时同步区块）
-         后端返回多个 .proj-section（无统一根节点），用 display:contents 的
-         透明锚点承载，子元素仍按 .about 直接子级参与布局 -->
-    <div data-sync-block="aboutProjects" style="display: contents">
-      {projectGroups.map((section) =>
-        section.items.length > 0 ? (
-          <section class="proj-section" aria-labelledby={section.id}>
-            <div class="proj-section__head">
-              <h2 class="proj-section__label" id={section.id}>{section.title}</h2>
-              <p class="proj-section__desc">{section.description}</p>
-            </div>
-
-            <div class="proj-grid">
-              {section.items.map((item) => (
-                <article class="proj">
-                  <span class="proj__icon"><Icon name={item.icon} size={18} /></span>
-                  <div class="proj__body">
-                    <span class="proj__owner">
-                      {item.owner ?? ''}
-                      {item.stars > 0 && (
-                        <span class="proj__stars">
-                          <Fragment set:html={STAR_FILL_SVG} />
-                          {item.stars}
-                        </span>
-                      )}
-                    </span>
-                    <h3 class="proj__title">
-                      <a
-                        href={item.href ?? '#'}
-                        target={item.href?.startsWith('http') ? '_blank' : undefined}
-                        rel={item.href?.startsWith('http') ? 'noopener noreferrer' : undefined}
-                      >
-                        {item.title}
-                        <Icon name="arrow-up-right" size={16} class="proj__go" />
-                      </a>
-                    </h3>
-                    <p class="proj__desc">{item.description ?? ''}</p>
-                    <div class="proj__foot">
-                      <span class="proj__tags">
-                        {(item.tags ?? []).map((tag) => <small>{tag}</small>)}
-                      </span>
-                      {item.articleHref && (
-                        <a class="proj__note" href={item.articleHref}>
-                          笔记
-                          <Icon name="arrow-right" size={13} />
-                        </a>
-                      )}
-                    </div>
+          <div class="about-profile__main" data-sync-block="aboutProfile">
+            {about.paragraphs.map((paragraph) => (
+              <p class="info-paragraph" set:html={paragraph} />
+            ))}
+            {about.notes.length > 0 && (
+              <div class="about-notes">
+                {about.notes.map((note) => (
+                  <div
+                    class="about-note"
+                    style={resolveAboutColor(note.color) ? `--note-color: ${resolveAboutColor(note.color)}` : undefined}
+                  >
+                    <strong>{note.title}</strong>
+                    {note.subtitle && <span>{note.subtitle}</span>}
                   </div>
-                </article>
-              ))}
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section class="info-section about-skills-section" id="skills" aria-labelledby="skills-heading" data-sync-block="aboutSkills">
+        {about.skills.length > 0 && (
+          <>
+            <h2 class="info-section__title" id="skills-heading"><span class="info-section__icon" aria-hidden="true">🎯</span>技能与工具</h2>
+            <div class="skill-grid">
+              {about.skills.map((skill) => <SkillRing {...skill} />)}
             </div>
-          </section>
-        ) : null
-      )}
+          </>
+        )}
+      </section>
+
+      {/* 项目区（运行时同步区块）
+          后端返回多个 .proj-section（无统一根节点），用 display:contents 的透明锚点承载 */}
+      <div class="about-projects" data-sync-block="aboutProjects" style="display: contents">
+        {projectGroups.map((section) =>
+          section.items.length > 0 ? (
+            <section class="proj-section" aria-labelledby={section.id}>
+              <div class="proj-section__head">
+                <h2 class="proj-section__label" id={section.id}>{section.title}</h2>
+                {section.description && <p class="proj-section__desc">{section.description}</p>}
+              </div>
+              <div class="proj-grid">
+                {section.items.map((item) => (
+                  <article class="proj">
+                    <span class="proj__icon"><Icon name={item.icon} size={18} /></span>
+                    <div class="proj__body">
+                      <span class="proj__owner">
+                        {item.owner ?? ''}
+                        {item.stars > 0 && (
+                          <span class="proj__stars">
+                            <Fragment set:html={STAR_FILL_SVG} />
+                            {item.stars}
+                          </span>
+                        )}
+                      </span>
+                      <h3 class="proj__title">
+                        <a
+                          href={item.href ?? '#'}
+                          target={item.href?.startsWith('http') ? '_blank' : undefined}
+                          rel={item.href?.startsWith('http') ? 'noopener noreferrer' : undefined}
+                        >
+                          {item.title}
+                          <Icon name="arrow-up-right" size={16} class="proj__go" />
+                        </a>
+                      </h3>
+                      <p class="proj__desc">{item.description ?? ''}</p>
+                      <div class="proj__foot">
+                        <span class="proj__tags">
+                          {(item.tags ?? []).map((tag) => <small>{tag}</small>)}
+                        </span>
+                        {item.articleHref && (
+                          <a class="proj__note" href={item.articleHref}>
+                            笔记
+                            <Icon name="arrow-right" size={13} />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ) : null
+        )}
+      </div>
     </div>
-  </article>
+  </div>
 </BaseLayout>

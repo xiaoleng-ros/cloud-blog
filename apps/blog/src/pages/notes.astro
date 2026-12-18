@@ -72,13 +72,23 @@ const moodIcon = (mood?: string) => {
   description="一些个人思考、日记和零碎感悟 —— 不成文章，随手记下。"
   pageClass="content-page"
 >
-  <section class="notes-page">
-    <header class="page-header">
-      <p class="eyebrow">Notes</p>
-      <h1>随笔</h1>
-      <p>一些个人思考、日记和零碎的感悟。不成文章，随手记下。</p>
-    </header>
+  <div class="app-layout pb-12">
+    <section class="page-hero page-hero-gradient" data-aurora-hero>
+      <div class="aurora-orb aurora-orb-1" aria-hidden="true"></div>
+      <div class="aurora-orb aurora-orb-2" aria-hidden="true"></div>
+      <div class="aurora-orb aurora-orb-3" aria-hidden="true"></div>
+      <div class="aurora-mouse" data-aurora-mouse aria-hidden="true"></div>
+      <div class="relative z-10">
+        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl"><span class="glow-text">随笔</span></h1>
+        <p class="mt-3 max-w-xl text-foreground/70 italic">一些个人思考、日记和零碎的感悟。不成文章，随手记下。</p>
+        <div class="mt-4 flex flex-wrap items-center gap-2 text-sm text-foreground/50">
+          <span class="hero-badge">共 {entries.length} 条随笔</span>
+          {byYear.length > 0 && <span class="hero-badge">{byYear.length} 个年份</span>}
+        </div>
+      </div>
+    </section>
 
+    <div class="mt-8 notes-page">
     {entries.length > 0 ? (
       <div class:list={['notes-layout', byYear.length > 1 && 'notes-layout--indexed']}>
       <div class="notes-feed" data-sync-block="notesFeed">
@@ -145,7 +155,8 @@ const moodIcon = (mood?: string) => {
     ) : (
       <p class="notes-empty">还没有随笔，过些日子再来看看。</p>
     )}
-  </section>
+    </div>
+  </div>
 
   <script is:inline data-astro-rerun>
     (() => {

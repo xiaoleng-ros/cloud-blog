@@ -1,0 +1,77 @@
+/* ============================================================
+   Fuse 设计系统基础（复刻 blog.liushen.fun）
+   字体本地化、全局去 scope 补丁、基础变量。
+   顺序：fuse-base.css → fuse-footer.css → fuse-main.css
+   ============================================================ */
+
+/* --- 字体（Wotfard / Sriracha / Cartograph / Cascadia Code，本地化）--- */
+@font-face{font-family:Wotfard-376b03e435c561c0;src:url("/fuse/fonts/e61bf9ae512299f9.woff2") format("woff2");font-display:swap;font-weight:400;font-style:normal;}@font-face{font-family:"Wotfard-376b03e435c561c0 fallback: Arial";src:local("Arial");font-display:swap;font-weight:400;font-style:normal;size-adjust:103.724%;ascent-override:94.5738%;descent-override:23.4905%;line-gap-override:0%;}:root{--font-wotfard:Wotfard-376b03e435c561c0,"Wotfard-376b03e435c561c0 fallback: Arial",sans-serif;}
+@font-face{font-family:Sriracha-c79104b5446d9d3d;src:url("/fuse/fonts/9a19da937bd4d43d.woff2") format("woff2");font-display:swap;font-weight:400;font-style:normal;}:root{--font-sriracha:Sriracha-c79104b5446d9d3d,cursive;}
+@font-face{font-family:"Cartograph CF-1a234bdfe17fc7f2";src:url("/fuse/fonts/128abe3c1110e433.woff2") format("woff2");font-display:swap;font-weight:400;font-style:normal;}@font-face{font-family:"Cartograph CF-1a234bdfe17fc7f2 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:400;font-style:normal;size-adjust:102.4833%;ascent-override:98.5526%;descent-override:18.5396%;}:root{--font-cartograph:"Cartograph CF-1a234bdfe17fc7f2","Cartograph CF-1a234bdfe17fc7f2 fallback: Courier New",monospace;}
+@font-face{font-family:"Cascadia Code-92b4fb7167366a33";src:url("/fuse/fonts/48201173db29feaf.woff2") format("woff2");font-display:swap;font-weight:200 700;font-style:normal;}@font-face{font-family:"Cascadia Code-92b4fb7167366a33 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:200 700;font-style:normal;size-adjust:97.6404%;ascent-override:95.0155%;descent-override:24.0039%;}:root{--font-cascadia-code:"Cascadia Code-92b4fb7167366a33","Cascadia Code-92b4fb7167366a33 fallback: Courier New",monospace;}
+.welcome-copy{color:color-mix(in srgb, var(--foreground) 62%, transparent);gap:.55rem;font-size:.9375rem;line-height:1.7;display:grid}.welcome-copy strong,.welcome-copy a{color:var(--accent);font-weight:700}.welcome-copy a{text-underline-offset:.16em;text-decoration:underline}.welcome-info{border:1px solid color-mix(in srgb, var(--border) 18%, transparent);background:var(--card-bg);color:color-mix(in srgb, var(--foreground) 68%, transparent);text-align:center;border-radius:.9rem;margin-top:.85rem;padding:.85rem;font-size:.9375rem;line-height:1.75}.welcome-info p+p{margin-top:.35rem}.welcome-info strong{color:var(--accent);font-family:var(--font-cartograph), monospace}.welcome-ip{max-width:100%;color:var(--accent);filter:blur(5px);font-family:var(--font-cartograph), monospace;text-overflow:ellipsis;vertical-align:bottom;white-space:nowrap;transition:filter .25s;display:inline-block;overflow:hidden}.welcome-ip:hover,.welcome-ip:focus-visible{filter:none}.welcome-loading,.welcome-error{place-items:center;gap:.45rem;min-height:7rem;display:grid}.welcome-loading i,.welcome-error i{color:var(--accent);font-size:1.4rem}.welcome-greeting{color:color-mix(in srgb, var(--foreground) 74%, transparent);font-weight:650}.traffic-waveform[data-astro-cid-mjrabj3o]{border:1px solid color-mix(in srgb, var(--border) 22%, transparent);background:linear-gradient(135deg, color-mix(in srgb, var(--accent) 9%, transparent), transparent 60%), color-mix(in srgb, var(--muted) 10%, transparent);border-radius:.85rem;height:3.75rem;position:relative;overflow:hidden}.traffic-waveform[data-astro-cid-mjrabj3o]:after{content:"";background:linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 12%, transparent), transparent);animation:3.6s ease-in-out infinite trafficPulse;position:absolute;inset:0}.traffic-waveform[data-astro-cid-mjrabj3o] svg[data-astro-cid-mjrabj3o]{z-index:1;width:100%;height:100%;display:block;position:relative}.traffic-waveform-grid[data-astro-cid-mjrabj3o]{fill:none;stroke:color-mix(in srgb, var(--foreground) 10%, transparent);stroke-width:1px}.traffic-waveform-line[data-astro-cid-mjrabj3o]{fill:none;stroke:url(#trafficWaveGradient);stroke-linecap:round;stroke-linejoin:round;stroke-width:3px;filter:drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 42%, transparent))}.traffic-stat[data-astro-cid-mjrabj3o]{border:1px solid color-mix(in srgb, var(--border) 22%, transparent);background:color-mix(in srgb, var(--muted) 12%, transparent);border-radius:.75rem;min-width:0;padding:.55rem .65rem}.traffic-stat-label[data-astro-cid-mjrabj3o]{color:color-mix(in srgb, var(--foreground) 42%, transparent);margin-bottom:.12rem;font-size:.75rem;line-height:1.1;display:block}.traffic-stat[data-astro-cid-mjrabj3o] strong[data-astro-cid-mjrabj3o]{font-family:var(--font-cartograph);color:color-mix(in srgb, var(--foreground) 78%, transparent);text-overflow:ellipsis;white-space:nowrap;font-size:.9375rem;line-height:1.25;display:block;overflow:hidden}@keyframes trafficPulse{0%{opacity:0;transform:translate(-100%)}24%,72%{opacity:1}to{opacity:0;transform:translate(100%)}}@media (prefers-reduced-motion:reduce){.traffic-waveform[data-astro-cid-mjrabj3o]:after{animation:none}}.webinfo-list[data-astro-cid-kju6mj77]{gap:.55rem;display:grid}.webinfo-list[data-astro-cid-kju6mj77]>div[data-astro-cid-kju6mj77]{border-bottom:1px dashed color-mix(in srgb, var(--border) 18%, transparent);justify-content:space-between;align-items:center;gap:1rem;padding-bottom:.48rem;display:flex}.webinfo-list[data-astro-cid-kju6mj77]>div[data-astro-cid-kju6mj77]:last-child{border-bottom:0;padding-bottom:0}.webinfo-list[data-astro-cid-kju6mj77] dt[data-astro-cid-kju6mj77]{color:color-mix(in srgb, var(--foreground) 58%, transparent);font-size:.9375rem}.webinfo-list[data-astro-cid-kju6mj77] dd[data-astro-cid-kju6mj77]{color:var(--accent);font-family:var(--font-cartograph), monospace;white-space:nowrap;margin:0;font-size:.9375rem;font-weight:800}
+
+
+/* --- 去 scope 的关键全局规则（原 footer.css 带 [data-astro-cid] 限制）--- */
+.site-backdrop{z-index:0;background:linear-gradient(to bottom, color-mix(in srgb, var(--background) 20%, transparent) 0%, color-mix(in srgb, var(--background) 60%, transparent) 40%, var(--background) 100%), url(/fuse/imgs/default-light.webp) top center / cover no-repeat;filter:blur(6px)saturate(1.16);opacity:.34;transform-origin:top;position:fixed;inset:0;overflow:hidden;transform:scale(1.035)}
+html[data-theme=dark] .site-backdrop{background:linear-gradient(to bottom, color-mix(in srgb, var(--background) 0%, transparent) 0%, color-mix(in srgb, var(--background) 80%, transparent) 60%, var(--background) 100%), url(/fuse/imgs/default-dark.webp) top center / cover no-repeat;filter:blur(6px)saturate(1.18);opacity:.38}
+.header-scrolled :is(.header-floating-left,.header-floating-right){pointer-events:auto;border-color:color-mix(in srgb, var(--border) 24%, transparent);transform:translateY(.35rem);box-shadow:0 16px 40px -24px #00000075,0 4px 14px -10px #0000005c}
+.header-scrolled :is(.header-floating-left,.header-floating-right):before{opacity:1}
+.header-floating-left,.header-floating-right{isolation:isolate;background:0 0;border:1px solid #0000;border-radius:999px;min-height:2.75rem;padding:.28rem .45rem;transition:border-color .25s,box-shadow .25s,transform .25s;position:relative;transform:translateY(0)}
+.header-floating-left:before,.header-floating-right:before{content:"";z-index:-1;border-radius:inherit;background:var(--glass-surface-bg);box-shadow:inset 0 1px 0 color-mix(in srgb, var(--foreground) 10%, transparent);opacity:0;pointer-events:none;backdrop-filter:blur(18px)saturate(160%);transition:opacity .25s;position:absolute;inset:0}
+.header-floating-left,.header-floating-right{padding-inline:.35rem}
+.header-floating-left{padding-inline:.35rem}
+#main-header{isolation:isolate;transform-origin:top;background:0 0;transition:background-color .35s,box-shadow .3s;overflow:visible}
+#main-header.header-scrolled{box-shadow:none;pointer-events:none;background:0 0!important}
+.header-scrolled-filter{z-index:45;position:relative}
+
+/* --- 云雾背景层：放在 body 第一个子元素，铺满 --- */
+.site-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom,
+      color-mix(in srgb, var(--background) 20%, transparent) 0%,
+      color-mix(in srgb, var(--background) 60%, transparent) 40%,
+      var(--background) 100%),
+    url('/fuse/imgs/default-light.webp');
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+html[data-theme='dark'] .site-backdrop,
+html[data-theme='dark'] + body .site-backdrop {
+  background:
+    linear-gradient(to bottom,
+      color-mix(in srgb, var(--background) 0%, transparent) 0%,
+      color-mix(in srgb, var(--background) 80%, transparent) 60%,
+      var(--background) 100%),
+    url('/fuse/imgs/default-dark.webp');
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* --- 内容层在背景之上 --- */
+#main-header, main#main, .site-nav, footer {
+  position: relative;
+  z-index: 1;
+}
+
+/* --- 标题渐变（hero / 页面大标题）--- */
+.hero-title, .glow-text {
+  background: linear-gradient(120deg, var(--accent) 0%, var(--foreground) 60%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ===== 主题切换图标显隐（覆盖旧 global.css 对 svg 的假设）===== */
+[data-theme-toggle] .theme-toggle__moon,
+[data-theme-toggle] .theme-toggle__sun { display: inline-block !important; line-height: 1; }
+[data-theme-toggle][data-theme-icon="dark"] .theme-toggle__sun { display: none !important; }
+[data-theme-toggle][data-theme-icon="light"] .theme-toggle__moon { display: none !important; }

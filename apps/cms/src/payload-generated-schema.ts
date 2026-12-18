@@ -6,7 +6,7 @@
  * and re-run `payload generate:db-schema` to regenerate this file.
  */
 
-import type {} from "@payloadcms/db-postgres";
+import type {} from '@payloadcms/db-postgres'
 import {
   pgTable,
   index,
@@ -21,822 +21,732 @@ import {
   boolean,
   jsonb,
   pgEnum,
-} from "@payloadcms/db-postgres/drizzle/pg-core";
-import { sql, relations } from "@payloadcms/db-postgres/drizzle";
-export const enum_posts_status = pgEnum("enum_posts_status", [
-  "draft",
-  "published",
-]);
-export const enum_notes_status = pgEnum("enum_notes_status", [
-  "draft",
-  "published",
-]);
-export const enum_categories_node_type = pgEnum("enum_categories_node_type", [
-  "category",
-  "page",
-  "nav",
-]);
-export const enum_projects_status = pgEnum("enum_projects_status", [
-  "draft",
-  "published",
-]);
+} from '@payloadcms/db-postgres/drizzle/pg-core'
+import { sql, relations } from '@payloadcms/db-postgres/drizzle'
+export const enum_posts_status = pgEnum('enum_posts_status', ['draft', 'published'])
+export const enum_notes_status = pgEnum('enum_notes_status', ['draft', 'published'])
+export const enum_projects_status = pgEnum('enum_projects_status', ['draft', 'published'])
+export const enum_friends_status = pgEnum('enum_friends_status', ['pending', 'published', 'rejected', 'hidden'])
+export const enum_friends_source = pgEnum('enum_friends_source', ['manual', 'apply'])
+export const enum_navigation_nav_items_level = pgEnum('enum_navigation_nav_items_level', ['primary', 'secondary'])
+export const enum_navigation_nav_items_node_type = pgEnum('enum_navigation_nav_items_node_type', [
+  'page',
+  'external',
+  'group',
+])
 
 export const posts = pgTable(
-  "posts",
+  'posts',
   {
-    id: serial("id").primaryKey(),
-    title: varchar("title").notNull(),
-    description: varchar("description"),
-    cover: varchar("cover"),
-    categories: integer("categories_id")
+    id: serial('id').primaryKey(),
+    title: varchar('title').notNull(),
+    slug: varchar('slug'),
+    description: varchar('description'),
+    descriptionModel: varchar('description_model'),
+    cover: varchar('cover'),
+    categories: integer('categories_id')
       .notNull()
       .references(() => categories.id, {
-        onDelete: "set null",
+        onDelete: 'set null',
       }),
-    keywords: varchar("keywords"),
-    ai: varchar("ai"),
-    sticky: numeric("sticky", { mode: "number" }),
-    status: enum_posts_status("status").notNull().default("draft"),
-    content: varchar("content"),
-    updatedAt: timestamp("updated_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp("created_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
-    deletedAt: timestamp("deleted_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    }),
+    keywords: varchar('keywords'),
+    ai: varchar('ai'),
+    sticky: numeric('sticky', { mode: 'number' }),
+    status: enum_posts_status('status').notNull().default('draft'),
+    content: varchar('content'),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
+    deletedAt: timestamp('deleted_at', { mode: 'string', withTimezone: true, precision: 3 }),
   },
   (columns) => [
-    index("posts_categories_idx").on(columns.categories),
-    index("posts_updated_at_idx").on(columns.updatedAt),
-    index("posts_created_at_idx").on(columns.createdAt),
-    index("posts_deleted_at_idx").on(columns.deletedAt),
+    index('posts_slug_idx').on(columns.slug),
+    index('posts_categories_idx').on(columns.categories),
+    index('posts_updated_at_idx').on(columns.updatedAt),
+    index('posts_created_at_idx').on(columns.createdAt),
+    index('posts_deleted_at_idx').on(columns.deletedAt),
   ],
-);
+)
 
 export const posts_rels = pgTable(
-  "posts_rels",
+  'posts_rels',
   {
-    id: serial("id").primaryKey(),
-    order: integer("order"),
-    parent: integer("parent_id").notNull(),
-    path: varchar("path").notNull(),
-    tagsID: integer("tags_id"),
+    id: serial('id').primaryKey(),
+    order: integer('order'),
+    parent: integer('parent_id').notNull(),
+    path: varchar('path').notNull(),
+    tagsID: integer('tags_id'),
   },
   (columns) => [
-    index("posts_rels_order_idx").on(columns.order),
-    index("posts_rels_parent_idx").on(columns.parent),
-    index("posts_rels_path_idx").on(columns.path),
-    index("posts_rels_tags_id_idx").on(columns.tagsID),
+    index('posts_rels_order_idx').on(columns.order),
+    index('posts_rels_parent_idx').on(columns.parent),
+    index('posts_rels_path_idx').on(columns.path),
+    index('posts_rels_tags_id_idx').on(columns.tagsID),
     foreignKey({
-      columns: [columns["parent"]],
+      columns: [columns['parent']],
       foreignColumns: [posts.id],
-      name: "posts_rels_parent_fk",
-    }).onDelete("cascade"),
+      name: 'posts_rels_parent_fk',
+    }).onDelete('cascade'),
     foreignKey({
-      columns: [columns["tagsID"]],
+      columns: [columns['tagsID']],
       foreignColumns: [tags.id],
-      name: "posts_rels_tags_fk",
-    }).onDelete("cascade"),
+      name: 'posts_rels_tags_fk',
+    }).onDelete('cascade'),
   ],
-);
+)
 
 export const notes = pgTable(
-  "notes",
+  'notes',
   {
-    id: serial("id").primaryKey(),
-    date: timestamp("date", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    }).notNull(),
-    title: varchar("title"),
-    mood: varchar("mood"),
-    categories: integer("categories_id")
+    id: serial('id').primaryKey(),
+    date: timestamp('date', { mode: 'string', withTimezone: true, precision: 3 }).notNull(),
+    title: varchar('title'),
+    description: varchar('description'),
+    descriptionModel: varchar('description_model'),
+    mood: varchar('mood'),
+    categories: integer('categories_id')
       .notNull()
       .references(() => categories.id, {
-        onDelete: "set null",
+        onDelete: 'set null',
       }),
-    status: enum_notes_status("status").notNull().default("draft"),
-    content: varchar("content"),
-    updatedAt: timestamp("updated_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp("created_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
-    deletedAt: timestamp("deleted_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    }),
+    status: enum_notes_status('status').notNull().default('draft'),
+    content: varchar('content'),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
+    deletedAt: timestamp('deleted_at', { mode: 'string', withTimezone: true, precision: 3 }),
   },
   (columns) => [
-    index("notes_categories_idx").on(columns.categories),
-    index("notes_updated_at_idx").on(columns.updatedAt),
-    index("notes_created_at_idx").on(columns.createdAt),
-    index("notes_deleted_at_idx").on(columns.deletedAt),
+    index('notes_categories_idx').on(columns.categories),
+    index('notes_updated_at_idx').on(columns.updatedAt),
+    index('notes_created_at_idx').on(columns.createdAt),
+    index('notes_deleted_at_idx').on(columns.deletedAt),
   ],
-);
+)
 
 export const notes_rels = pgTable(
-  "notes_rels",
+  'notes_rels',
   {
-    id: serial("id").primaryKey(),
-    order: integer("order"),
-    parent: integer("parent_id").notNull(),
-    path: varchar("path").notNull(),
-    tagsID: integer("tags_id"),
+    id: serial('id').primaryKey(),
+    order: integer('order'),
+    parent: integer('parent_id').notNull(),
+    path: varchar('path').notNull(),
+    tagsID: integer('tags_id'),
   },
   (columns) => [
-    index("notes_rels_order_idx").on(columns.order),
-    index("notes_rels_parent_idx").on(columns.parent),
-    index("notes_rels_path_idx").on(columns.path),
-    index("notes_rels_tags_id_idx").on(columns.tagsID),
+    index('notes_rels_order_idx').on(columns.order),
+    index('notes_rels_parent_idx').on(columns.parent),
+    index('notes_rels_path_idx').on(columns.path),
+    index('notes_rels_tags_id_idx').on(columns.tagsID),
     foreignKey({
-      columns: [columns["parent"]],
+      columns: [columns['parent']],
       foreignColumns: [notes.id],
-      name: "notes_rels_parent_fk",
-    }).onDelete("cascade"),
+      name: 'notes_rels_parent_fk',
+    }).onDelete('cascade'),
     foreignKey({
-      columns: [columns["tagsID"]],
+      columns: [columns['tagsID']],
       foreignColumns: [tags.id],
-      name: "notes_rels_tags_fk",
-    }).onDelete("cascade"),
+      name: 'notes_rels_tags_fk',
+    }).onDelete('cascade'),
   ],
-);
+)
 
 export const categories = pgTable(
-  "categories",
+  'categories',
   {
-    id: serial("id").primaryKey(),
-    name: varchar("name").notNull(),
-    slug: varchar("slug"),
-    nodeType: enum_categories_node_type("node_type")
-      .notNull()
-      .default("category"),
-    parent: integer("parent_id").references((): AnyPgColumn => categories.id, {
-      onDelete: "set null",
+    id: serial('id').primaryKey(),
+    name: varchar('name').notNull(),
+    slug: varchar('slug'),
+    parent: integer('parent_id').references((): AnyPgColumn => categories.id, {
+      onDelete: 'set null',
     }),
-    sort: numeric("sort", { mode: "number" }).default(0),
-    visible: boolean("visible").default(true),
-    updatedAt: timestamp("updated_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp("created_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
+    sort: numeric('sort', { mode: 'number' }).default(0),
+    visible: boolean('visible').default(true),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
   },
   (columns) => [
-    index("categories_parent_idx").on(columns.parent),
-    index("categories_updated_at_idx").on(columns.updatedAt),
-    index("categories_created_at_idx").on(columns.createdAt),
+    index('categories_parent_idx').on(columns.parent),
+    index('categories_updated_at_idx').on(columns.updatedAt),
+    index('categories_created_at_idx').on(columns.createdAt),
   ],
-);
+)
 
 export const tags = pgTable(
-  "tags",
+  'tags',
   {
-    id: serial("id").primaryKey(),
-    name: varchar("name").notNull(),
-    slug: varchar("slug"),
-    updatedAt: timestamp("updated_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp("created_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
+    id: serial('id').primaryKey(),
+    name: varchar('name').notNull(),
+    slug: varchar('slug'),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
   },
-  (columns) => [
-    index("tags_updated_at_idx").on(columns.updatedAt),
-    index("tags_created_at_idx").on(columns.createdAt),
-  ],
-);
+  (columns) => [index('tags_updated_at_idx').on(columns.updatedAt), index('tags_created_at_idx').on(columns.createdAt)],
+)
 
 export const media = pgTable(
-  "media",
+  'media',
   {
-    id: serial("id").primaryKey(),
-    alt: varchar("alt"),
-    updatedAt: timestamp("updated_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp("created_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
-    url: varchar("url"),
-    thumbnailURL: varchar("thumbnail_u_r_l"),
-    filename: varchar("filename"),
-    mimeType: varchar("mime_type"),
-    filesize: numeric("filesize", { mode: "number" }),
-    width: numeric("width", { mode: "number" }),
-    height: numeric("height", { mode: "number" }),
-    focalX: numeric("focal_x", { mode: "number" }),
-    focalY: numeric("focal_y", { mode: "number" }),
+    id: serial('id').primaryKey(),
+    alt: varchar('alt'),
+    _objectKey: varchar('_objectkey'),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
+    url: varchar('url'),
+    thumbnailURL: varchar('thumbnail_u_r_l'),
+    filename: varchar('filename'),
+    mimeType: varchar('mime_type'),
+    filesize: numeric('filesize', { mode: 'number' }),
+    width: numeric('width', { mode: 'number' }),
+    height: numeric('height', { mode: 'number' }),
+    focalX: numeric('focal_x', { mode: 'number' }),
+    focalY: numeric('focal_y', { mode: 'number' }),
   },
   (columns) => [
-    index("media_updated_at_idx").on(columns.updatedAt),
-    index("media_created_at_idx").on(columns.createdAt),
-    uniqueIndex("media_filename_idx").on(columns.filename),
+    index('media_updated_at_idx').on(columns.updatedAt),
+    index('media_created_at_idx').on(columns.createdAt),
+    uniqueIndex('media_filename_idx').on(columns.filename),
   ],
-);
+)
 
 export const projects = pgTable(
-  "projects",
+  'projects',
   {
-    id: serial("id").primaryKey(),
-    group: varchar("group").notNull(),
-    groupDescription: varchar("group_description"),
-    title: varchar("title").notNull(),
-    owner: varchar("owner"),
-    description: varchar("description"),
-    icon: varchar("icon").default("github"),
-    href: varchar("href"),
-    articleHref: varchar("article_href"),
-    stars: numeric("stars", { mode: "number" }),
-    tags: varchar("tags"),
-    sortOrder: numeric("sort_order", { mode: "number" }),
-    status: enum_projects_status("status").notNull().default("draft"),
-    updatedAt: timestamp("updated_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp("created_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
+    id: serial('id').primaryKey(),
+    group: varchar('group').notNull(),
+    groupDescription: varchar('group_description'),
+    title: varchar('title').notNull(),
+    owner: varchar('owner'),
+    description: varchar('description'),
+    icon: varchar('icon').default('github'),
+    href: varchar('href'),
+    articleHref: varchar('article_href'),
+    stars: numeric('stars', { mode: 'number' }),
+    tags: varchar('tags'),
+    sortOrder: numeric('sort_order', { mode: 'number' }),
+    status: enum_projects_status('status').notNull().default('draft'),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
   },
   (columns) => [
-    index("projects_updated_at_idx").on(columns.updatedAt),
-    index("projects_created_at_idx").on(columns.createdAt),
+    index('projects_updated_at_idx').on(columns.updatedAt),
+    index('projects_created_at_idx').on(columns.createdAt),
   ],
-);
+)
+
+export const friends = pgTable(
+  'friends',
+  {
+    id: serial('id').primaryKey(),
+    name: varchar('name').notNull(),
+    url: varchar('url').notNull(),
+    description: varchar('description'),
+    avatar: varchar('avatar'),
+    group: varchar('group').notNull().default('朋友们'),
+    groupDescription: varchar('group_description'),
+    note: varchar('note'),
+    sortOrder: numeric('sort_order', { mode: 'number' }).default(0),
+    status: enum_friends_status('status').notNull().default('pending'),
+    source: enum_friends_source('source').notNull().default('manual'),
+    email: varchar('email'),
+    message: varchar('message'),
+    submitIp: varchar('submit_ip'),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
+  },
+  (columns) => [
+    uniqueIndex('friends_url_idx').on(columns.url),
+    index('friends_updated_at_idx').on(columns.updatedAt),
+    index('friends_created_at_idx').on(columns.createdAt),
+  ],
+)
 
 export const users_sessions = pgTable(
-  "users_sessions",
+  'users_sessions',
   {
-    _order: integer("_order").notNull(),
-    _parentID: integer("_parent_id").notNull(),
-    id: varchar("id").primaryKey(),
-    createdAt: timestamp("created_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    }),
-    expiresAt: timestamp("expires_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    }).notNull(),
+    _order: integer('_order').notNull(),
+    _parentID: integer('_parent_id').notNull(),
+    id: varchar('id').primaryKey(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 }),
+    expiresAt: timestamp('expires_at', { mode: 'string', withTimezone: true, precision: 3 }).notNull(),
   },
   (columns) => [
-    index("users_sessions_order_idx").on(columns._order),
-    index("users_sessions_parent_id_idx").on(columns._parentID),
+    index('users_sessions_order_idx').on(columns._order),
+    index('users_sessions_parent_id_idx').on(columns._parentID),
     foreignKey({
-      columns: [columns["_parentID"]],
+      columns: [columns['_parentID']],
       foreignColumns: [users.id],
-      name: "users_sessions_parent_id_fk",
-    }).onDelete("cascade"),
+      name: 'users_sessions_parent_id_fk',
+    }).onDelete('cascade'),
   ],
-);
+)
 
 export const users = pgTable(
-  "users",
+  'users',
   {
-    id: serial("id").primaryKey(),
-    name: varchar("name"),
-    feishu_openId: varchar("feishu_open_id"),
-    feishu_unionId: varchar("feishu_union_id"),
-    feishu_name: varchar("feishu_name"),
-    feishu_avatar: varchar("feishu_avatar"),
-    updatedAt: timestamp("updated_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp("created_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
-    email: varchar("email").notNull(),
-    resetPasswordToken: varchar("reset_password_token"),
-    resetPasswordExpiration: timestamp("reset_password_expiration", {
-      mode: "string",
+    id: serial('id').primaryKey(),
+    name: varchar('name'),
+    feishu_openId: varchar('feishu_open_id'),
+    feishu_unionId: varchar('feishu_union_id'),
+    feishu_name: varchar('feishu_name'),
+    feishu_avatar: varchar('feishu_avatar'),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
+    email: varchar('email').notNull(),
+    resetPasswordToken: varchar('reset_password_token'),
+    resetPasswordExpiration: timestamp('reset_password_expiration', {
+      mode: 'string',
       withTimezone: true,
       precision: 3,
     }),
-    salt: varchar("salt"),
-    hash: varchar("hash"),
-    loginAttempts: numeric("login_attempts", { mode: "number" }).default(0),
-    lockUntil: timestamp("lock_until", {
-      mode: "string",
+    salt: varchar('salt'),
+    hash: varchar('hash'),
+    resetPasswordRequestedAt: timestamp('reset_password_requested_at', {
+      mode: 'string',
       withTimezone: true,
       precision: 3,
     }),
+    loginAttempts: numeric('login_attempts', { mode: 'number' }).default(0),
+    lockUntil: timestamp('lock_until', { mode: 'string', withTimezone: true, precision: 3 }),
   },
   (columns) => [
-    index("users_updated_at_idx").on(columns.updatedAt),
-    index("users_created_at_idx").on(columns.createdAt),
-    uniqueIndex("users_email_idx").on(columns.email),
+    index('users_updated_at_idx').on(columns.updatedAt),
+    index('users_created_at_idx').on(columns.createdAt),
+    uniqueIndex('users_email_idx').on(columns.email),
   ],
-);
+)
 
 export const payload_kv = pgTable(
-  "payload_kv",
+  'payload_kv',
   {
-    id: serial("id").primaryKey(),
-    key: varchar("key").notNull(),
-    data: jsonb("data").notNull(),
+    id: serial('id').primaryKey(),
+    key: varchar('key').notNull(),
+    data: jsonb('data').notNull(),
   },
-  (columns) => [uniqueIndex("payload_kv_key_idx").on(columns.key)],
-);
+  (columns) => [uniqueIndex('payload_kv_key_idx').on(columns.key)],
+)
 
 export const payload_locked_documents = pgTable(
-  "payload_locked_documents",
+  'payload_locked_documents',
   {
-    id: serial("id").primaryKey(),
-    globalSlug: varchar("global_slug"),
-    updatedAt: timestamp("updated_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp("created_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
+    id: serial('id').primaryKey(),
+    globalSlug: varchar('global_slug'),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
   },
   (columns) => [
-    index("payload_locked_documents_global_slug_idx").on(columns.globalSlug),
-    index("payload_locked_documents_updated_at_idx").on(columns.updatedAt),
-    index("payload_locked_documents_created_at_idx").on(columns.createdAt),
+    index('payload_locked_documents_global_slug_idx').on(columns.globalSlug),
+    index('payload_locked_documents_updated_at_idx').on(columns.updatedAt),
+    index('payload_locked_documents_created_at_idx').on(columns.createdAt),
   ],
-);
+)
 
 export const payload_locked_documents_rels = pgTable(
-  "payload_locked_documents_rels",
+  'payload_locked_documents_rels',
   {
-    id: serial("id").primaryKey(),
-    order: integer("order"),
-    parent: integer("parent_id").notNull(),
-    path: varchar("path").notNull(),
-    postsID: integer("posts_id"),
-    notesID: integer("notes_id"),
-    categoriesID: integer("categories_id"),
-    tagsID: integer("tags_id"),
-    mediaID: integer("media_id"),
-    projectsID: integer("projects_id"),
-    usersID: integer("users_id"),
+    id: serial('id').primaryKey(),
+    order: integer('order'),
+    parent: integer('parent_id').notNull(),
+    path: varchar('path').notNull(),
+    postsID: integer('posts_id'),
+    notesID: integer('notes_id'),
+    categoriesID: integer('categories_id'),
+    tagsID: integer('tags_id'),
+    mediaID: integer('media_id'),
+    projectsID: integer('projects_id'),
+    friendsID: integer('friends_id'),
+    usersID: integer('users_id'),
   },
   (columns) => [
-    index("payload_locked_documents_rels_order_idx").on(columns.order),
-    index("payload_locked_documents_rels_parent_idx").on(columns.parent),
-    index("payload_locked_documents_rels_path_idx").on(columns.path),
-    index("payload_locked_documents_rels_posts_id_idx").on(columns.postsID),
-    index("payload_locked_documents_rels_notes_id_idx").on(columns.notesID),
-    index("payload_locked_documents_rels_categories_id_idx").on(
-      columns.categoriesID,
-    ),
-    index("payload_locked_documents_rels_tags_id_idx").on(columns.tagsID),
-    index("payload_locked_documents_rels_media_id_idx").on(columns.mediaID),
-    index("payload_locked_documents_rels_projects_id_idx").on(
-      columns.projectsID,
-    ),
-    index("payload_locked_documents_rels_users_id_idx").on(columns.usersID),
+    index('payload_locked_documents_rels_order_idx').on(columns.order),
+    index('payload_locked_documents_rels_parent_idx').on(columns.parent),
+    index('payload_locked_documents_rels_path_idx').on(columns.path),
+    index('payload_locked_documents_rels_posts_id_idx').on(columns.postsID),
+    index('payload_locked_documents_rels_notes_id_idx').on(columns.notesID),
+    index('payload_locked_documents_rels_categories_id_idx').on(columns.categoriesID),
+    index('payload_locked_documents_rels_tags_id_idx').on(columns.tagsID),
+    index('payload_locked_documents_rels_media_id_idx').on(columns.mediaID),
+    index('payload_locked_documents_rels_projects_id_idx').on(columns.projectsID),
+    index('payload_locked_documents_rels_friends_id_idx').on(columns.friendsID),
+    index('payload_locked_documents_rels_users_id_idx').on(columns.usersID),
     foreignKey({
-      columns: [columns["parent"]],
+      columns: [columns['parent']],
       foreignColumns: [payload_locked_documents.id],
-      name: "payload_locked_documents_rels_parent_fk",
-    }).onDelete("cascade"),
+      name: 'payload_locked_documents_rels_parent_fk',
+    }).onDelete('cascade'),
     foreignKey({
-      columns: [columns["postsID"]],
+      columns: [columns['postsID']],
       foreignColumns: [posts.id],
-      name: "payload_locked_documents_rels_posts_fk",
-    }).onDelete("cascade"),
+      name: 'payload_locked_documents_rels_posts_fk',
+    }).onDelete('cascade'),
     foreignKey({
-      columns: [columns["notesID"]],
+      columns: [columns['notesID']],
       foreignColumns: [notes.id],
-      name: "payload_locked_documents_rels_notes_fk",
-    }).onDelete("cascade"),
+      name: 'payload_locked_documents_rels_notes_fk',
+    }).onDelete('cascade'),
     foreignKey({
-      columns: [columns["categoriesID"]],
+      columns: [columns['categoriesID']],
       foreignColumns: [categories.id],
-      name: "payload_locked_documents_rels_categories_fk",
-    }).onDelete("cascade"),
+      name: 'payload_locked_documents_rels_categories_fk',
+    }).onDelete('cascade'),
     foreignKey({
-      columns: [columns["tagsID"]],
+      columns: [columns['tagsID']],
       foreignColumns: [tags.id],
-      name: "payload_locked_documents_rels_tags_fk",
-    }).onDelete("cascade"),
+      name: 'payload_locked_documents_rels_tags_fk',
+    }).onDelete('cascade'),
     foreignKey({
-      columns: [columns["mediaID"]],
+      columns: [columns['mediaID']],
       foreignColumns: [media.id],
-      name: "payload_locked_documents_rels_media_fk",
-    }).onDelete("cascade"),
+      name: 'payload_locked_documents_rels_media_fk',
+    }).onDelete('cascade'),
     foreignKey({
-      columns: [columns["projectsID"]],
+      columns: [columns['projectsID']],
       foreignColumns: [projects.id],
-      name: "payload_locked_documents_rels_projects_fk",
-    }).onDelete("cascade"),
+      name: 'payload_locked_documents_rels_projects_fk',
+    }).onDelete('cascade'),
     foreignKey({
-      columns: [columns["usersID"]],
+      columns: [columns['friendsID']],
+      foreignColumns: [friends.id],
+      name: 'payload_locked_documents_rels_friends_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['usersID']],
       foreignColumns: [users.id],
-      name: "payload_locked_documents_rels_users_fk",
-    }).onDelete("cascade"),
+      name: 'payload_locked_documents_rels_users_fk',
+    }).onDelete('cascade'),
   ],
-);
+)
 
 export const payload_preferences = pgTable(
-  "payload_preferences",
+  'payload_preferences',
   {
-    id: serial("id").primaryKey(),
-    key: varchar("key"),
-    value: jsonb("value"),
-    updatedAt: timestamp("updated_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp("created_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
+    id: serial('id').primaryKey(),
+    key: varchar('key'),
+    value: jsonb('value'),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
   },
   (columns) => [
-    index("payload_preferences_key_idx").on(columns.key),
-    index("payload_preferences_updated_at_idx").on(columns.updatedAt),
-    index("payload_preferences_created_at_idx").on(columns.createdAt),
+    index('payload_preferences_key_idx').on(columns.key),
+    index('payload_preferences_updated_at_idx').on(columns.updatedAt),
+    index('payload_preferences_created_at_idx').on(columns.createdAt),
   ],
-);
+)
 
 export const payload_preferences_rels = pgTable(
-  "payload_preferences_rels",
+  'payload_preferences_rels',
   {
-    id: serial("id").primaryKey(),
-    order: integer("order"),
-    parent: integer("parent_id").notNull(),
-    path: varchar("path").notNull(),
-    usersID: integer("users_id"),
+    id: serial('id').primaryKey(),
+    order: integer('order'),
+    parent: integer('parent_id').notNull(),
+    path: varchar('path').notNull(),
+    usersID: integer('users_id'),
   },
   (columns) => [
-    index("payload_preferences_rels_order_idx").on(columns.order),
-    index("payload_preferences_rels_parent_idx").on(columns.parent),
-    index("payload_preferences_rels_path_idx").on(columns.path),
-    index("payload_preferences_rels_users_id_idx").on(columns.usersID),
+    index('payload_preferences_rels_order_idx').on(columns.order),
+    index('payload_preferences_rels_parent_idx').on(columns.parent),
+    index('payload_preferences_rels_path_idx').on(columns.path),
+    index('payload_preferences_rels_users_id_idx').on(columns.usersID),
     foreignKey({
-      columns: [columns["parent"]],
+      columns: [columns['parent']],
       foreignColumns: [payload_preferences.id],
-      name: "payload_preferences_rels_parent_fk",
-    }).onDelete("cascade"),
+      name: 'payload_preferences_rels_parent_fk',
+    }).onDelete('cascade'),
     foreignKey({
-      columns: [columns["usersID"]],
+      columns: [columns['usersID']],
       foreignColumns: [users.id],
-      name: "payload_preferences_rels_users_fk",
-    }).onDelete("cascade"),
+      name: 'payload_preferences_rels_users_fk',
+    }).onDelete('cascade'),
   ],
-);
+)
 
 export const payload_migrations = pgTable(
-  "payload_migrations",
+  'payload_migrations',
   {
-    id: serial("id").primaryKey(),
-    name: varchar("name"),
-    batch: numeric("batch", { mode: "number" }),
-    updatedAt: timestamp("updated_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
-    createdAt: timestamp("created_at", {
-      mode: "string",
-      withTimezone: true,
-      precision: 3,
-    })
-      .defaultNow()
-      .notNull(),
+    id: serial('id').primaryKey(),
+    name: varchar('name'),
+    batch: numeric('batch', { mode: 'number' }),
+    updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 }).defaultNow().notNull(),
   },
   (columns) => [
-    index("payload_migrations_updated_at_idx").on(columns.updatedAt),
-    index("payload_migrations_created_at_idx").on(columns.createdAt),
+    index('payload_migrations_updated_at_idx').on(columns.updatedAt),
+    index('payload_migrations_created_at_idx').on(columns.createdAt),
   ],
-);
+)
 
-export const site_settings = pgTable("site_settings", {
-  id: serial("id").primaryKey(),
-  siteName: varchar("site_name").notNull(),
-  siteAuthor: varchar("site_author"),
-  githubUser: varchar("github_user"),
-  githubRepo: varchar("github_repo"),
-  neteasePlaylistId: varchar("netease_playlist_id"),
-  siteDescription: varchar("site_description"),
-  siteIcon: varchar("site_icon"),
-  siteIcp: varchar("site_icp"),
-  siteCreatedAt: varchar("site_created_at"),
-  greeting: varchar("greeting"),
-  name: varchar("name"),
-  subtitle: varchar("subtitle"),
-  bio: varchar("bio"),
-  buttonLabel: varchar("button_label"),
-  socials: varchar("socials"),
-  footerSubtitle: varchar("footer_subtitle"),
-  footerChannels: varchar("footer_channels"),
-  footerGroups: varchar("footer_groups"),
-  aboutLead: varchar("about_lead"),
-  aboutParagraphs: varchar("about_paragraphs"),
-  aboutNotes: varchar("about_notes"),
-  skills: varchar("skills"),
-  updatedAt: timestamp("updated_at", {
-    mode: "string",
-    withTimezone: true,
-    precision: 3,
-  }),
-  createdAt: timestamp("created_at", {
-    mode: "string",
-    withTimezone: true,
-    precision: 3,
-  }),
-});
+export const site_settings = pgTable('site_settings', {
+  id: serial('id').primaryKey(),
+  siteName: varchar('site_name').notNull(),
+  siteAuthor: varchar('site_author'),
+  githubUser: varchar('github_user'),
+  githubRepo: varchar('github_repo'),
+  neteasePlaylistId: varchar('netease_playlist_id'),
+  siteDescription: varchar('site_description'),
+  siteUrl: varchar('site_url'),
+  siteIcon: varchar('site_icon'),
+  siteIcp: varchar('site_icp'),
+  siteCreatedAt: varchar('site_created_at'),
+  greeting: varchar('greeting'),
+  name: varchar('name'),
+  subtitle: varchar('subtitle'),
+  bio: varchar('bio'),
+  socials: varchar('socials'),
+  footerSubtitle: varchar('footer_subtitle'),
+  footerChannels: varchar('footer_channels'),
+  footerGroups: varchar('footer_groups'),
+  aboutParagraphs: varchar('about_paragraphs'),
+  aboutNotes: varchar('about_notes'),
+  skills: varchar('skills'),
+  updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 }),
+  createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 }),
+})
 
-export const navigation = pgTable("navigation", {
-  id: serial("id").primaryKey(),
-  navItems: varchar("nav_items"),
-  updatedAt: timestamp("updated_at", {
-    mode: "string",
-    withTimezone: true,
-    precision: 3,
-  }),
-  createdAt: timestamp("created_at", {
-    mode: "string",
-    withTimezone: true,
-    precision: 3,
-  }),
-});
+export const navigation_nav_items = pgTable(
+  'navigation_nav_items',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: integer('_parent_id').notNull(),
+    id: varchar('id').primaryKey(),
+    key: varchar('key').notNull(),
+    label: varchar('label').notNull(),
+    level: enum_navigation_nav_items_level('level').notNull().default('primary'),
+    nodeType: enum_navigation_nav_items_node_type('node_type').notNull().default('page'),
+    href: varchar('href'),
+    parentKey: varchar('parent_key'),
+    icon: varchar('icon'),
+    sort: numeric('sort', { mode: 'number' }).default(0),
+    visible: boolean('visible').default(true),
+  },
+  (columns) => [
+    index('navigation_nav_items_order_idx').on(columns._order),
+    index('navigation_nav_items_parent_id_idx').on(columns._parentID),
+    foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [navigation.id],
+      name: 'navigation_nav_items_parent_id_fk',
+    }).onDelete('cascade'),
+  ],
+)
+
+export const navigation = pgTable('navigation', {
+  id: serial('id').primaryKey(),
+  updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 }),
+  createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 }),
+})
+
+export const ai_models = pgTable('ai_models', {
+  id: serial('id').primaryKey(),
+  providers: jsonb('providers'),
+  updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true, precision: 3 }),
+  createdAt: timestamp('created_at', { mode: 'string', withTimezone: true, precision: 3 }),
+})
 
 export const relations_posts_rels = relations(posts_rels, ({ one }) => ({
   parent: one(posts, {
     fields: [posts_rels.parent],
     references: [posts.id],
-    relationName: "_rels",
+    relationName: '_rels',
   }),
   tagsID: one(tags, {
     fields: [posts_rels.tagsID],
     references: [tags.id],
-    relationName: "tags",
+    relationName: 'tags',
   }),
-}));
+}))
 export const relations_posts = relations(posts, ({ one, many }) => ({
   categories: one(categories, {
     fields: [posts.categories],
     references: [categories.id],
-    relationName: "categories",
+    relationName: 'categories',
   }),
   _rels: many(posts_rels, {
-    relationName: "_rels",
+    relationName: '_rels',
   }),
-}));
+}))
 export const relations_notes_rels = relations(notes_rels, ({ one }) => ({
   parent: one(notes, {
     fields: [notes_rels.parent],
     references: [notes.id],
-    relationName: "_rels",
+    relationName: '_rels',
   }),
   tagsID: one(tags, {
     fields: [notes_rels.tagsID],
     references: [tags.id],
-    relationName: "tags",
+    relationName: 'tags',
   }),
-}));
+}))
 export const relations_notes = relations(notes, ({ one, many }) => ({
   categories: one(categories, {
     fields: [notes.categories],
     references: [categories.id],
-    relationName: "categories",
+    relationName: 'categories',
   }),
   _rels: many(notes_rels, {
-    relationName: "_rels",
+    relationName: '_rels',
   }),
-}));
+}))
 export const relations_categories = relations(categories, ({ one }) => ({
   parent: one(categories, {
     fields: [categories.parent],
     references: [categories.id],
-    relationName: "parent",
+    relationName: 'parent',
   }),
-}));
-export const relations_tags = relations(tags, () => ({}));
-export const relations_media = relations(media, () => ({}));
-export const relations_projects = relations(projects, () => ({}));
-export const relations_users_sessions = relations(
-  users_sessions,
-  ({ one }) => ({
-    _parentID: one(users, {
-      fields: [users_sessions._parentID],
-      references: [users.id],
-      relationName: "sessions",
-    }),
+}))
+export const relations_tags = relations(tags, () => ({}))
+export const relations_media = relations(media, () => ({}))
+export const relations_projects = relations(projects, () => ({}))
+export const relations_friends = relations(friends, () => ({}))
+export const relations_users_sessions = relations(users_sessions, ({ one }) => ({
+  _parentID: one(users, {
+    fields: [users_sessions._parentID],
+    references: [users.id],
+    relationName: 'sessions',
   }),
-);
+}))
 export const relations_users = relations(users, ({ many }) => ({
   sessions: many(users_sessions, {
-    relationName: "sessions",
+    relationName: 'sessions',
   }),
-}));
-export const relations_payload_kv = relations(payload_kv, () => ({}));
-export const relations_payload_locked_documents_rels = relations(
-  payload_locked_documents_rels,
-  ({ one }) => ({
-    parent: one(payload_locked_documents, {
-      fields: [payload_locked_documents_rels.parent],
-      references: [payload_locked_documents.id],
-      relationName: "_rels",
-    }),
-    postsID: one(posts, {
-      fields: [payload_locked_documents_rels.postsID],
-      references: [posts.id],
-      relationName: "posts",
-    }),
-    notesID: one(notes, {
-      fields: [payload_locked_documents_rels.notesID],
-      references: [notes.id],
-      relationName: "notes",
-    }),
-    categoriesID: one(categories, {
-      fields: [payload_locked_documents_rels.categoriesID],
-      references: [categories.id],
-      relationName: "categories",
-    }),
-    tagsID: one(tags, {
-      fields: [payload_locked_documents_rels.tagsID],
-      references: [tags.id],
-      relationName: "tags",
-    }),
-    mediaID: one(media, {
-      fields: [payload_locked_documents_rels.mediaID],
-      references: [media.id],
-      relationName: "media",
-    }),
-    projectsID: one(projects, {
-      fields: [payload_locked_documents_rels.projectsID],
-      references: [projects.id],
-      relationName: "projects",
-    }),
-    usersID: one(users, {
-      fields: [payload_locked_documents_rels.usersID],
-      references: [users.id],
-      relationName: "users",
-    }),
+}))
+export const relations_payload_kv = relations(payload_kv, () => ({}))
+export const relations_payload_locked_documents_rels = relations(payload_locked_documents_rels, ({ one }) => ({
+  parent: one(payload_locked_documents, {
+    fields: [payload_locked_documents_rels.parent],
+    references: [payload_locked_documents.id],
+    relationName: '_rels',
   }),
-);
-export const relations_payload_locked_documents = relations(
-  payload_locked_documents,
-  ({ many }) => ({
-    _rels: many(payload_locked_documents_rels, {
-      relationName: "_rels",
-    }),
+  postsID: one(posts, {
+    fields: [payload_locked_documents_rels.postsID],
+    references: [posts.id],
+    relationName: 'posts',
   }),
-);
-export const relations_payload_preferences_rels = relations(
-  payload_preferences_rels,
-  ({ one }) => ({
-    parent: one(payload_preferences, {
-      fields: [payload_preferences_rels.parent],
-      references: [payload_preferences.id],
-      relationName: "_rels",
-    }),
-    usersID: one(users, {
-      fields: [payload_preferences_rels.usersID],
-      references: [users.id],
-      relationName: "users",
-    }),
+  notesID: one(notes, {
+    fields: [payload_locked_documents_rels.notesID],
+    references: [notes.id],
+    relationName: 'notes',
   }),
-);
-export const relations_payload_preferences = relations(
-  payload_preferences,
-  ({ many }) => ({
-    _rels: many(payload_preferences_rels, {
-      relationName: "_rels",
-    }),
+  categoriesID: one(categories, {
+    fields: [payload_locked_documents_rels.categoriesID],
+    references: [categories.id],
+    relationName: 'categories',
   }),
-);
-export const relations_payload_migrations = relations(
-  payload_migrations,
-  () => ({}),
-);
-export const relations_site_settings = relations(site_settings, () => ({}));
-export const relations_navigation = relations(navigation, () => ({}));
+  tagsID: one(tags, {
+    fields: [payload_locked_documents_rels.tagsID],
+    references: [tags.id],
+    relationName: 'tags',
+  }),
+  mediaID: one(media, {
+    fields: [payload_locked_documents_rels.mediaID],
+    references: [media.id],
+    relationName: 'media',
+  }),
+  projectsID: one(projects, {
+    fields: [payload_locked_documents_rels.projectsID],
+    references: [projects.id],
+    relationName: 'projects',
+  }),
+  friendsID: one(friends, {
+    fields: [payload_locked_documents_rels.friendsID],
+    references: [friends.id],
+    relationName: 'friends',
+  }),
+  usersID: one(users, {
+    fields: [payload_locked_documents_rels.usersID],
+    references: [users.id],
+    relationName: 'users',
+  }),
+}))
+export const relations_payload_locked_documents = relations(payload_locked_documents, ({ many }) => ({
+  _rels: many(payload_locked_documents_rels, {
+    relationName: '_rels',
+  }),
+}))
+export const relations_payload_preferences_rels = relations(payload_preferences_rels, ({ one }) => ({
+  parent: one(payload_preferences, {
+    fields: [payload_preferences_rels.parent],
+    references: [payload_preferences.id],
+    relationName: '_rels',
+  }),
+  usersID: one(users, {
+    fields: [payload_preferences_rels.usersID],
+    references: [users.id],
+    relationName: 'users',
+  }),
+}))
+export const relations_payload_preferences = relations(payload_preferences, ({ many }) => ({
+  _rels: many(payload_preferences_rels, {
+    relationName: '_rels',
+  }),
+}))
+export const relations_payload_migrations = relations(payload_migrations, () => ({}))
+export const relations_site_settings = relations(site_settings, () => ({}))
+export const relations_navigation_nav_items = relations(navigation_nav_items, ({ one }) => ({
+  _parentID: one(navigation, {
+    fields: [navigation_nav_items._parentID],
+    references: [navigation.id],
+    relationName: 'navItems',
+  }),
+}))
+export const relations_navigation = relations(navigation, ({ many }) => ({
+  navItems: many(navigation_nav_items, {
+    relationName: 'navItems',
+  }),
+}))
+export const relations_ai_models = relations(ai_models, () => ({}))
 
 type DatabaseSchema = {
-  enum_posts_status: typeof enum_posts_status;
-  enum_notes_status: typeof enum_notes_status;
-  enum_categories_node_type: typeof enum_categories_node_type;
-  enum_projects_status: typeof enum_projects_status;
-  posts: typeof posts;
-  posts_rels: typeof posts_rels;
-  notes: typeof notes;
-  notes_rels: typeof notes_rels;
-  categories: typeof categories;
-  tags: typeof tags;
-  media: typeof media;
-  projects: typeof projects;
-  users_sessions: typeof users_sessions;
-  users: typeof users;
-  payload_kv: typeof payload_kv;
-  payload_locked_documents: typeof payload_locked_documents;
-  payload_locked_documents_rels: typeof payload_locked_documents_rels;
-  payload_preferences: typeof payload_preferences;
-  payload_preferences_rels: typeof payload_preferences_rels;
-  payload_migrations: typeof payload_migrations;
-  site_settings: typeof site_settings;
-  navigation: typeof navigation;
-  relations_posts_rels: typeof relations_posts_rels;
-  relations_posts: typeof relations_posts;
-  relations_notes_rels: typeof relations_notes_rels;
-  relations_notes: typeof relations_notes;
-  relations_categories: typeof relations_categories;
-  relations_tags: typeof relations_tags;
-  relations_media: typeof relations_media;
-  relations_projects: typeof relations_projects;
-  relations_users_sessions: typeof relations_users_sessions;
-  relations_users: typeof relations_users;
-  relations_payload_kv: typeof relations_payload_kv;
-  relations_payload_locked_documents_rels: typeof relations_payload_locked_documents_rels;
-  relations_payload_locked_documents: typeof relations_payload_locked_documents;
-  relations_payload_preferences_rels: typeof relations_payload_preferences_rels;
-  relations_payload_preferences: typeof relations_payload_preferences;
-  relations_payload_migrations: typeof relations_payload_migrations;
-  relations_site_settings: typeof relations_site_settings;
-  relations_navigation: typeof relations_navigation;
-};
+  enum_posts_status: typeof enum_posts_status
+  enum_notes_status: typeof enum_notes_status
+  enum_projects_status: typeof enum_projects_status
+  enum_friends_status: typeof enum_friends_status
+  enum_friends_source: typeof enum_friends_source
+  enum_navigation_nav_items_level: typeof enum_navigation_nav_items_level
+  enum_navigation_nav_items_node_type: typeof enum_navigation_nav_items_node_type
+  posts: typeof posts
+  posts_rels: typeof posts_rels
+  notes: typeof notes
+  notes_rels: typeof notes_rels
+  categories: typeof categories
+  tags: typeof tags
+  media: typeof media
+  projects: typeof projects
+  friends: typeof friends
+  users_sessions: typeof users_sessions
+  users: typeof users
+  payload_kv: typeof payload_kv
+  payload_locked_documents: typeof payload_locked_documents
+  payload_locked_documents_rels: typeof payload_locked_documents_rels
+  payload_preferences: typeof payload_preferences
+  payload_preferences_rels: typeof payload_preferences_rels
+  payload_migrations: typeof payload_migrations
+  site_settings: typeof site_settings
+  navigation_nav_items: typeof navigation_nav_items
+  navigation: typeof navigation
+  ai_models: typeof ai_models
+  relations_posts_rels: typeof relations_posts_rels
+  relations_posts: typeof relations_posts
+  relations_notes_rels: typeof relations_notes_rels
+  relations_notes: typeof relations_notes
+  relations_categories: typeof relations_categories
+  relations_tags: typeof relations_tags
+  relations_media: typeof relations_media
+  relations_projects: typeof relations_projects
+  relations_friends: typeof relations_friends
+  relations_users_sessions: typeof relations_users_sessions
+  relations_users: typeof relations_users
+  relations_payload_kv: typeof relations_payload_kv
+  relations_payload_locked_documents_rels: typeof relations_payload_locked_documents_rels
+  relations_payload_locked_documents: typeof relations_payload_locked_documents
+  relations_payload_preferences_rels: typeof relations_payload_preferences_rels
+  relations_payload_preferences: typeof relations_payload_preferences
+  relations_payload_migrations: typeof relations_payload_migrations
+  relations_site_settings: typeof relations_site_settings
+  relations_navigation_nav_items: typeof relations_navigation_nav_items
+  relations_navigation: typeof relations_navigation
+  relations_ai_models: typeof relations_ai_models
+}
 
-declare module "@payloadcms/db-postgres" {
+declare module '@payloadcms/db-postgres' {
   export interface GeneratedDatabaseSchema {
-    schema: DatabaseSchema;
+    schema: DatabaseSchema
   }
 }

@@ -1,13 +1,19 @@
 ---
 import { getCollection } from 'astro:content';
-import Icon from '../../components/Icon.astro';
-import PostSummary from '../../components/PostSummary.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import {
+  getCategoryPath,
+  getPostCategory,
+  getPostCategorySegment,
+  getPostDescription,
+  getPostExcerpt,
+  getPostPath,
+  getPostTags,
   getPostsByTag,
   getTagPath,
   getTags,
   sortPosts,
+  toShanghaiParts,
 } from '../../lib/posts';
 
 export async function getStaticPaths() {
@@ -23,39 +29,75 @@ export async function getStaticPaths() {
   }));
 }
 
-const { tag, posts, tags } = Astro.props;
+const { tag, posts } = Astro.props;
 ---
 
 <BaseLayout
   title={`标签：${tag}`}
-  description={`浏览带有“${tag}”标签的全部文章。`}
-  pageClass="content-page"
+  description={`浏览带有"${tag}"标签的全部文章。`}
+  pageClass="content-page tags-term-page"
 >
-  <section class="archive-page">
-    <a class="back-link" href="/archive">
-      <Icon name="arrow-right" size={16} class="back-link__arrow" />
-      返回归档
-    </a>
-    <header class="page-header">
-      <p class="eyebrow">Tag</p>
-      <h1 data-sync-block="termTitle">{tag}</h1>
-      <p data-sync-block="termCount">这个标签下共有 {posts.length} 篇文章。</p>
-    </header>
+  <div class="app-layout pb-12">
+    <div id="main-content" class="app-layout pb-12">
+      {/* Hero：对齐目标站列表页结构。
+          termTitle / termCount 锚点保留（后台 SSE 热更新仍向其注入文案）。 */}
+      <div class="page-hero" data-aurora-hero>
+        <div class="aurora-orb aurora-orb-1" aria-hidden="true"></div>
+        <div class="aurora-orb aurora-orb-2" aria-hidden="true"></div>
+        <div class="aurora-orb aurora-orb-3" aria-hidden="true"></div>
+        <div class="aurora-mouse" data-aurora-mouse aria-hidden="true"></div>
+        <div class="relative z-10">
+          <h1 class="text-3xl font-bold tracking-tight sm:text-4xl"><span class="glow-text" data-sync-block="termTitle">{tag}</span></h1>
+          <p class="mt-3 max-w-lg text-foreground/70 italic" data-sync-block="termCount">浏览带有“{tag}”标签的全部文章。</p>
+          <div class="mt-4 flex flex-wrap items-center gap-2">
+            <span class="hero-badge">{posts.length} 篇文章</span>
+          </div>
+        </div>
+      </div>
 
-    <nav class="term-switcher" aria-label="全部标签" data-sync-block="termSwitcher">
-      {tags.map((item) => (
-        <a
-          href={getTagPath(item.name)}
-          class:list={[item.name === tag && 'is-current']}
-        >
-          <span>{item.name}</span>
-          <small>{item.count}</small>
-        </a>
-      ))}
-    </nav>
-
-    <div class="post-list" data-sync-block="termPostList">
-      {posts.map((post) => <PostSummary post={post} compact />)}
+      {/* 文章列表：与首页「最新文章」同一套卡片（.post-preview-card）。
+          锚点保留，热更新由后台注入覆盖（renderHomePostCard 同构输出）。 */}
+      <ul aria-label="文章列表" class="fuse-post-list mt-6" data-sync-block="termPostList">
+        {posts.map((post) => {
+          const postTags = getPostTags(post);
+          const catSegment = getPostCategorySegment(post);
+          const cat = getPostCategory(post);
+          const desc = getPostDescription(post) || getPostExcerpt(post) || "";
+          const parts = toShanghaiParts(post.data.date);
+          return (
+            <li class="post-preview-card app-card-interactive app-card-glow card-glow group/card relative rounded-2xl border backdrop-blur-sm my-3 p-4 sm:p-5 border-border/25 bg-[var(--card-bg)] focus-within:border-accent/40 focus-within:bg-accent/5 hover:border-accent/40 hover:bg-accent/5 focus-within:shadow-accent/10 hover:shadow-accent/10">
+              <div class="card-glow-effect" aria-hidden="true"></div>
+              <div class="relative z-5">
+                <a href={getPostPath(post)} class="rounded-sm font-semibold text-foreground transition-colors duration-200 text-[1.25rem] group-hover/card:text-accent">
+                  <h3>{post.data.title}</h3>
+                  <span class="absolute inset-0 z-10" aria-hidden="true"></span>
+                </a>
+                {desc && <p class="mt-2 text-[0.9375rem] leading-relaxed text-foreground/60 line-clamp-2">{desc}</p>}
+                <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.875rem]">
+                  {parts && (
+                    <div class="flex items-center gap-x-2 text-foreground/80">
+                      <i class="fa-regular fa-calendar-days inline-block leading-none min-w-4 text-base" aria-hidden="true"></i>
+                      <time class="text-sm whitespace-nowrap" datetime={post.data.date?.toISOString()}>{parts.year}-{String(parts.month).padStart(2,"0")}-{String(parts.day).padStart(2,"0")}</time>
+                    </div>
+                  )}
+                  {cat && catSegment && (
+                    <a href={getCategoryPath(catSegment)} class="relative z-20 inline-flex items-center gap-1 rounded-full border border-accent/15 bg-accent/8 px-2 py-0.5 text-accent/70 transition-colors hover:border-accent/30 hover:bg-accent/15 hover:text-accent">
+                      <i class="fa-solid fa-folder text-[0.875rem] leading-none" aria-hidden="true"></i>{cat}
+                    </a>
+                  )}
+                  {postTags.length > 0 && (
+                    <div class="flex flex-wrap gap-2.5">
+                      {postTags.slice(0, 4).map((t) => (
+                        <a href={getTagPath(t)} class="relative z-20 text-foreground/40 underline decoration-foreground/25 decoration-dashed underline-offset-4 transition-colors hover:text-accent hover:decoration-accent/60">#{t}</a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </div>
-  </section>
+  </div>
 </BaseLayout>

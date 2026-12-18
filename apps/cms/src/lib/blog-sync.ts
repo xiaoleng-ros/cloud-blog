@@ -14,8 +14,12 @@
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { DEFAULT_PROJECT_ICON, sanitizeTerm } from 'cloud-blog/shared/post-utils'
-import { normalizeSiteHref } from 'cloud-blog/shared/free-text-lines'
-import { isExternalHref } from 'cloud-blog/shared/site-pages'
+import {
+  OFFLINE_NAVIGATION,
+  navigationFromGlobal,
+  type NavPrimaryNode,
+  type RawNavigationItem,
+} from 'cloud-blog/shared/navigation'
 import {
   getSnapshot,
   setSnapshot,
@@ -276,6 +280,8 @@ export async function fetchPosts(): Promise<MdEntry[]> {
       // AI 生成摘要时记录的模型名，前台摘要卡片右下角展示；手写摘要为 undefined
       descriptionModel: doc.descriptionModel ?? undefined,
       date: String(doc.createdAt),
+      // 最后修改时间（Payload 系统字段，改正文即刷新）→ 前台「更新于」。
+      updated: doc.updatedAt ? String(doc.updatedAt) : undefined,
       cover: doc.cover ?? undefined,
       // 数字 ID 挂在 data.id 上，postBlocks 用它从 URL 里精确匹配
       id: String(doc.id),
@@ -433,109 +439,32 @@ export async function getSiteSettingsData(): Promise<Record<string, any> | null>
   }
 }
 
-/** 「更多」面板条目（同步用，与前台 payload-api 的 MorePanelItem 同构） */
-export interface MorePanelEntry {
-  label: string
-  href: string
-  icon?: string
-  external: boolean
-}
-
 /** 导航全局原始数据（保留 updatedAt 供版本号计算）；后台不可用时返回 null */
 export async function getNavGlobal(): Promise<{
-  topNav?: Array<{ label?: string; href?: string; sort?: number | null; visible?: boolean | null }> | null
-  morePanel?: Array<{
-    label?: string
-    href?: string
-    icon?: string | null
-    external?: boolean | null
-    sort?: number | null
-    visible?: boolean | null
-  }> | null
+  navItems?: RawNavigationItem[] | null
   updatedAt?: string | null
 } | null> {
   try {
     const payload = await getDb()
     const global = await payload.findGlobal({ slug: 'navigation' })
-    return global ?? null
+    return (global ?? null) as { navItems?: RawNavigationItem[] | null; updatedAt?: string | null } | null
   } catch {
     return null
   }
 }
 
-/** 后台不可用时的兜底导航（全部站内，无外链） */
-const DEFAULT_NAV: Array<{ href: string; label: string; external: boolean }> = [
-  { href: '/', label: '首页', external: false },
-  { href: '/notes', label: '随笔', external: false },
-  { href: '/archive', label: '归档', external: false },
-  { href: '/friends', label: '友链', external: false },
-  { href: '/about', label: '关于', external: false },
-]
-
-/**
- * 后台不可用时的兜底「更多」面板（与前台 site-settings.getMorePanelItems 的离线兜底一致）。
- * 注意 GitHub 这里写的是通用地址：只有后台挂了才走这条，正常情况读库里配置的仓库地址。
- */
-const DEFAULT_MORE_PANEL: MorePanelEntry[] = [
-  { label: '统计', href: '/stats', icon: 'spark', external: false },
-  { label: '标签墙', href: '/tags', icon: 'tag', external: false },
-  { label: 'GitHub', href: 'https://github.com', icon: 'github', external: true },
-]
-
-/**
- * 从 topNav 数组提取可见的导航项。
- *
- * external 由 href 形态推导而非读库：topNav 表没有 external 列，
- * 凡是完整 URL / mailto: / tel: 都按外链处理，前台注入的链接据此加 target="_blank"。
- */
-function parseTopNav(
-  items?: Array<{ label?: string; href?: string; sort?: number | null; visible?: boolean | null }> | null,
-): Array<{ href: string; label: string; external: boolean }> {
-  if (!Array.isArray(items)) return []
-  return items
-    .filter((i) => i.visible !== false && i.label?.trim() && i.href?.trim())
-    .sort((a, b) => Number(a.sort ?? 0) - Number(b.sort ?? 0))
-    .map((i) => ({
-      href: normalizeSiteHref(i.href!.trim()),
-      label: i.label!.trim(),
-      external: isExternalHref(i.href!),
-    }))
+/** 后台不可用/旧结构时的离线导航兜底（与 shared/navigation 同一份） */
+function offlineNavigation(): NavPrimaryNode[] {
+  return OFFLINE_NAVIGATION.map((node) =>
+    node.kind === 'group'
+      ? { ...node, children: node.children.map((child) => ({ ...child })) }
+      : { ...node },
+  )
 }
 
-/** 导航项（Navigation Global 单例）；后台不可用或为空时回退默认四项 */
-export async function getNavData(): Promise<Array<{ href: string; label: string; external: boolean }>> {
-  const global = await getNavGlobal()
-  const items = parseTopNav(global?.topNav)
-  return items.length > 0 ? items.filter((item) => item.href && item.label) : DEFAULT_NAV
-}
-
-/**
- * 从 morePanel 数组提取可见条目。
- *
- * 与 parseTopNav 同一套口径：过滤 visible === false、label 空、按 sort 升序。
- * 但 href 允许为空 —— 页面还没建时后台可以先只填标题，前台渲染成不可点占位；
- * 所以这里不按 href 过滤（与前台 payload-api.fetchMorePanelItems 一致）。
- */
-function parseMorePanel(
-  items?: Array<{
-    label?: string
-    href?: string
-    icon?: string | null
-    external?: boolean | null
-    sort?: number | null
-    visible?: boolean | null
-  }> | null,
-): MorePanelEntry[] {
-  if (!Array.isArray(items)) return []
-  return items
-    .filter((i) => i.visible !== false && i.label?.trim())
-    .sort((a, b) => Number(a.sort ?? 0) - Number(b.sort ?? 0))
-    .map((i) => ({
-      label: i.label!.trim(),
-      href: normalizeSiteHref((i.href ?? '').trim()),
-      icon: i.icon?.trim() || undefined,
-      external: i.external === true,
-    }))
+/** 从导航 Global 解析层级树；返回 null 表示接口/旧结构不可用 */
+export function parseNavigation(global: { navItems?: RawNavigationItem[] | null } | null): NavPrimaryNode[] | null {
+  return navigationFromGlobal(global)
 }
 
 export interface FetchAllResult {
@@ -544,11 +473,9 @@ export interface FetchAllResult {
   projects: ProjectEntry[]
   friends: FriendEntry[]
   settings: Record<string, any> | null
-  nav: Array<{ href: string; label: string; external: boolean }>
-  /** 「更多」下拉面板条目；后台不可用时为默认三项 */
-  morePanel: MorePanelEntry[]
+  nav: NavPrimaryNode[]
   navUpdatedAt?: string | null
-  /** Media 集合的 url → alt 映射（Markdown 正文图片补 alt 用） */
+  /** Media 集合的 url → alt 映射，Markdown 正文图片补 alt 用 */
   mediaAltMap: Map<string, string>
   /** 配了 alt 的图片条数，与 mediaUpdatedAt 一起构成 Media 的变更指纹 */
   mediaCount: number
@@ -587,11 +514,10 @@ export async function fetchAllData(): Promise<FetchAllResult> {
   const posts = withCoverAlt(postsRaw)
   const notes = withCoverAlt(notesRaw)
 
-  const items = parseTopNav(navGlobal?.topNav)
-  const nav = items.length > 0 ? items.filter((item) => item.href && item.label) : DEFAULT_NAV
-  // null = 查询失败（后台不可用）→ 兜底三项，避免面板空掉；
-  // [] = 查询成功但后台清空 → 原样返回空数组，尊重「填了才显示」。
-  const morePanel = navGlobal === null ? DEFAULT_MORE_PANEL : parseMorePanel(navGlobal.morePanel)
+  // null = 查询失败或后台仍是旧 topNav/morePanel 结构 → 离线兜底
+  // [] = 查询成功但后台清空 → 原样返回空数组，尊重「填了才显示」
+  const parsedNav = navGlobal ? parseNavigation(navGlobal) : null
+  const nav = parsedNav ?? offlineNavigation()
   return {
     posts,
     notes,
@@ -599,7 +525,6 @@ export async function fetchAllData(): Promise<FetchAllResult> {
     friends,
     settings,
     nav,
-    morePanel,
     navUpdatedAt: navGlobal?.updatedAt,
     mediaAltMap,
     mediaCount: media.count,
@@ -702,7 +627,6 @@ async function buildSyncSnapshot(): Promise<SyncSnapshot> {
     friends: data.friends,
     settings: data.settings,
     nav: data.nav,
-    morePanel: data.morePanel,
     navUpdatedAt: data.navUpdatedAt,
     mediaAltMap: data.mediaAltMap,
     // 随快照一起缓存：?digest=1 命中缓存时零重算，直接回给前台

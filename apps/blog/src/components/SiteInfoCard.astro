@@ -1,0 +1,32 @@
+---
+import { getCollection } from 'astro:content';
+import { buildSiteStats } from 'cloud-blog/shared/site-stats';
+import { sortPosts } from '../lib/posts';
+
+// 网站信息卡（右侧栏）—— 文章数/字数走真实数据（后台内容集合），
+// 访客数/访问量目前是占位值，后续接真实统计接口。
+const posts = sortPosts(await getCollection('posts'));
+const stats = buildSiteStats(posts);
+
+// 最后更新时间：取最新一篇文章的日期，距今多久
+const latest = stats.years.length > 0 ? posts[0]?.data?.date : undefined;
+const latestStamp = latest ? new Date(latest).getTime() : Number.NaN;
+const daysSince = Number.isNaN(latestStamp)
+  ? null
+  : Math.max(0, Math.floor((Date.now() - latestStamp) / 86_400_000));
+const lastUpdated = daysSince === null ? '—' : daysSince === 0 ? '今天' : `${daysSince}天前`;
+---
+
+<div class="traffic-card app-card app-card-glow card-glow mb-6 p-4">
+  <div class="card-glow-effect" aria-hidden="true"></div>
+  <div class="relative z-5">
+    <div class="mb-3 flex items-center gap-2"><i class="fa-solid fa-circle-info text-accent"></i><h3 class="text-[1rem] font-bold">网站信息</h3></div>
+    <ul class="traffic-info-list">
+      <li><span>文章数目</span><b>{stats.postCount}</b></li>
+      <li><span>本站总字数</span><b>{stats.wordCount.toLocaleString('zh-CN')}</b></li>
+      <li><span>本站访客数</span><b>96900</b></li>
+      <li><span>本站访问量</span><b>325962</b></li>
+      <li><span>最后更新时间</span><b>{lastUpdated}</b></li>
+    </ul>
+  </div>
+</div>

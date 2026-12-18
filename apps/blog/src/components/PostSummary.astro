@@ -9,27 +9,21 @@ interface Props {
 
 const { post, hideYear = false, compact = false } = Astro.props;
 const date = post.data.date;
-// 日/年统一按 Asia/Shanghai 取值，避免构建机 TZ 不同时列表页与 formatDate 显示不一致
 const parts = toShanghaiParts(date);
-const monthDay = parts ? `${parts.month}·${parts.day}` : '';
-const excerpt = compact ? undefined : getPostExcerpt(post);
+const day = parts ? String(parts.day).padStart(2, "0") : "";
+const excerpt = getPostExcerpt(post);
 const category = getPostCategory(post);
 ---
 
-<article class:list={['post-row', compact && 'post-row--compact', !date && 'post-row--plain']}>
-  <a href={getPostPath(post)}>
-    {date && parts && (
-      <time class="post-row__date" datetime={date.toISOString()}>
-        <span class="post-row__md">{monthDay}</span>
-        {!hideYear && <span class="post-row__yy">{parts.year}</span>}
-      </time>
-    )}
-    <div class="post-row__main">
-      <div class="post-row__line">
-        <h3>{post.data.title}</h3>
-        {category && <span class="post-row__cat">{category}</span>}
-      </div>
-      {excerpt && <p>{excerpt}</p>}
+<a href={getPostPath(post)} class="post-card app-card group fuse-post-card" data-sync-block-ignore>
+  <div class="card-aurora" data-card-aurora aria-hidden="true"></div>
+  <div class="card-border-glow" data-card-border aria-hidden="true"></div>
+  <div class="post-dot" aria-hidden="true"></div>
+  <div class="post-inner">
+    {day && <div class="post-day">{day}</div>}
+    <div class="post-info">
+      <span class="post-title flex items-center gap-2">{post.data.title}</span>
+      {excerpt && <p class="post-desc">{excerpt}</p>}
     </div>
-  </a>
-</article>
+  </div>
+</a>

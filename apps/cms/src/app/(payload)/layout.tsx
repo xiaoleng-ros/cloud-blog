@@ -14,6 +14,7 @@ import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
 import './admin-theme.css' // 组件层（蓝色系令牌 + Payload 控件与自定义视图样式）
 import './admin-shell.css' // 壳子层（悬浮卡片侧栏 / 固定顶栏 / 多标签 / 暗色），需在后
+import './admin-edit-card.css' // 编辑页卡片化：把 Payload 默认的整块表单拆成卡片，需在 admin-theme 之后
 import './admin-liquid-glass.css' // 主题覆盖层：Liquid Glass 白+淡绿，最后加载以覆盖前面所有变量
 import type { ServerFunctionClient } from 'payload'
 import { handleServerFunctions, RootLayout } from '@payloadcms/next/layouts'

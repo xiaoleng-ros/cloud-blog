@@ -22,6 +22,21 @@ export const escapeAttr = escapeHtml
 
 export const toDate = (value?: unknown): Date | undefined => (value ? new Date(String(value)) : undefined)
 
+/**
+ * 把任意日期输入归一化成 ISO 字符串；非法日期返回 undefined（不抛错）。
+ *
+ * 为什么需要它：post.data.date 在同步链路里是**字符串**（`String(doc.createdAt)`，
+ * 见 blog-sync.ts 的 fetchPosts），字符串没有 .toISOString() 方法，直接调会抛
+ * `TypeError: post.data.date?.toISOString is not a function`，整个区块渲染失败。
+ * Astro 模板侧由 content schema 的 z.coerce.date() 保证是 Date，CMS 侧没有这层保证，
+ * 所以渲染层统一走这个归一化函数。
+ */
+export const toIso = (value?: unknown): string | undefined => {
+  const d = toDate(value)
+  if (!d || isNaN(d.getTime())) return undefined
+  return d.toISOString()
+}
+
 /** 当前年份（Asia/Shanghai），与前台 Astro 模板同口径，避免运行机 TZ 造成跨年一天错位 */
 
 export const currentYearShanghai = () => Number(toShanghaiParts(new Date())?.year)

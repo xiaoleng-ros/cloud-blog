@@ -15,8 +15,11 @@ import { get as httpGet } from 'node:http'
 import { get as httpsGet } from 'node:https'
 import { safeHref } from 'cloud-blog/shared/html-safety'
 import { DEFAULT_PROJECT_ICON, sanitizeTerm } from 'cloud-blog/shared/post-utils'
-import { normalizeSiteHref } from 'cloud-blog/shared/free-text-lines'
-import { isExternalHref } from 'cloud-blog/shared/site-pages'
+import {
+  navigationFromGlobal,
+  type NavPrimaryNode,
+  type RawNavigationItem,
+} from 'cloud-blog/shared/navigation'
 
 /**
  * 后台地址解析优先级：
@@ -117,6 +120,7 @@ interface ApiPost {
   /** 文章 URL 末段用的英文 slug；留空时前台回退数字 ID */
   slug?: string | null
   createdAt: string
+  updatedAt?: string | null
   description?: string | null
   /** 摘要由 AI 生成时所用模型名；手写摘要为 null */
   descriptionModel?: string | null
@@ -351,6 +355,9 @@ export async function fetchPosts(altMap?: Map<string, string>): Promise<MdEntry[
           // 这里是 UTC ISO instant（与时区无关）；「哪天发布」的展示/归档统一由
           // shared/post-utils 的 toShanghaiParts/formatDate 按 Asia/Shanghai 定格
           date: String(doc.createdAt),
+          // 最后修改时间：后台每次保存（含改正文）都会刷新 updatedAt。
+          // 前台据此展示「更新于」，仅当与发布日期不同日时才显示（见文章页模板）。
+          updated: doc.updatedAt ? String(doc.updatedAt) : undefined,
           cover,
           coverAlt,
           // 分类/标签名做 URL 段安全清洗：带 / # % 的后台脏值会让路由 404
@@ -402,82 +409,20 @@ export async function fetchSiteSettings(): Promise<Record<string, any> | null> {
   }
 }
 
-/** 「更多」面板条目（来自后台「导航管理」Global 的 morePanel 数组） */
-export interface MorePanelItem {
-  label: string
-  href: string
-  icon?: string
-  external?: boolean
-}
-
-/** 顶部导航项：比更多面板少 icon，但同样带 external（决定是否新标签打开） */
-export interface NavLinkItem {
-  label: string
-  href: string
-  external?: boolean
-}
-
-/** 后台 navigation Global 的 API 形状（结构化数组，替代旧 textarea 方案） */
+/** 后台 navigation Global 的 API 形状（分层 navItems 数组） */
 interface NavigationGlobal {
-  topNav?: Array<{
-    label?: string
-    href?: string
-    sort?: number
-    visible?: boolean
-  }> | null
-  morePanel?: Array<{
-    label?: string
-    href?: string
-    icon?: string
-    external?: boolean
-    sort?: number
-    visible?: boolean
-  }> | null
+  navItems?: RawNavigationItem[] | null
 }
 
 /**
- * 顶部导航项（来自后台「导航管理」Global 的 topNav 数组）；不可用时返回 null。
- * 仅保留 visible !== false 且 label/href 都非空的条目，按 sort 升序。
+ * 分层导航（来自后台「导航管理」Global 的 navItems 数组）；不可用/旧结构时返回 null。
  *
- * external 由 href 形态推导而非读库：topNav 表没有 external 列，
- * 而后台弹窗已经用「站内页面 / 外部链接」二选一管住了录入，
- * 凡是完整 URL / mailto: / tel: 一律按外链处理（前台新标签打开）。
+ * 返回 null 时调用方使用 shared/navigation 的离线兜底；返回 [] 表示后台可用且导航被清空。
  */
-export async function fetchNavItems(): Promise<NavLinkItem[] | null> {
+export async function fetchNavigation(): Promise<NavPrimaryNode[] | null> {
   try {
     const data = await fetchJson<NavigationGlobal>('/api/globals/navigation')
-    const items = (data?.topNav ?? [])
-      .filter((i) => i.visible !== false && i.label?.trim() && i.href?.trim())
-      .sort((a, b) => Number(a.sort ?? 0) - Number(b.sort ?? 0))
-      .map((i) => ({
-        href: normalizeSiteHref(i.href!.trim()),
-        label: i.label!.trim(),
-        external: isExternalHref(i.href!),
-      }))
-    return items
-  } catch {
-    return null
-  }
-}
-
-/**
- * 「更多」面板条目（来自后台「导航管理」Global 的 morePanel 数组）；不可用时返回 null。
- * 仅保留 visible !== false 且 label 非空的条目，按 sort 升序。
- * icon 仅在 shared/icon-paths 中存在时保留，避免前台渲染未知图标。
- */
-export async function fetchMorePanelItems(): Promise<MorePanelItem[] | null> {
-  try {
-    const data = await fetchJson<NavigationGlobal>('/api/globals/navigation')
-    const items = (data?.morePanel ?? [])
-      .filter((i) => i.visible !== false && i.label?.trim())
-      .sort((a, b) => Number(a.sort ?? 0) - Number(b.sort ?? 0))
-      .map((i) => ({
-        label: i.label!.trim(),
-        href: normalizeSiteHref((i.href ?? '').trim()),
-        icon: i.icon?.trim() || undefined,
-        external: i.external === true,
-      }))
-    return items
+    return navigationFromGlobal(data)
   } catch {
     return null
   }

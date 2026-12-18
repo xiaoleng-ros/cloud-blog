@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config'
 import path from 'node:path'
+import http from 'node:http'
 import { existsSync, mkdirSync, cpSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { loadEnv } from 'vite'
@@ -247,6 +248,45 @@ export default defineConfig({
             return noExternal !== true
           })
           return { resolve: { external: [...external, ...filtered] } }
+        },
+      },
+      // dev 期把 /api/* 转发到后台（Payload CMS）：
+      //
+      // 生产是前后台同域（EdgeOne 一体化），/api/* 就是本站的；但 dev 是前台 3000、
+      // 后台 9527 两个进程，相对路径 /api/xxx 会打到前台 → 404。
+      //
+      // 之前访客卡靠「浏览器跨域直连 9527 绝对地址」绕过了这个问题，但那样会**丢掉
+      // X-Forwarded-For**：跨域 fetch 不带自定义头，后台拿不到访客 IP → 属地/距离全空。
+      // 这里在 dev server 内部转发，请求头原样带过去，链路与生产一致。
+      {
+        name: 'dev-api-proxy-to-cms',
+        configureServer(server) {
+          const cmsBase = (LOCAL_ENV.PUBLIC_PAYLOAD_URL || process.env.PUBLIC_PAYLOAD_URL || '')
+            .trim()
+            .replace(/\/+$/, '')
+            .replace(/localhost/gi, '127.0.0.1')
+          if (!cmsBase) return
+
+          // ⚠️ 不能用 server.middlewares.use('/api', ...) 那种带前缀的写法：
+          // connect 的路由匹配会把前缀从 req.url 里剥掉，req.url 变成 '/visitor-info'，
+          // 拼出来的目标地址就少了 '/api'。这里用不带前缀的注册 + 自行判断路径。
+          server.middlewares.use((req, res, next) => {
+            if (!req.url || !req.url.startsWith('/api/')) return next()
+            const target = `${cmsBase}${req.url}`
+            const proxyReq = http.request(
+              target,
+              { method: req.method, headers: { ...req.headers, host: new URL(cmsBase).host } },
+              (proxyRes) => {
+                res.writeHead(proxyRes.statusCode || 200, proxyRes.headers)
+                proxyRes.pipe(res)
+              },
+            )
+            proxyReq.on('error', (err) => {
+              res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' })
+              res.end(`[dev-api-proxy] 转发到 CMS 失败: ${err.message}`)
+            })
+            req.pipe(proxyReq)
+          })
         },
       },
       // 沙箱环境下，浏览器断开 HTTP / WebSocket 连接时 Node socket 会发出未处理的

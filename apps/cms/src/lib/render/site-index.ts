@@ -7,6 +7,10 @@
 
 import type { MdEntry, ProjectEntry } from '../blog-sync'
 import {
+  flattenNavigationLinks,
+  type NavPrimaryNode,
+} from 'cloud-blog/shared/navigation'
+import {
   formatDate,
   sortPosts,
   getPostExcerpt,
@@ -64,7 +68,6 @@ export function noteFirstLine(body: string): string {
 /** 导航之外的常驻页面（与前台 site-index.ts 的 EXTRA_PAGES 一致） */
 
 export const EXTRA_INDEX_PAGES: Array<{ href: string; label: string; keywords: string }> = [
-  { href: '/stats', label: '统计', keywords: '数据 statistics 归档 标签墙' },
   { href: '/tags', label: '标签墙', keywords: '标签 tags 分类 cloud 拾取' },
   { href: '/privacy', label: '隐私政策', keywords: '隐私 privacy 政策 条款 数据 个人信息 合规' },
 ]
@@ -73,13 +76,13 @@ export function buildSiteIndex(ctx: {
   posts: MdEntry[]
   notes: MdEntry[]
   projects: ProjectEntry[]
-  nav: Array<{ href: string; label: string; external?: boolean }>
+  nav: ReadonlyArray<NavPrimaryNode>
 }): SiteIndexEntry[] {
   const posts = sortPosts(ctx.posts)
 
   const pageEntries: SiteIndexEntry[] = [
-    ...ctx.nav
-      .filter((item) => item.href && item.label)
+    ...flattenNavigationLinks(ctx.nav)
+      .filter((item) => !item.external && item.href && item.label)
       .map((item) => ({
         kind: 'page' as const,
         title: item.label,

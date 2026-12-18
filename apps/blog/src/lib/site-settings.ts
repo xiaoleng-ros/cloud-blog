@@ -8,13 +8,13 @@
  * 以免 CMS 宕机把站点清空。
  * 模块级缓存：整个构建/开发过程只请求一次后台。
  */
+import { fetchNavigation, fetchSiteSettings } from './payload-api'
 import {
-  fetchNavItems,
-  fetchMorePanelItems,
-  fetchSiteSettings,
-  type MorePanelItem,
-  type NavLinkItem,
-} from './payload-api'
+  OFFLINE_NAVIGATION,
+  flattenNavigationLinks,
+  type NavLinkNode,
+  type NavPrimaryNode,
+} from 'cloud-blog/shared/navigation'
 import { parseFreeTextLines } from 'cloud-blog/shared/free-text-lines'
 import {
   footerIconFor,
@@ -94,43 +94,23 @@ export async function getSiteSince(): Promise<string> {
   return (settings.siteCreatedAt ?? '').trim()
 }
 
-/** 导航项：后台「导航管理」Global 优先。
+/**
+ * 分层导航：后台「导航管理」Global（navItems 数组）优先。
  * 区分三种情况（全站「填了才显示」+ 宕机降级）：
- * - 后台不可用（fetchNavItems 返回 null，如 CMS 宕机）→ 默认四项兜底，保证宕机时导航仍在
- * - 后台可用但导航被清空（[]）→ 前台导航整块隐藏（与「后台填了才显示」规则一致）
- * - 后台填了条目 → 原样使用（每条 href/label 非空才进导航） */
-export async function getNavItems(): Promise<NavLinkItem[] | null> {
-  const items = await fetchNavItems()
-  if (items === null) {
-    return [
-      { href: '/', label: '首页' },
-      { href: '/notes', label: '随笔' },
-      { href: '/archive', label: '归档' },
-      { href: '/friends', label: '友链' },
-      { href: '/about', label: '关于' },
-    ]
-  }
-  return items.length > 0 ? items.filter((item) => item.href && item.label) : null
+ * - 后台不可用（fetchNavigation 返回 null，如 CMS 宕机或库尚未迁移）→ 默认结构兜底，保证宕机时导航仍在
+ * - 后台可用但导航被清空（[]）→ 导航整块隐藏（尊重后台清空）
+ * - 后台填了条目 → 还原为一/二级树（不可见、缺失链接的节点已过滤）
+ */
+export async function getNavigation(): Promise<NavPrimaryNode[]> {
+  const nav = await fetchNavigation()
+  if (nav === null) return OFFLINE_NAVIGATION.map((node) => ({ ...node }))
+  return nav
 }
 
-/**
- * 「更多」面板条目：后台「导航管理」Global 的 morePanel 数组优先。
- * 区分两种情况：
- * - 后台不可用（fetchMorePanelItems 返回 null）→ 返回默认三项（统计/标签墙/GitHub），保证宕机时面板仍有内容
- * - 后台可用但面板被清空（[]）→ 返回空数组，前台「更多」按钮仍展示但面板为空
- * 为什么后台清空时不隐藏「更多」按钮：它还承载搜索/主题切换之外的次要入口占位，
- * 真要彻底隐藏可以在前台模板里判断，这里只负责数据。
- */
-export async function getMorePanelItems(): Promise<MorePanelItem[]> {
-  const items = await fetchMorePanelItems()
-  if (items === null) {
-    return [
-      { label: '统计', href: '/stats', icon: 'spark' },
-      { label: '标签墙', href: '/tags', icon: 'tag' },
-      { label: 'GitHub', href: 'https://github.com', icon: 'github', external: true },
-    ]
-  }
-  return items
+/** 站内搜索等场景用的扁平可点击链接（只保留站内页面，外链不进站内索引） */
+export async function getNavItems(): Promise<NavLinkNode[] | null> {
+  const nav = await getNavigation()
+  return flattenNavigationLinks(nav).filter((item) => !item.external && item.href && item.label)
 }
 
 /**

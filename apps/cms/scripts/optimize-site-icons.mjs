@@ -1,5 +1,11 @@
-// 站点图标瘦身（P0-1）：构建期用 sharp 把博客 public/ 里的大图标生成为小尺寸变体，
-// 供 <link rel="icon"> / <link rel="apple-touch-icon"> / 页脚头像直接引用。
+// 站点图标瘦身：构建期用 sharp 生成小尺寸变体。
+//
+// ⚠️ 2026-12 起 favicon / 各页头像已改为**运行时**缩略图端点
+// （apps/cms/src/app/api/site-icon/[variant]/route.ts，URL 规则见
+// packages/shared/site-icon.ts）：后台改「网站图标」后立即生效，无需重新部署，
+// 模板也不再引用这里生成的 favicon-32.png / apple-touch-icon.png / avatar-80.webp。
+// 下面这段图标生成逻辑仅为兼容旧静态引用/缓存而保留，可安全忽略；
+// 本脚本仍承担 footer-animals 装饰图优化（见 optimizeFooterAnimals）。
 //
 // 背景：settings.siteIcon 通常是 Supabase 上的原始大图（实测 1306×1205 / 2.38MB PNG），
 // 被 <head> 引用两次 + 页脚头像（显示 40×40）一次，首屏要多下 2MB+。

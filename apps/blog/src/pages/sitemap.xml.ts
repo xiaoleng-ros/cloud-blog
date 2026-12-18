@@ -91,8 +91,6 @@ export async function GET() {
     // 笔记 / 关于
     urlEntry('/notes', { changefreq: 'yearly', priority: 0.3 }),
     urlEntry('/about', { changefreq: 'yearly', priority: 0.3 }),
-    // 统计页：内容随文章增减而变，权重介于集合页与归档之间
-    urlEntry('/stats', { changefreq: 'weekly', priority: 0.5 }),
     // 标签墙：所有标签的入口页，本身不带正文，权重略低于单个标签页
     urlEntry('/tags', { changefreq: 'weekly', priority: 0.5 }),
     // 搜索页：对搜索引擎价值低

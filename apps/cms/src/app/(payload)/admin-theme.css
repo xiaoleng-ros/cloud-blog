@@ -1661,6 +1661,21 @@ img.gravatar-account {
   color: var(--theme-elevation-400);
 }
 
+/* 并入「站点设置 → 账号设置」后：账号信息 + 修改密码两个小节上下排列 */
+.account-block + .account-block {
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px dashed var(--theme-elevation-150);
+}
+
+.account-block__title {
+  max-width: 596px;
+  margin: 0 0 14px;
+  font-size: 14.5px;
+  font-weight: 650;
+  color: var(--theme-elevation-850);
+}
+
 /* 保存/报错反馈：屏幕正中的卡片式 toast（数秒自动消失，不占页面布局）。
    取代原页面顶部的横条提示——保存成功不该在正文里占一行。 */
 .account-view__toast {

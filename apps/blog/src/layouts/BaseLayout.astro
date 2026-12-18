@@ -3,8 +3,7 @@ import Footer from '../components/Footer.astro';
 import MusicPlayer from '../components/MusicPlayer.astro';
 import Nav from '../components/Nav.astro';
 import SearchPalette from '../components/SearchPalette.astro';
-import { existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { siteIconUrl } from 'cloud-blog/shared/site-icon';
 import { ClientRouter } from 'astro:transitions';
 import { defaultSchema } from 'rehype-sanitize';
 import { getMdSanitizeLists } from 'cloud-blog/shared/md-sanitize-schema.mjs';
@@ -46,20 +45,13 @@ const defaultInfo = {
   author: settings?.siteAuthor ?? site.author,
 };
 
-// 站点图标（浏览器标签页/收藏夹）：引用构建期生成的小尺寸变体
-// （apps/cms/scripts/optimize-site-icons.mjs 产物，随 dist/ 一起部署）。
-// 不直接引用后台原始大图：settings.siteIcon 实测是 1306×1205 / 2.38MB PNG，
-// 被 <head> 引用两次 + 页脚头像一次，首屏要多下 2MB+。图标本就是固定视觉，
-// 换图频率极低，用构建产物即可；后台改图后需要重新部署一次。
-//
-// ⚠️ dev 下这些产物还不存在（在 dist/avatars/，build 之后才有），
-// 写死就是 404（标签页没图标）。开发环境回退到后台真实图标。
-const builtFavicon = fileURLToPath(new URL('../../dist/avatars/favicon-32.png', import.meta.url));
-const useBuiltIcons = !import.meta.env.DEV && existsSync(builtFavicon);
-const siteIcon = useBuiltIcons
-  ? '/avatars/favicon-32.png'
-  : settings?.siteIcon?.trim() || '/avatars/avatar.png';
-const appleTouchIcon = useBuiltIcons ? '/avatars/apple-touch-icon.png' : siteIcon;
+// 站点图标（浏览器标签页/收藏夹/苹果主屏图标）：
+// 统一走运行时缩略图端点 /api/site-icon/<variant>?v=<siteIcon 指纹>。
+// 端点按最新后台 siteIcon 生成 64×64 / 180×180 PNG（见 apps/cms/src/app/api/site-icon），
+// 不直接引用后台原图（实测 2.38MB），也不再用构建期静态产物 —— 后台改图后
+// 服务端注入（data-site-icon 标记）与客户端同步会一起把新 URL 换上去，无需重新部署。
+const siteIcon = siteIconUrl(settings?.siteIcon, 'favicon');
+const appleTouchIcon = siteIconUrl(settings?.siteIcon, 'apple-touch');
 
 const {
   title = defaultInfo.name,
@@ -176,10 +168,10 @@ const routeMotion = {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="author" content={defaultInfo.author} />
-    <meta id="theme-color" name="theme-color" content="#fbf7ed" />
+    <meta id="theme-color" name="theme-color" content="#10131a" />
     <meta name="generator" content={Astro.generator} />
-    <link rel="icon" type="image/png" href={siteIcon} />
-    <link rel="apple-touch-icon" href={appleTouchIcon} />
+    <link rel="icon" type="image/png" sizes="64x64" href={siteIcon} data-site-icon="favicon" />
+    <link rel="apple-touch-icon" sizes="180x180" href={appleTouchIcon} data-site-icon="apple-touch" />
     <link rel="manifest" href="/site.webmanifest" />
     {walineServer && <meta name="waline-server" content={walineServer} />}
     {walineOrigin && <link rel="preconnect" href={walineOrigin} crossorigin />}
@@ -257,6 +249,53 @@ const routeMotion = {
     </script>
     <ClientRouter />
     <script is:inline>
+      // ── 文章浏览量（PV）：复用 Waline 的 /api/article?type=time 计数 ──
+      // 只在文章页（存在 [data-post-pv] 占位）运行：先读当前计数显示，再 +1。
+      // 用 astro:page-load 而非 DOMContentLoaded：站点走 ClientRouter，换页不重载文档，
+      // 每次进入文章页都要重新取数并计一次。省略首屏的 DOMContentLoaded 是为避免
+      // ClientRouter 首次导航时与 page-load 重复计数（page-load 在首屏也会触发）。
+      (() => {
+        const bootPV = () => {
+          const slot = document.querySelector('[data-post-pv]');
+          if (!slot || slot.dataset.pvBound === '1') return;
+          slot.dataset.pvBound = '1';
+
+          const meta = document.querySelector('meta[name="waline-server"]');
+          const server = meta instanceof HTMLMetaElement ? meta.content.replace(/\/+$/, '') : '';
+          if (!server) { slot.textContent = '—'; return; }
+
+          const path = location.pathname;
+          const endpoint = server + '/api/article';
+          const show = (n) => { slot.textContent = typeof n === 'number' ? String(n) : '—'; };
+          // 接口外层是 { errno, data:[{ time }] }（自建 Waline 适配层），
+          // 兼容裸数组形态只为将来换官方端点时不至于失效。
+          const readTime = (j) => {
+            const arr = j && typeof j === 'object' && Array.isArray(j.data) ? j.data : j;
+            const first = Array.isArray(arr) ? arr[0] : null;
+            return first && typeof first.time === 'number' ? first.time : null;
+          };
+
+          // 先读后加：GET 拿已累计的值显示，POST inc 让这次访问计入并刷新为新值。
+          // 两个请求彼此独立：即便 GET 失败，POST 仍要保证浏览量累加。
+          fetch(endpoint + '?path=' + encodeURIComponent(path) + '&type=time', { credentials: 'omit' })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((j) => { const t = readTime(j); if (t !== null) show(t); })
+            .catch(() => {});
+
+          fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path, type: 'time', action: 'inc' }),
+            credentials: 'omit',
+          })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((j) => { const t = readTime(j); if (t !== null) show(t); })
+            .catch(() => {});
+        };
+        document.addEventListener('astro:page-load', bootPV);
+      })();
+    </script>
+    <script is:inline>
       // ── 导航可靠性加固（仅 dev 体验；prod 静态产物不走 ClientRouter 的 fetch 路径）──
       //
       // 根因：ClientRouter 的 fetchHTML 无超时；Vite dev SSR 冷编译一条未访问过的路由
@@ -309,15 +348,16 @@ const routeMotion = {
     <script is:inline>
       (() => {
         const storageKey = 'blog-theme';
-        const lightColor = '#fbf7ed';
-        const darkColor = '#1e2229';
+        const lightColor = '#f2f5ec';
+        const darkColor = '#10131a';
         const getTheme = () => {
           try {
             const stored = localStorage.getItem(storageKey);
             if (stored) return stored;
           } catch {
           }
-          return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          // Fuse 复刻：默认深色（与目标站一致），用户主动切换后才持久化
+          return 'dark';
         };
         const restoreTheme = () => {
           const theme = getTheme();
@@ -457,8 +497,24 @@ const routeMotion = {
         window.__blogUiDrag = { create };
       })();
     </script>
+    {/* ===== Fuse 复刻设计系统：字体本地化 + 全局工具类/组件类（引入即生效，不影响旧页面功能）===== */}
+    <link rel="preconnect" href="https://jsd.liiiu.cn" crossorigin />
+    <link rel="stylesheet" href="https://jsd.liiiu.cn/gh/willow-god/Sharding-fonts/Yozai-Medium/result.min.css" />
+    <link rel="stylesheet" href="https://jsd.liiiu.cn/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css" />
+    <link rel="stylesheet" href="/fuse/fuse-base.css" />
+    <link rel="stylesheet" href="/fuse/fuse-footer.css" />
+    <link rel="stylesheet" href="/fuse/fuse-components.css" />
+    <link rel="stylesheet" href="/fuse/fuse-pages-list.css" />
+    <link rel="stylesheet" href="/fuse/fuse-pages-about.css" />
+    <link rel="stylesheet" href="/fuse/fuse-index.BMlFAvZJ.css" />
+    <link rel="stylesheet" href="/fuse/fuse-index.B0SKbHI_.css" />
+    <link rel="stylesheet" href="/fuse/fuse-Comment.BRLCyCsL.css" />
+    <link rel="stylesheet" href="/fuse/fuse-index.CuMDMgMn.css" />
+    <link rel="stylesheet" href="/fuse/fuse-main.css" />
   </head>
   <body class={pageClass}>
+    {/* 云雾背景层（固定铺满，内容层在其上方）*/}
+    <div class="site-backdrop" aria-hidden="true"></div>
     <a class="skip-link" href="#main">跳到正文</a>
     {pageClass === 'article-page' && (
       <div class="reading-progress" aria-hidden="true">
@@ -472,7 +528,13 @@ const routeMotion = {
     <Footer />
     <MusicPlayer />
     <button type="button" class="to-top" data-to-top aria-label="回到顶部">
+      {/* 外圈进度环：随阅读进度填充，兼作「已读到哪儿」的提示 */}
+      <svg class="to-top__ring" viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="to-top__ring-track" cx="50" cy="50" r="46" />
+        <circle class="to-top__ring-bar" cx="50" cy="50" r="46" data-to-top-ring />
+      </svg>
       <svg
+        class="to-top__arrow"
         width="20"
         height="20"
         viewBox="0 0 24 24"
@@ -590,8 +652,8 @@ const routeMotion = {
       (() => {
         const signal = window.__blogPageController.signal;
         const storageKey = 'blog-theme';
-        const lightColor = '#f6efdd';
-        const darkColor = '#2a2216';
+        const lightColor = '#f2f5ec';
+        const darkColor = '#10131a';
         const button = document.querySelector('[data-theme-toggle]');
         const themeColor = document.querySelector('#theme-color');
         const getStoredTheme = () => {
@@ -609,7 +671,7 @@ const routeMotion = {
         };
 
         const getSystemTheme = () =>
-          window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          'dark';
 
         const applyTheme = (theme, persist = true) => {
           document.documentElement.dataset.theme = theme;
@@ -829,6 +891,9 @@ const routeMotion = {
         const bar = document.querySelector('[data-reading-progress]');
         const article = document.querySelector('.article');
         const toTop = document.querySelector('[data-to-top]');
+        const toTopRing = document.querySelector('[data-to-top-ring]');
+        // 半径 46 → 周长 2πr；与 global.css 里 .to-top__ring-bar 的 dasharray 保持一致
+        const RING_LEN = 289.03;
         let ticking = false;
 
         const update = () => {
@@ -840,6 +905,21 @@ const routeMotion = {
             const total = article.offsetHeight - window.innerHeight;
             const progress = total > 0 ? (scrollY - start) / total : 0;
             bar.style.transform = `scaleX(${Math.min(1, Math.max(0, progress))})`;
+          }
+
+          // 回到顶部按钮外圈：文章页按正文区间算，其他页退回整页滚动比例
+          if (toTopRing) {
+            let ratio;
+            if (article) {
+              const start = article.offsetTop;
+              const total = article.offsetHeight - window.innerHeight;
+              ratio = total > 0 ? (scrollY - start) / total : 0;
+            } else {
+              const total = document.documentElement.scrollHeight - window.innerHeight;
+              ratio = total > 0 ? scrollY / total : 0;
+            }
+            const clamped = Math.min(1, Math.max(0, ratio));
+            toTopRing.style.strokeDashoffset = String(RING_LEN * (1 - clamped));
           }
 
           if (toTop) {
@@ -1122,14 +1202,50 @@ const routeMotion = {
           return true;
         };
 
-        // 运行时字段（歌单等非 DOM 区块）：服务端在响应里带最新值，这里按需刷进组件属性。
-        // - icon 的运行时刷新已停用：favicon 改用构建期小尺寸产物（optimize-site-icons.mjs），
-        //   后台原始 siteIcon 是 2MB+ 大图，运行时换回去会把首屏优化打穿；
-        //   后台改图标后重新部署即可生效。
+        // 运行时字段（图标/头像/歌单等非 DOM 区块）：服务端在响应里带最新值，这里按需刷进元素属性。
+        // - 图标 / 头像：URL 指向运行时缩略图端点（/api/site-icon/<variant>?v=<siteIcon 指纹>），
+        //   后台改「网站图标」后 version 变化 → 这里换成新 URL（指纹变 → 浏览器立刻取新图），
+        //   无需重新部署，也不会把 2MB 原图塞给 favicon / 头像。
         // - playlist：后台「歌单 ID」；null 表示未配置，退回外壳里的 baked 值（env 兜底在构建期已解析）
         const applyRuntime = (runtime) => {
           if (!runtime || typeof runtime !== 'object') return false;
           let changed = false;
+
+          // favicon / apple-touch-icon：换 URL 并替换节点，确保各浏览器都会重新拉取新图标
+          const applyIconLink = (kind, href) => {
+            if (typeof href !== 'string' || !href) return;
+            const current = document.querySelector(`[data-site-icon="${kind}"]`);
+            if (!current) return;
+            if (current.getAttribute('href') === href) return;
+            const fresh = current.cloneNode(false);
+            fresh.setAttribute('href', href);
+            current.replaceWith(fresh);
+            changed = true;
+          };
+          applyIconLink('favicon', runtime.favicon);
+          applyIconLink('apple-touch', runtime.appleTouchIcon);
+
+          // 页面上带 data-site-avatar 标记的头像（hero/footer/about/friends）：直接换 src
+          const avatars = runtime.avatars && typeof runtime.avatars === 'object' ? runtime.avatars : {};
+          document.querySelectorAll('img[data-site-avatar]').forEach((img) => {
+            const kind = img.getAttribute('data-site-avatar') || '';
+            const next = avatars[kind];
+            if (typeof next !== 'string' || !next) return;
+            if (img.getAttribute('src') === next) return;
+            img.setAttribute('src', next);
+            changed = true;
+          });
+
+          // 通用站点文本（data-site-text 标记）：关于/时间线/隐私页文案里的作者名、站点域名等
+          const texts = runtime.texts && typeof runtime.texts === 'object' ? runtime.texts : {};
+          document.querySelectorAll('[data-site-text]').forEach((el) => {
+            const key = el.getAttribute('data-site-text') || '';
+            const next = texts[key];
+            if (typeof next !== 'string') return;
+            if (el.textContent === next) return;
+            el.textContent = next;
+            changed = true;
+          });
 
           const player = document.querySelector('[data-music-player]');
           if (player) {

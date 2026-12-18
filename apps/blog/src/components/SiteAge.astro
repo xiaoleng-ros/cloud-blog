@@ -1,16 +1,16 @@
 ---
 import Icon from './Icon.astro';
-import { siteAge } from 'cloud-blog/shared/site-age';
+import { siteAgeElapsed } from 'cloud-blog/shared/site-age';
 import { getSiteSince } from '../lib/site-settings';
 
 // 起始日期来自后台「站点设置 → 网站配置 → 网站创建时间」：
 // 后台留空整块不渲染（「填了才显示」），只有后台整体不可用才用离线兜底。
 const since = await getSiteSince();
-const age = siteAge(since);
+const elapsed = siteAgeElapsed(since);
 ---
 
 {
-  age && (
+  elapsed && (
     <section class="site-age" data-site-age data-since={since}>
       <div class="site-age__card">
         <header class="site-age__head">
@@ -21,20 +21,20 @@ const age = siteAge(since);
         <div class="site-age__figure">
           <Icon name="clock" size={30} class="site-age__glyph" />
           <p class="site-age__count">
-            <span class="site-age__num" data-age="totalDays">{age.totalDays}</span>
+            <span class="site-age__num" data-age="days">{elapsed.days}</span>
             <span class="site-age__unit">天</span>
           </p>
         </div>
 
         <ul class="site-age__chips" aria-label="运行时长拆分">
           <li class="site-age__chip site-age__chip--yellow">
-            <b data-age="years">{age.years}</b>年
+            <b data-age="hours">{elapsed.hours}</b>时
           </li>
           <li class="site-age__chip site-age__chip--cyan">
-            <b data-age="months">{age.months}</b>月
+            <b data-age="minutes">{elapsed.minutes}</b>分
           </li>
           <li class="site-age__chip site-age__chip--green">
-            <b data-age="days">{age.days}</b>天
+            <b data-age="seconds">{elapsed.seconds}</b>秒
           </li>
         </ul>
       </div>
@@ -43,20 +43,20 @@ const age = siteAge(since);
 }
 
 <script>
-  import { siteAge } from 'cloud-blog/shared/site-age';
+  import { siteAgeElapsed } from 'cloud-blog/shared/site-age';
 
-  // 前台是静态构建/外壳快照：天数若在构建期算死，页面缓存多久就停在多久。
+  // 前台是静态构建/外壳快照：时长若在构建期算死，页面缓存多久就停在多久。
   // SSR/注入那份只当无 JS 兜底，进页面立刻用同一套算法按当前时刻重算；
   // 区块被后台同步整块替换（blog:sync-updated）后也要重算，否则新卡片的数字停在注入时刻。
-  type SiteAgeWindow = Window & { __blogSiteAgeBound?: boolean };
+  type SiteAgeWindow = Window & { __blogSiteAgeBound?: boolean; __blogSiteAgeTimer?: number };
   const w = window as SiteAgeWindow;
 
   const applySiteAge = () => {
     const root = document.querySelector<HTMLElement>('[data-site-age]');
     if (!root) return;
-    const age = siteAge(root.dataset.since);
-    if (!age) return;
-    for (const [key, value] of Object.entries(age)) {
+    const elapsed = siteAgeElapsed(root.dataset.since);
+    if (!elapsed) return;
+    for (const [key, value] of Object.entries(elapsed)) {
       const node = root.querySelector(`[data-age="${key}"]`);
       if (node) node.textContent = String(value);
     }
@@ -66,43 +66,31 @@ const age = siteAge(since);
     w.__blogSiteAgeBound = true;
     document.addEventListener('astro:page-load', applySiteAge);
     document.addEventListener('blog:sync-updated', applySiteAge);
+    // 秒数每秒都要走：整秒刷新一次，到点即换。
+    // 只在页面可见时跑（切到后台标签页停摆），回来时 applySiteAge 会立刻补齐。
+    if (!w.__blogSiteAgeTimer) {
+      w.__blogSiteAgeTimer = window.setInterval(() => {
+        if (document.visibilityState === 'visible') applySiteAge();
+      }, 1000);
+    }
   }
   applySiteAge();
 </script>
 
 <style is:global>
+  /* 首页右栏「站点运行时间」：沿用全站蓝色玻璃风格。
+     外层 .app-card 已经是蓝边玻璃卡，内层不再套第二张手绘白卡，
+     改为透明排版：蓝色手写标题 + 蓝色大数字 + 三格玻璃计时。 */
   .site-age__card {
     position: relative;
-    /* 右栏只有 16.5rem，单列塌回时也不该拉成通栏，17rem 一档两种布局都刚好 */
-    width: min(100%, 17rem);
+    width: 100%;
     margin: 0 auto;
-    padding: 1.05rem 1.25rem 1.3rem;
+    padding: 0.15rem 0.1rem 0.2rem;
     text-align: center;
-    /* 卡片要像「压在米黄纸上的一张白卡」，必须比页底更亮才浮得起来。
-       原来用的是 --surface (#fffefb)，只比页底亮 0.06 明度，远看就是
-       一个黑框 —— 边界全靠那 2px 描边吊着。这里给纯白，再配一层更实
-       的投影，让「亮 + 影」先交代体积，描边退回它该干的手绘感。
-       注意别换成 --surface-muted：它比页底还暗，卡片会直接陷进背景。
-       深色态另有一档（见下面的 html[data-theme='dark'] 覆盖），
-       纯白在夜里会变成一块发光的板子。 */
-    background: #ffffff;
-    border: 2px solid var(--ink);
-    border-radius: 15px 245px 15px 235px / 235px 15px 255px 15px;
-    /* 比 --shadow 更沉一档：纸片要"翘"起来，光靠 2px 描边压不住。
-       描边管手绘感，投影管"它浮在纸上"，两者分工。 */
-    box-shadow:
-      4px 6px 0 rgba(120, 98, 56, 0.22),
-      10px 14px 28px rgba(120, 98, 56, 0.14);
-    transform: rotate(0.5deg);
-  }
-
-  /* 夜里不用纯白：深色底 (#1e2229) 上贴一块 #fff 是块发光板，
-     刺眼且抢焦点。改用比 --bg 略亮一档的 --surface，投影也换成纯黑。 */
-  html[data-theme='dark'] .site-age__card {
-    background: var(--surface);
-    box-shadow:
-      4px 6px 0 rgba(0, 0, 0, 0.34),
-      10px 14px 28px rgba(0, 0, 0, 0.28);
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    transform: none;
   }
 
   .site-age__head {
@@ -110,103 +98,164 @@ const age = siteAge(since);
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
-    padding-bottom: 0.65rem;
-    border-bottom: 2px dashed var(--edge);
-    /* 卡片抬头是「扫」的层级：比导航再轻一档走 --text-muted，
-       不跟下方大数字抢黑，白卡上仍过 AA */
-    color: var(--text-muted);
+    padding-bottom: 0.55rem;
+    color: #38bdf8;
+    line-height: 1.2;
+  }
+
+  .site-age__head svg {
+    flex: none;
+    filter: drop-shadow(0 0 8px color-mix(in srgb, #38bdf8 50%, transparent));
   }
 
   .site-age__head h2 {
     margin: 0;
-    font-family: var(--font-hand);
-    font-size: 1.08rem;
-    font-weight: 400;
+    font-family: var(--font-hand-cn);
+    font-size: 1.15rem;
+    font-weight: 700;
     letter-spacing: 0.04em;
+    text-shadow: 0 0 18px color-mix(in srgb, #38bdf8 28%, transparent);
   }
 
   .site-age__figure {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.75rem;
-    margin: 0.95rem 0 0.85rem;
+    gap: 0.7rem;
+    margin: 0.35rem 0 0.85rem;
   }
 
   .site-age__glyph {
-    color: var(--text-faint);
-    flex-shrink: 0;
+    flex: none;
+    width: 2.6rem;
+    height: 2.6rem;
+    padding: 0.52rem;
+    border: 1px solid color-mix(in srgb, #38bdf8 24%, transparent);
+    border-radius: 50%;
+    background: color-mix(in srgb, #38bdf8 9%, transparent);
+    color: #38bdf8;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 0 18px color-mix(in srgb, #38bdf8 16%, transparent);
   }
 
   .site-age__count {
-    margin: 0;
     display: flex;
     align-items: baseline;
-    gap: 0.3rem;
+    gap: 0.32rem;
+    margin: 0;
   }
 
   .site-age__num {
+    padding: 0;
+    background: none;
+    color: #38bdf8;
     font-family: var(--font-hand);
-    font-size: clamp(1.9rem, 5vw, 2.3rem);
-    line-height: 1.1;
-    color: var(--accent-strong);
-    /* 荧光笔底纹：只压住字的下半截，像拿记号笔随手划过 */
-    background: linear-gradient(transparent 62%, var(--sticky-green) 62%, var(--sticky-green) 92%, transparent 92%);
-    padding: 0 0.2em;
-  }
-
-  /* 夜下数字是浅色压在深色卡片上，实心绿条纹盖掉字的下半截反而看不清，
-     换成半透明：既能看见记号笔痕迹，又不挡住笔画 */
-  html[data-theme="dark"] .site-age__num {
-    background: linear-gradient(
-      transparent 62%,
-      color-mix(in srgb, var(--sticky-green) 55%, transparent) 62%,
-      color-mix(in srgb, var(--sticky-green) 55%, transparent) 92%,
-      transparent 92%
-    );
+    font-size: 3rem;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 24px color-mix(in srgb, #38bdf8 36%, transparent);
   }
 
   .site-age__unit {
-    font-size: 0.88rem;
-    color: var(--text-muted);
+    color: #94a3b8;
+    font-size: 0.95rem;
+    letter-spacing: 0.04em;
   }
 
   .site-age__chips {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
   .site-age__chip {
-    padding: 0.26rem 0.7rem;
-    border-radius: 12px 4px 14px 5px / 5px 14px 4px 12px;
-    background: var(--surface-muted);
-    color: var(--text);
-    font-size: 0.84rem;
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.18rem;
+    padding: 0.4rem 0.3rem 0.44rem;
+    border: 1px solid color-mix(in srgb, #38bdf8 20%, transparent);
+    border-radius: 0.72rem;
+    background: color-mix(in srgb, #38bdf8 7%, rgba(30, 41, 59, 0.45));
+    color: #94a3b8;
+    font-size: 0.82rem;
+    line-height: 1.3;
+    transform: none;
+    transition:
+      border-color 0.2s ease,
+      background-color 0.2s ease;
+  }
+
+  .site-age__chip:hover {
+    border-color: color-mix(in srgb, #38bdf8 42%, transparent);
+    background: color-mix(in srgb, #38bdf8 12%, rgba(30, 41, 59, 0.45));
   }
 
   .site-age__chip b {
+    margin: 0;
+    color: #7dd3fc;
     font-family: var(--font-hand);
-    font-size: 1.02rem;
+    font-size: 1.22rem;
     font-weight: 400;
-    margin-right: 0.12em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
   }
 
-  /* 底色由下方 chip 变体覆盖成便利贴色，文字随之走 on-sticky 才不糊 */
-  .site-age__chip--yellow { background: var(--sticky-yellow); color: var(--on-sticky); transform: rotate(-1.4deg); }
-  .site-age__chip--cyan { background: var(--sticky-cyan); color: var(--on-sticky); transform: rotate(1deg); }
-  .site-age__chip--green { background: var(--sticky-green); color: var(--on-sticky); transform: rotate(-0.6deg); }
+  /* 三格同属蓝色系，仅用明度区分时/分/秒，不再用便利贴黄绿 */
+  .site-age__chip--yellow {
+    background: color-mix(in srgb, #38bdf8 7%, rgba(30, 41, 59, 0.45));
+    color: #94a3b8;
+    transform: none;
+  }
+  .site-age__chip--cyan {
+    background: color-mix(in srgb, #38bdf8 9%, rgba(30, 41, 59, 0.45));
+    color: #94a3b8;
+    transform: none;
+  }
+  .site-age__chip--green {
+    background: color-mix(in srgb, #818cf8 8%, rgba(30, 41, 59, 0.45));
+    border-color: color-mix(in srgb, #818cf8 22%, transparent);
+    color: #94a3b8;
+    transform: none;
+  }
+  .site-age__chip--yellow b { color: #7dd3fc; }
+  .site-age__chip--cyan b { color: #38bdf8; }
+  .site-age__chip--green b { color: #a5b4fc; }
+
+  /* 浅色主题下用深一档的蓝，保证数字与标题可读 */
+  html:not([data-theme='dark']) .site-age__head,
+  html:not([data-theme='dark']) .site-age__num,
+  html:not([data-theme='dark']) .site-age__glyph {
+    color: #0369a1;
+    text-shadow: none;
+  }
+  html:not([data-theme='dark']) .site-age__glyph {
+    border-color: color-mix(in srgb, #0369a1 24%, transparent);
+    background: color-mix(in srgb, #0369a1 8%, transparent);
+  }
+  html:not([data-theme='dark']) .site-age__chip {
+    background: color-mix(in srgb, #0369a1 6%, transparent);
+    border-color: color-mix(in srgb, #0369a1 20%, transparent);
+  }
+  html:not([data-theme='dark']) .site-age__chip b,
+  html:not([data-theme='dark']) .site-age__chip--yellow b,
+  html:not([data-theme='dark']) .site-age__chip--cyan b,
+  html:not([data-theme='dark']) .site-age__chip--green b {
+    color: #0369a1;
+  }
 
   @media (max-width: 480px) {
-    .site-age__figure {
-      gap: 0.6rem;
-    }
     .site-age__glyph {
       display: none;
+    }
+    .site-age__num {
+      font-size: 2.6rem;
     }
   }
 </style>

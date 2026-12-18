@@ -506,10 +506,6 @@ export default buildConfig({
         dashboard: {
           Component: '/src/admin/views/DashboardView.tsx#DashboardView',
         },
-        // 自定义账号设置：规整的卡片布局（资料 + 改密码）
-        account: {
-          Component: '/src/admin/views/AccountView.tsx#AccountView',
-        },
         // 创作页：保存草稿 + 发布弹窗（路由 /admin/write-post、/admin/write-note）
         'write-post': {
           Component: '/src/admin/views/write/PostComposeView.tsx#PostComposeView',

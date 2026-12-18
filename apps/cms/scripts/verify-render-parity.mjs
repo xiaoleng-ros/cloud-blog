@@ -36,8 +36,8 @@ const BASELINE = join(HERE, 'render-parity', 'baseline.json')
 //    读进 SITE_DEFAULTS.url，而 renderArticleLicense 用它拼文章绝对地址。
 //    本地没这个变量（取 example.com），EdgeOne 构建机有（取真实域名），
 //    于是 articleFooter 区块的摘要必然不同。首次部署就是这么失败的。
-// 2. NODE_ENV —— `src/lib/render/site-settings.ts:111` 的 avatarOf 在 production
-//    下返回构建期小图、否则回退后台原图，两条分支输出不同。
+// 2. NODE_ENV —— 早期 avatarOf 在 production 下返回构建期小图、否则回退后台原图，
+//    两条分支输出不同（现在 avatarOf 统一走运行时端点，不再分环境，但保留冻结以免其它模块受影响）。
 // 3. 当前时间 —— `src/lib/render/util.ts:28` 的 currentYearShanghai 喂给页脚年份，
 //    不冻结的话每年 1 月 1 日基线都会「莫名」失效。
 //

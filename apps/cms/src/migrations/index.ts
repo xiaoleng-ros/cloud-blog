@@ -23,6 +23,7 @@ import * as migration_20261118_000000_add_ai_models_global from './20261118_0000
 import * as migration_20261119_000000_add_notes_description from './20261119_000000_add_notes_description';
 import * as migration_20261128_000000_add_description_model from './20261128_000000_add_description_model';
 import * as migration_20261128_120000_add_posts_slug from './20261128_120000_add_posts_slug';
+import * as migration_20261218_000000_navigation_hierarchy from './20261218_000000_navigation_hierarchy';
 
 export const migrations = [
   {
@@ -149,5 +150,10 @@ export const migrations = [
     up: migration_20261128_120000_add_posts_slug.up,
     down: migration_20261128_120000_add_posts_slug.down,
     name: '20261128_120000_add_posts_slug'
+  },
+  {
+    up: migration_20261218_000000_navigation_hierarchy.up,
+    down: migration_20261218_000000_navigation_hierarchy.down,
+    name: '20261218_000000_navigation_hierarchy'
   },
 ];

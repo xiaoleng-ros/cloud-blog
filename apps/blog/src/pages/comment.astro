@@ -1,0 +1,36 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="留言板"
+  description="如果你恰好路过这片小小的网页，就把想说的话放在这里吧。"
+  pageClass="content-page"
+>
+  <div class="app-layout pb-12">
+    <section class="page-hero page-hero-gradient" data-aurora-hero>
+      <div class="aurora-orb aurora-orb-1" aria-hidden="true"></div>
+      <div class="aurora-orb aurora-orb-2" aria-hidden="true"></div>
+      <div class="aurora-orb aurora-orb-3" aria-hidden="true"></div>
+      <div class="aurora-mouse" data-aurora-mouse aria-hidden="true"></div>
+      <div class="relative z-10">
+        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl"><span class="glow-text">留言板</span></h1>
+        <p class="mt-3 max-w-2xl text-foreground/70 italic">如果你恰好路过这片小小的网页，就把想说的话放在这里吧。</p>
+        <div class="mt-4 flex flex-wrap items-center gap-2 text-sm text-foreground/50">
+          <span class="hero-badge">山水一程</span><span class="hero-badge">有话请讲</span><a class="hero-badge hero-link" href="/addlink">申请友链</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="app-card mt-8">
+      <div class="card-glow-effect" aria-hidden="true"></div>
+      <div class="relative z-10 p-6 text-center">
+        <p class="text-foreground/50">Comment</p>
+        <h2 class="mt-1 text-2xl font-bold">功能建设中，样式已就绪</h2>
+        <p class="mx-auto mt-3 max-w-xl text-foreground/60">
+          这一页的外观已经和全站对齐，真实功能正在路上。敬请期待。
+        </p>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

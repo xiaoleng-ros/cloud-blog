@@ -104,6 +104,230 @@ import '@waline/client/meta';
   let activeRoot: Element | null = null;
   let cleanup = () => {};
 
+  /** 读取 Waline 登录用户（游客时为 {}），提交回复时带上 token */
+  const walineUser = (): { token?: string; nick?: string; mail?: string; link?: string } => {
+    try {
+      return JSON.parse(localStorage.getItem('WALINE_USER') || '{}');
+    } catch {
+      return {};
+    }
+  };
+
+  /**
+   * 独立回复框：主输入框始终留在顶部，点击某条评论的「回复」时，
+   * 在该评论卡片下方就地插入一个独立的回复输入区。
+   * 不复用 Waline 的单输入框（官方会把顶部输入框整个搬下来）。
+   */
+  const openInlineReply = (targetId: number, item: Element, nick: string) => {
+    // 同一条评论重复点：聚焦已有输入框
+    const existing = item.querySelector<HTMLElement>('.inline-reply');
+    if (existing) {
+      existing.querySelector<HTMLTextAreaElement>('.ir-editor')?.focus();
+      return;
+    }
+    // 先关掉别处的回复框
+    document.querySelectorAll('.inline-reply').forEach((n) => n.remove());
+
+    const user = walineUser();
+    // 昵称/邮箱优先取登录态，其次取顶部主输入框已填的值
+    const meta = (() => {
+      try {
+        return JSON.parse(localStorage.getItem('WALINE_USER_META') || '{}');
+      } catch {
+        return {};
+      }
+    })();
+    const mainNick = (document.querySelector<HTMLInputElement>('.wl-header .wl-input')?.value ?? '').trim();
+    const who = user.nick || meta.nick || mainNick || '';
+    const mail = user.mail || meta.mail || '';
+    const link = user.link || meta.link || '';
+    const targetLabel = nick || `#${targetId}`;
+
+    // 完整克隆顶部主输入框（.wl-comment 整体），一字不改地复制过来，
+    // 只改 id 避免与顶部冲突、改占位符、清空内容、预填昵称邮箱。
+    const mainComment = document.querySelector<HTMLElement>('.cbox .wl-comment');
+    const box = document.createElement('div');
+    box.className = 'inline-reply';
+    if (!mainComment) return;
+    const clone = mainComment.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll<HTMLElement>('[id]').forEach((el) => {
+      // 官方用 #wl-image-upload 这个 id 选择器隐藏文件框；改 id 后会失配，
+      // 所以对所有克隆元素显式保留隐藏状态，避免「选择文件」按钮暴露出来。
+      if (el.matches('input[type=file]')) el.style.display = 'none';
+      el.id = `ir-${el.id}`;
+    });
+    clone.querySelectorAll<HTMLLabelElement>('label[for]').forEach((label) => {
+      label.htmlFor = `ir-${label.htmlFor}`;
+    });
+    const panel = clone.querySelector<HTMLElement>('.wl-panel')!;
+    const editor = panel.querySelector<HTMLTextAreaElement>('.wl-editor')!;
+    editor.placeholder = `回复 @${targetLabel}…`;
+    editor.value = '';
+    const nickInput = panel.querySelector<HTMLInputElement>('.wl-nick');
+    const mailInput = panel.querySelector<HTMLInputElement>('.wl-mail');
+    const linkInput = panel.querySelector<HTMLInputElement>('.wl-link');
+    if (nickInput) nickInput.value = who;
+    if (mailInput) mailInput.value = mail;
+    if (linkInput) linkInput.value = link;
+    box.appendChild(clone);
+
+    // 克隆节点的官方 Vue 事件不会跟着过来，手动接上表情 / 预览 / 图片上传。
+    const actions = panel.querySelector<HTMLElement>('.wl-actions');
+    const emojiBtn = actions?.querySelector<HTMLButtonElement>('button[title="表情"]');
+    const previewBtn = actions?.querySelector<HTMLButtonElement>('button[title="预览"]');
+    const preview = panel.querySelector<HTMLElement>('.wl-preview');
+    const popup = panel.querySelector<HTMLElement>('.wl-emoji-popup');
+
+    if (emojiBtn && popup) {
+      // 用克隆过来的官方表情弹窗（89 个按钮，与顶部完全一致）。
+      // 克隆节点没有 Vue 数据，表情图片是空的；从本地图包填充，
+      // 让回复框表情和顶部正常状态一样可见。
+      void fetch('/waline-emojis/weibo/info.json')
+        .then((r) => r.json())
+        .then((info: { prefix?: string; type?: string }) => {
+          const ext = info.type ?? 'png';
+          popup.querySelectorAll<HTMLButtonElement>('.wl-tab-wrapper button[title]').forEach((eb) => {
+            const name = eb.title;
+            if (!name || eb.querySelector('img')) return;
+            const img = document.createElement('img');
+            img.className = 'wl-emoji';
+            // eb.title 已是完整文件名（如 weibo_smile），不要再拼 prefix
+            img.src = `/waline-emojis/weibo/${name}.${ext}`;
+            img.alt = name;
+            img.loading = 'lazy';
+            eb.appendChild(img);
+          });
+        })
+        .catch(() => {});
+      // 点击表情插入 :xxx: 短代码 —— 和官方 L(':'+title+':') 行为一致。
+      popup.querySelectorAll<HTMLButtonElement>('.wl-tab-wrapper button[title]').forEach((eb) => {
+        eb.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          const code = `:${eb.title}:`;
+          const s = editor.selectionStart;
+          const en = editor.selectionEnd;
+          editor.value = editor.value.slice(0, s) + code + editor.value.slice(en);
+          editor.focus();
+          editor.selectionStart = editor.selectionEnd = s + code.length;
+          editor.dispatchEvent(new Event('input'));
+          popup.classList.remove('display');
+        });
+      });
+      emojiBtn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        popup.classList.toggle('display');
+      });
+    }
+
+    // 图片上传：复用组件的 uploadImage，把返回的图片地址插进正文
+    const fileInput = panel.querySelector<HTMLInputElement>('.wl-actions input[type=file]');
+    if (fileInput) {
+      fileInput.addEventListener('change', async () => {
+        const file = fileInput.files?.[0];
+        if (!file) return;
+        try {
+          const url = await uploadImage(file);
+          const s = editor.selectionStart;
+          const en = editor.selectionEnd;
+          editor.value = editor.value.slice(0, s) + `\n![](${url})\n` + editor.value.slice(en);
+          editor.dispatchEvent(new Event('input'));
+        } catch (err) {
+          alert(err instanceof Error ? err.message : '图片上传失败');
+        }
+        fileInput.value = '';
+      });
+    }
+
+    if (previewBtn && preview) {
+      previewBtn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        const show = preview.style.display === 'none';
+        preview.style.display = show ? 'block' : 'none';
+        const content = preview.querySelector<HTMLElement>('.wl-content')!;
+        const raw = editor.value.trim();
+        // 简单预览：转义 HTML 后按段落 + 行内 **粗体** / *斜体* / 链接 处理
+        const esc = raw.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
+        content.innerHTML = esc
+          .split(/\n{2,}/)
+          .map((p) => `<p>${p.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>')}</p>`)
+          .join('');
+      });
+    }
+
+    // .wl-card 是 flex-wrap 容器，回复框作为 flex item 占满整行；
+    // 放在 .wl-card 内部末尾，避免 .wl-card-item 的横向 flex 把它挤成竖条。
+    const card = item.querySelector<HTMLElement>('.wl-card');
+    (card ?? (item as HTMLElement)).appendChild(box);
+
+    // 官方的提交按钮是 Vue 绑定的（克隆过来点了没反应），接管它的点击。
+    // 同时加一个「取消」按钮，样式沿用官方 .wl-btn。
+    const footer = panel.querySelector<HTMLElement>('.wl-footer')!;
+    const submitBtn = footer.querySelector<HTMLButtonElement>('.wl-btn.primary');
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'wl-btn';
+    cancelBtn.textContent = '取消';
+    cancelBtn.addEventListener('click', () => box.remove());
+    // 官方「提交」按钮在 .wl-info 内部，不是 footer 的直接子节点；
+    // insertBefore 要求同一父节点，否则会抛 NotFoundError 中断后续代码。
+    const btnParent = submitBtn?.parentElement ?? panel.querySelector<HTMLElement>('.wl-info') ?? footer;
+    btnParent.insertBefore(cancelBtn, submitBtn ?? null);
+
+    const doSubmit = async (ev: Event) => {
+      ev.preventDefault();
+      const text = editor.value.trim();
+      if (!text) {
+        editor.focus();
+        return;
+      }
+      const nick = nickInput?.value.trim() || '';
+      const mail = mailInput?.value.trim() || '';
+      const link = linkInput?.value.trim() || '';
+      if (!nick || !mail) {
+        alert('请填写昵称和邮箱');
+        return;
+      }
+      const btn = ev.currentTarget as HTMLButtonElement;
+      btn.disabled = true;
+      try {
+        const headers: Record<string, string> = { 'content-type': 'application/json' };
+        if (user.token) headers.Authorization = `Bearer ${user.token}`;
+        const res = await fetch(`${getServer()}/api/comment`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            comment: text,
+            nick,
+            mail,
+            link,
+            url: location.pathname,
+            pid: targetId,
+            rid: targetId,
+          }),
+        });
+        const json = await res.json();
+        if (json.errno !== 0) throw new Error(json.errmsg || '提交失败');
+        location.reload();
+      } catch (err) {
+        alert(err instanceof Error ? err.message : '提交失败');
+        btn.disabled = false;
+      }
+    };
+    // 用捕获阶段接管官方提交按钮（Vue 的 click 在冒泡阶段，先拦掉避免官方重复提交）
+    if (submitBtn) {
+      submitBtn.addEventListener('click', doSubmit, true);
+    } else {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'wl-btn primary';
+      btn.textContent = '提交';
+      btn.addEventListener('click', doSubmit);
+      footer.appendChild(btn);
+    }
+    // 不自动 focus：全局 :focus-visible 会给聚焦的 textarea 加高亮框，
+    // 一打开回复框就高亮很突兀。让用户自己点击输入框时才聚焦（和顶部框一致）。
+  };
+
   const initComments = () => {
     const root = document.querySelector<HTMLElement>('[data-cbox]');
     if (root === activeRoot) return;
@@ -158,6 +382,83 @@ import '@waline/client/meta';
         mountEl.querySelectorAll('.wl-operation').forEach((op) => {
           if (op.querySelector('.wl-btn')?.textContent?.trim() === '刷新')
             op.remove();
+        });
+
+        // 把官方的「赞/回复」图标按钮改成文字：赞同 (n) / 回复，
+        // 并注入「反对 (n)」（后端 wl_comment.dislike 列，见 waline-server.ts）。
+        // 官方 zh-CN locale 下 like 按钮文字形如「♡ 0」/「♥ 3」，取末尾数字即计数。
+        mountEl.querySelectorAll('.wl-card-item').forEach((item) => {
+          if ((item as HTMLElement).dataset.actionPatched === '1') return;
+          const actions = item.querySelector<HTMLElement>('.wl-comment-actions');
+          if (!actions) return;
+
+          // 从 Vue 组件实例拿到这条评论的数据（objectId / dislike / like）。
+          // Waline 的评论卡是 Vue 组件，根 DOM 上挂着 __vueParentComponent，
+          // props.comment 就是后端 normalizeComment 的对象（已含 dislike）。
+          const vue = (item as unknown as { __vueParentComponent?: { props?: Record<string, unknown> } })
+            .__vueParentComponent;
+          const comment = vue?.props?.comment as
+            | { objectId?: number; dislike?: number; like?: number }
+            | undefined;
+          const commentId = comment?.objectId;
+
+          const like = actions.querySelector<HTMLElement>('.wl-like');
+          if (like) {
+            const count = comment?.like !== undefined ? comment.like : (like.textContent ?? '').match(/(\d+)\s*$/)?.[1] ?? '0';
+            like.textContent = `赞同 (${count})`;
+          }
+          const reply = actions.querySelector<HTMLButtonElement>('.wl-reply');
+          if (reply) {
+            reply.textContent = '回复';
+            // 阻止 Waline 默认的「搬动顶部输入框」行为，改为就地打开独立回复框。
+            // 用捕获阶段 + stopImmediatePropagation 抢在 Vue 的 click handler 之前。
+            if (!(reply as HTMLElement).dataset.irPatched) {
+              (reply as HTMLElement).dataset.irPatched = '1';
+              reply.addEventListener(
+                'click',
+                (ev) => {
+                  const id = Number((item as HTMLElement).id);
+                  if (!id) return;
+                  const targetNick = item.querySelector<HTMLElement>('.wl-nick')?.textContent?.trim() ?? '';
+                  ev.stopImmediatePropagation();
+                  ev.preventDefault();
+                  openInlineReply(id, item, targetNick);
+                },
+                true,
+              );
+            }
+          }
+
+          if (commentId && !actions.querySelector('.wl-dislike')) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'wl-dislike';
+            btn.textContent = `反对 (${comment?.dislike ?? 0})`;
+            btn.addEventListener('click', async () => {
+              const key = `wl-dislike-${commentId}`;
+              const voted = localStorage.getItem(key) === '1';
+              const delta = voted ? -1 : 1;
+              try {
+                const server = getServer();
+                const res = await fetch(`${server}/api/comment/${commentId}`, {
+                  method: 'PUT',
+                  headers: { 'content-type': 'application/json' },
+                  body: JSON.stringify({ dislike: delta }),
+                });
+                const json = await res.json();
+                if (json.errno !== 0 || typeof json.data?.dislike !== 'number') return;
+                btn.textContent = `反对 (${json.data.dislike})`;
+                btn.classList.toggle('active', !voted);
+                localStorage.setItem(key, voted ? '0' : '1');
+              } catch {
+                /* 网络失败保持原状 */
+              }
+            });
+            // 插在「回复」之前，保证顺序为 赞同 → 反对 → 回复
+            if (reply) actions.insertBefore(btn, reply);
+            else actions.appendChild(btn);
+          }
+          (item as HTMLElement).dataset.actionPatched = '1';
         });
       };
       sweep();

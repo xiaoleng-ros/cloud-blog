@@ -89,6 +89,7 @@ export interface RawComment {
   sticky: string | number | null
   status: string
   like: number | null
+  dislike: number | null
   ua: string | null
   url: string | null
   createdat: Date | null
@@ -130,6 +131,7 @@ export function normalizeComment(raw: RawComment, addr = '') {
     orig: raw.comment ?? '',
     status: raw.status ?? '',
     like: Number(raw.like ?? 0),
+    dislike: Number(raw.dislike ?? 0),
     sticky: raw.sticky ? Number(raw.sticky) > 0 : false,
     time: time ? new Date(time).getTime() : Date.now(),
     pid: raw.pid,
@@ -505,18 +507,30 @@ async function insertComment(params: {
  * 简化版：直接 +1，前端用 localStorage 记录已点赞的评论 id。
  */
 export async function likeComment(id: number, unlike: boolean): Promise<number> {
+  return voteComment(id, unlike, 'like')
+}
+
+/**
+ * 反对 / 取消反对（与 like 同一口径，写 dislike 列）。
+ */
+export async function dislikeComment(id: number, undislike: boolean): Promise<number> {
+  return voteComment(id, undislike, 'dislike')
+}
+
+/** 通用投票：column 只接受白名单 like / dislike，避免拼进 SQL 的字段名被外部控制 */
+async function voteComment(id: number, undo: boolean, column: 'like' | 'dislike'): Promise<number> {
   return withDb(async (client) => {
-    const delta = unlike ? -1 : 1
+    const delta = undo ? -1 : 1
     // GREATEST(0, ...) 与 wl_counter 的 updateCounter 保持同一防守口径：
-    // 客户端可以反复发 {"like":-1}，没有下限时点赞数能被刷成负数（公开展示的负数很刺眼，
+    // 客户端可以反复发 -1，没有下限时计数能被刷成负数（公开展示的负数很刺眼，
     // 而且一旦为负，正常点赞要抵消很多次才回到 0）。
     const result = await client.query(
-      `UPDATE ${table('comment')} SET "like" = GREATEST(0, COALESCE("like", 0) + $1), updatedat = now()
-       WHERE id = $2 RETURNING "like"`,
+      `UPDATE ${table('comment')} SET "${column}" = GREATEST(0, COALESCE("${column}", 0) + $1), updatedat = now()
+       WHERE id = $2 RETURNING "${column}"`,
       [delta, id],
     )
     if (!result.rowCount) throw new WalineServerError('评论不存在', 404)
-    return Number(result.rows[0].like ?? 0)
+    return Number(result.rows[0][column] ?? 0)
   })
 }
 
@@ -602,13 +616,15 @@ const COUNTABLE_STATIC_PATHS = new Set([
   '/archive',
   '/about',
   '/tags',
-  '/stats',
   '/search',
   '/privacy',
   '/timeline',
 ])
 const COUNTABLE_DYNAMIC_PATTERNS = [
-  /^\/posts\/[^/]+\/\d+$/, // 文章详情：/posts/{分类标识}/{数字 ID}
+  // 文章详情：/posts/{分类标识}/{数字 ID 或英文 slug}。
+  // 规范 URL 是 slug（见 getPostPath），数字 ID 是历史地址，两者都是站点真实路由；
+  // 与 blog-sync 的 DYNAMIC_SYNC_PATH_PATTERNS 保持一致，否则 slug 文章的 PV 会被拒。
+  /^\/posts\/[^/]+\/[^/]+$/,
   /^\/categories\/[^/]+$/,
   /^\/tags\/[^/]+$/,
   /^\/archive\/\d+$/, // 归档分页：/archive/2 …

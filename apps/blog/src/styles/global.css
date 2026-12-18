@@ -221,13 +221,115 @@ body {
 
 main {
   flex: 1;
-  width: min(100% - 2.5rem, 63rem);
+  width: min(100% - 2.5rem, 80rem);
   margin: 0 auto;
   padding: 7rem 0 5rem;
 }
 
 .home-page main {
-  padding-top: 8.25rem;
+  padding-top: 5rem;
+}
+
+/* 首页 hero 尺寸：项目无 Tailwind，utility 来自抓取的 fuse css，
+   其 size-* 只有 32/36，这里用明确规则放大头像/标题/副标题 */
+.home-page .hero-avatar {
+  width: 10rem;
+  height: 10rem;
+}
+@media (min-width: 1024px) {
+  .home-page .hero-avatar {
+    width: 12rem;
+    height: 12rem;
+  }
+}
+.home-page .hero-title {
+  font-size: 3.75rem; /* text-6xl */
+  line-height: 1.1;
+  background: linear-gradient(90deg, var(--accent), #a78bfa, #22d3ee, var(--accent));
+  background-size: 200% auto;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: hero-title-gradient 6s linear infinite;
+}
+@keyframes hero-title-gradient {
+  0% { background-position: 0% center; }
+  100% { background-position: 200% center; }
+}
+@media (min-width: 640px) {
+  .home-page .hero-title {
+    font-size: 4.5rem; /* text-7xl */
+  }
+}
+@media (min-width: 1024px) {
+  .home-page .hero-title {
+    font-size: 6rem; /* text-8xl */
+  }
+}
+.home-page .hero-subtitle {
+  font-size: 1.125rem; /* text-lg */
+}
+
+.home-page .hero-author-row {
+  gap: 0.85rem;
+}
+.home-page .hero-author-row > p {
+  font-size: 1.25rem;
+  font-weight: 500;
+  opacity: 0.72;
+}
+
+/* 作者名与社交图标之间的竖向分隔线：
+   原模板的「|」在窄屏带 hidden，且 0.4 透明度几乎不可见；
+   这里只在 ≥640px 横向排布时明确显示，并画成一条蓝色渐变细线。 */
+.home-page .hero-sep {
+  display: none !important;
+  align-self: center;
+  width: 2px;
+  height: 1.5rem;
+  padding: 0;
+  border-radius: 999px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, #38bdf8 82%, transparent) 28%,
+    color-mix(in srgb, #38bdf8 82%, transparent) 72%,
+    transparent
+  );
+  color: transparent;
+  font-size: 0;
+  line-height: 0;
+  opacity: 1;
+}
+@media (min-width: 640px) {
+  .home-page .hero-sep {
+    display: inline-block !important;
+  }
+}
+.home-page .hero-author-row > div {
+  gap: 0.3rem;
+}
+.home-page .hero-author-row > div > a {
+  padding: 0.3rem;
+}
+.home-page .hero-author-row > div > a svg {
+  width: 1.7rem;
+  height: 1.7rem;
+}
+.home-page .hero-code-quote code {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  background: none;
+  padding: 0;
+  border: 0;
+}
+
+@media (min-width: 640px) {
+  .home-page .hero-subtitle {
+    font-size: 1.25rem; /* text-xl */
+  }
 }
 
 a {
@@ -1402,7 +1504,8 @@ p {
 /* ---------- 搜索浮层（命令面板） ----------
    每页一份挂在 BaseLayout 末尾，入口是导航搜索按钮与 / 、⌘K。
    结果行由脚本 innerHTML 生成，而 Astro 的 scoped style 只给模板里
-   存在的节点打属性，JS 造出来的节点匹配不上，所以这里必须写在全局。 */
+   存在的节点打属性，JS 造出来的节点匹配不上，所以这里必须写在全局。
+   视觉沿用全站统一的蓝色玻璃风格：#38bdf8 高亮 + slate 半透明玻璃底。 */
 html.is-search-open {
   overflow: hidden;
 }
@@ -1418,28 +1521,33 @@ html.is-search-open {
   max-width: none;
   max-height: none;
   margin: 0;
-  padding: clamp(1.2rem, 6vh, 4rem) 1rem 1rem;
+  padding: clamp(1.2rem, 7vh, 4.5rem) 1rem 1rem;
   overflow: visible;
   border: 0;
   background: transparent;
-  color: inherit;
+  color: #e2e8f0;
 }
 
 .palette::backdrop {
-  background: rgba(33, 27, 18, 0.42);
-  backdrop-filter: blur(3px);
+  background: rgba(8, 14, 24, 0.58);
+  backdrop-filter: blur(6px);
 }
 
 .palette__panel {
   display: flex;
   flex-direction: column;
-  width: min(40rem, 100%);
-  max-height: min(34rem, calc(100vh - 5rem));
+  width: min(41rem, 100%);
+  max-height: min(35rem, calc(100vh - 6rem));
   overflow: hidden;
-  background: var(--surface);
-  border: 2px solid var(--ink);
-  border-radius: 16px 22px 14px 24px / 22px 14px 24px 16px;
-  box-shadow: var(--shadow-lg);
+  border: 1px solid color-mix(in srgb, #38bdf8 22%, transparent);
+  border-radius: 1.15rem;
+  background: rgba(22, 31, 46, 0.94);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 0 0 1px color-mix(in srgb, #38bdf8 8%, transparent),
+    0 22px 55px -16px rgba(0, 0, 0, 0.7),
+    0 0 46px color-mix(in srgb, #38bdf8 12%, transparent);
+  backdrop-filter: blur(18px) saturate(125%);
 }
 
 /* 上面那条 display:flex 会顶掉 UA 给未打开 dialog 的 display:none，
@@ -1452,14 +1560,21 @@ html.is-search-open {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 0.7rem;
-  padding: 0.95rem 1.15rem;
-  border-bottom: 2px dashed var(--edge);
+  gap: 0.75rem;
+  padding: 1.05rem 1.3rem;
+  border-bottom: 1px solid color-mix(in srgb, #38bdf8 13%, transparent);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent);
 }
 
 .palette__field-icon {
   flex: none;
-  color: var(--text-muted);
+  color: #38bdf8;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, #38bdf8 45%, transparent));
+  transition: filter var(--t-fast) var(--ease-out);
+}
+
+.palette__field:focus-within .palette__field-icon {
+  filter: drop-shadow(0 0 12px color-mix(in srgb, #38bdf8 70%, transparent));
 }
 
 .palette__input {
@@ -1467,9 +1582,11 @@ html.is-search-open {
   min-width: 0;
   border: 0;
   background: transparent;
-  color: var(--text);
+  color: #f1f5f9;
+  caret-color: #38bdf8;
   font: inherit;
-  font-size: 1.06rem;
+  font-size: 1.08rem;
+  letter-spacing: 0.01em;
 }
 
 .palette__input:focus {
@@ -1477,7 +1594,7 @@ html.is-search-open {
 }
 
 .palette__input::placeholder {
-  color: var(--text-faint);
+  color: #7c8ba1;
 }
 
 /* type=search 在 WebKit 下自带清除按钮与内观样式，会把右边界撑歪 */
@@ -1490,35 +1607,49 @@ html.is-search-open {
 .palette__results {
   flex: 1;
   min-height: 0;
-  padding: 0.55rem 0.6rem 0.8rem;
+  padding: 0.35rem 0.6rem 0.75rem;
   overflow-y: auto;
-  color: var(--text-muted);
+  color: #94a3b8;
   font-size: 0.92rem;
   line-height: 1.6;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, #38bdf8 28%, transparent) transparent;
+}
+
+.palette__results::-webkit-scrollbar {
+  width: 8px;
+}
+
+.palette__results::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, #38bdf8 26%, transparent);
+  background-clip: padding-box;
 }
 
 .palette__group {
-  margin: 0.75rem 0.55rem 0.3rem;
-  color: var(--text-faint);
+  margin: 0.8rem 0.6rem 0.35rem;
+  color: #38bdf8;
   font-family: var(--font-hand-cn);
-  font-size: 0.88rem;
+  font-size: 0.98rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 18px color-mix(in srgb, #38bdf8 25%, transparent);
 }
 
 .palette__group:first-child {
-  margin-top: 0.15rem;
+  margin-top: 0.35rem;
 }
 
 .palette__row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 0.75rem;
+  gap: 0.8rem;
   align-items: center;
-  padding: 0.55rem 0.7rem;
+  padding: 0.6rem 0.75rem;
   border: 1px solid transparent;
-  border-radius: 10px 14px 9px 15px / 13px 9px 15px 10px;
-  color: var(--text);
+  border-radius: 0.8rem;
+  color: #e2e8f0;
   text-decoration: none;
   transition:
     background-color var(--t-fast) var(--ease-out),
@@ -1527,28 +1658,34 @@ html.is-search-open {
 
 .palette__row:hover,
 .palette__row.is-active {
-  background: var(--accent-soft);
-  border-color: var(--border-strong);
+  border-color: color-mix(in srgb, #38bdf8 26%, transparent);
+  background: color-mix(in srgb, #38bdf8 10%, rgba(30, 41, 59, 0.5));
 }
 
 .palette__row.is-active {
-  box-shadow: inset 3px 0 0 var(--brand);
+  box-shadow: inset 3px 0 0 #38bdf8;
 }
 
 .palette__row-icon {
   display: grid;
   place-items: center;
-  width: 1.85rem;
-  height: 1.85rem;
-  border: 1.5px solid var(--border-strong);
-  border-radius: 50%;
-  background: var(--surface-muted);
-  color: var(--text-muted);
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid color-mix(in srgb, #38bdf8 22%, transparent);
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, #38bdf8 8%, transparent);
+  color: #7dd3fc;
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    border-color var(--t-fast) var(--ease-out),
+    color var(--t-fast) var(--ease-out);
 }
 
+.palette__row:hover .palette__row-icon,
 .palette__row.is-active .palette__row-icon {
-  border-color: var(--ink);
-  color: var(--text);
+  border-color: color-mix(in srgb, #38bdf8 55%, transparent);
+  background: color-mix(in srgb, #38bdf8 18%, transparent);
+  color: #38bdf8;
 }
 
 .palette__row-main {
@@ -1560,17 +1697,21 @@ html.is-search-open {
 
 .palette__row-title {
   overflow: hidden;
-  color: inherit;
+  color: #f1f5f9;
   font-size: 0.98rem;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.palette__row.is-active .palette__row-title {
+  color: #e0f2fe;
 }
 
 .palette__row-sub {
   display: -webkit-box;
   overflow: hidden;
-  color: var(--text-muted);
+  color: #94a3b8;
   font-size: 0.84rem;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;
@@ -1578,14 +1719,21 @@ html.is-search-open {
 
 .palette__row-meta {
   flex: none;
-  color: var(--text-faint);
-  font-size: 0.8rem;
+  color: #64748b;
+  font-size: 0.78rem;
   white-space: nowrap;
 }
 
-/* 关键词命中：下沿荧光笔色带，不用 UA 的黄底黑字（深色模式会糊成一片）。
-   浮层与 /search 兜底页共用同一套高亮，所以两处都要圈进来。 */
-.palette mark,
+/* 关键词命中：统一蓝色高亮，不用 UA 的黄底黑字（深色模式会糊成一片）。
+   /search 兜底页暂时保留原有荧光笔色带。 */
+.palette mark {
+  padding: 0 0.12em;
+  border-radius: 0.24em;
+  background: color-mix(in srgb, #38bdf8 26%, transparent);
+  color: #bae6fd;
+  font-weight: inherit;
+}
+
 .search-results mark {
   padding: 0 0.1em;
   border-radius: 2px;
@@ -1595,46 +1743,75 @@ html.is-search-open {
 }
 
 .palette__link {
-  color: var(--brand-ink);
+  color: #38bdf8;
   font-weight: 700;
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
+}
+
+.palette__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 2.4rem 1rem 2.6rem;
+  color: #94a3b8;
+  font-size: 0.98rem;
+  text-align: center;
+}
+
+.palette__empty p {
+  margin: 0;
+  color: #e2e8f0;
+  font-size: 1.02rem;
+}
+
+.palette__empty span {
+  color: #64748b;
+  font-size: 0.88rem;
+}
+
+.palette__empty .palette__link {
+  margin-top: 0.35rem;
+  font-size: 0.9rem;
 }
 
 .palette__hints {
   display: flex;
   flex: none;
-  gap: 1.1rem;
-  padding: 0.55rem 1.15rem 0.7rem;
-  border-top: 2px dashed var(--edge);
-  color: var(--text-faint);
-  font-size: 0.82rem;
+  align-items: center;
+  gap: 1.15rem;
+  padding: 0.65rem 1.3rem 0.72rem;
+  border-top: 1px solid color-mix(in srgb, #38bdf8 10%, transparent);
+  background: rgba(15, 23, 42, 0.35);
+  color: #7c8ba1;
+  font-size: 0.8rem;
 }
 
 .palette__hints span {
   display: inline-flex;
-  gap: 0.35rem;
+  gap: 0.32rem;
   align-items: center;
 }
 
 .palette__hints kbd {
   display: inline-grid;
   place-items: center;
-  min-width: 1.4rem;
-  padding: 0.05rem 0.3rem;
-  border: 1.5px solid var(--border-strong);
-  border-bottom-width: 2.5px;
-  border-radius: 6px 8px 6px 9px;
-  background: var(--surface-muted);
-  color: var(--text-muted);
+  min-width: 1.45rem;
+  height: 1.35rem;
+  padding: 0 0.35rem;
+  border: 1px solid color-mix(in srgb, #38bdf8 22%, transparent);
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, #38bdf8 7%, transparent);
+  color: #a5c8e8;
   font-family: inherit;
-  font-size: 0.82rem;
-  line-height: 1.25;
+  font-size: 0.75rem;
+  line-height: 1;
 }
 
 @keyframes palette-pop {
   from {
     opacity: 0;
-    transform: translateY(-0.6rem) scale(0.985);
+    transform: translateY(-0.5rem) scale(0.975);
   }
 }
 
@@ -1646,11 +1823,16 @@ html.is-search-open {
 
 @media (max-width: 640px) {
   .palette {
-    padding: 0.7rem 0.7rem 0.7rem;
+    padding: 0.7rem;
   }
 
   .palette__panel {
     max-height: calc(100vh - 1.4rem);
+    border-radius: 1rem;
+  }
+
+  .palette__field {
+    padding: 0.9rem 1rem;
   }
 
   /* 窄屏先把右侧日期让位给标题，标题才是识别依据 */
@@ -1659,7 +1841,9 @@ html.is-search-open {
   }
 
   .palette__hints {
-    gap: 0.8rem;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.8rem;
+    padding: 0.55rem 1rem 0.65rem;
   }
 }
 
@@ -2425,13 +2609,19 @@ html.is-search-open {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 1px solid var(--border);
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, #38bdf8 32%, transparent);
   border-radius: 50%;
-  background: var(--nav-pill-bg);
-  color: var(--text-muted);
-  box-shadow: var(--shadow);
+  /* 玻璃底 + 顶部柔光：比原先的实心深色更轻、更透，和右侧栏卡片同一套语言 */
+  background:
+    radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, #38bdf8 16%, transparent) 0%, transparent 62%),
+    color-mix(in srgb, var(--surface) 42%, transparent);
+  color: color-mix(in srgb, var(--text) 88%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 22%, transparent),
+    0 6px 22px color-mix(in srgb, #0b1220 38%, transparent);
   cursor: pointer;
   opacity: 0;
   transform: translateY(10px) scale(0.92);
@@ -2440,7 +2630,8 @@ html.is-search-open {
     opacity var(--t-base) var(--ease-out-soft),
     transform var(--t-base) var(--ease-out-soft),
     color var(--t-fast) var(--ease-out),
-    border-color var(--t-fast) var(--ease-out);
+    border-color var(--t-fast) var(--ease-out),
+    box-shadow var(--t-fast) var(--ease-out);
 }
 
 .to-top.is-visible {
@@ -2449,20 +2640,61 @@ html.is-search-open {
   pointer-events: auto;
 }
 
+/* 进度环：track 常驻淡色，bar 随滚动填充（dasharray 固定为周长，dashoffset 由 JS 驱动） */
+.to-top__ring {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+  overflow: visible;
+}
+
+.to-top__ring-track,
+.to-top__ring-bar {
+  fill: none;
+  stroke-width: 3;
+}
+
+.to-top__ring-track {
+  stroke: color-mix(in srgb, #38bdf8 14%, transparent);
+}
+
+.to-top__ring-bar {
+  stroke: #38bdf8;
+  stroke-linecap: round;
+  /* 半径 46 → 周长 2πr ≈ 289.03；JS 只改 stroke-dashoffset */
+  stroke-dasharray: 289.03;
+  stroke-dashoffset: 289.03;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, #38bdf8 55%, transparent));
+  transition: stroke-dashoffset 0.12s linear;
+}
+
+.to-top__arrow {
+  position: relative;
+  z-index: 1;
+  transition: transform var(--t-fast) var(--ease-spring);
+}
+
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   .to-top {
-    background: var(--glass-sheen), var(--glass-tint);
-    border-color: var(--glass-rim-bottom);
-    -webkit-backdrop-filter: var(--glass-backdrop);
-    backdrop-filter: var(--glass-backdrop);
-    box-shadow: var(--glass-inner-glow), var(--shadow);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    backdrop-filter: blur(14px) saturate(150%);
   }
 }
 
 .to-top.is-visible:hover {
-  color: var(--brand-ink);
-  border-color: var(--brand);
+  color: #7dd3fc;
+  border-color: color-mix(in srgb, #38bdf8 68%, transparent);
   transform: translateY(-3px) scale(1);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 30%, transparent),
+    0 10px 28px color-mix(in srgb, #38bdf8 34%, transparent);
+}
+
+.to-top.is-visible:hover .to-top__arrow {
+  transform: translateY(-2px);
 }
 
 .to-top.is-visible:active {
@@ -3028,20 +3260,20 @@ html[data-theme='dark'] .post-nav__mask {
 /* ---------- Responsive ---------- */
 @media (max-width: 860px) {
   main {
-    width: min(100% - 1.75rem, 63rem);
+    width: min(100% - 1.75rem, 80rem);
     padding-top: 6.25rem;
   }
 
   .home-page main {
-    padding-top: 7rem;
+    padding-top: 4.5rem;
   }
 
   .site-footer__inner {
-    width: min(100% - 1.75rem, 63rem);
+    width: min(100% - 1.75rem, 80rem);
   }
 
   .site-footer__bar {
-    width: min(100% - 1.75rem, 63rem);
+    width: min(100% - 1.75rem, 80rem);
   }
 
   .article--toc .article__body {
@@ -3239,7 +3471,7 @@ html[data-theme='dark'] .post-nav__mask {
   align-items: center;
   justify-content: space-between;
   gap: 1rem 1.5rem;
-  width: min(100% - 2.5rem, 63rem);
+  width: min(100% - 2.5rem, 80rem);
   margin: 0 auto;
   padding: 2rem 0 1.8rem;
 }
@@ -3364,7 +3596,7 @@ html[data-theme='dark'] .post-nav__mask {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.4rem 0.75rem;
-  width: min(100% - 2.5rem, 63rem);
+  width: min(100% - 2.5rem, 80rem);
   margin: 0 auto;
   padding: 1rem 0 2rem;
   border-top: 1px solid var(--border);
@@ -3608,10 +3840,21 @@ html[data-theme='dark'] .post-nav__mask {
 }
 
 /* ---------- Comments (official Waline client) ---------- */
+/* 评论区两个输入框都不要聚焦高亮框：全局 :focus-visible 会给聚焦的
+   textarea/input 加粉色 outline，顶部主框和回复框都不需要（聚焦时
+   光标本身已经够了），统一关掉。 */
+.cbox :focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 .cbox {
-  width: min(100%, 46rem);
+  /* 评论区铺满 app-layout 容器宽度（文章页 1100px），不再缩到正文列。
+     评论区是 .app-layout 的直接子元素，本来就独占一整行；旧的
+     calc(100% - 324px) 把它压到正文列宽、右侧空一大块，跟同类站点的
+     通栏评论区观感不一致。现在输入区与每条评论卡都按整行铺开。 */
+  width: 100%;
   margin-top: 3.5rem;
-  margin-right: auto;
   padding-top: 2.5rem;
   border-top: 1px solid var(--border);
 }
@@ -3641,24 +3884,54 @@ html[data-theme='dark'] .post-nav__mask {
   --waline-badge-color: var(--brand-ink);
 }
 
-/* 头像：官方默认是正圆，这里改成与封面卡同族的轻微圆角方块，
-   并加一圈发丝边，避免浅色邮箱头像糊在白底上。
-   尺寸比官方默认（3.25rem）小一点，让昵称/时间这一行更突出。 */
+/* 头像：正圆（参考图样式），尺寸比官方默认（3.25rem）小一点，
+   让昵称/时间这一行更突出。 */
 .cbox [data-waline] {
   --waline-avatar-size: 2.75rem;
-  --waline-avatar-radius: 32%;
+  --waline-avatar-radius: 50%;
+}
+
+/* 评论字号：官方默认 1rem 起，但输入区好几处写死 0.625/0.75/0.875em，
+   实测在宽屏上昵称、输入提示、字数和按钮都偏小。整体基准抬到 1.0625rem，
+   再把官方写死的小字号逐个提到易读档位，不改变布局结构。 */
+.cbox [data-waline] {
+  --waline-font-size: 1.0625rem;
+  --waline-badge-font-size: 0.78em;
+  --waline-info-font-size: 0.82em;
+}
+
+.cbox .wl-header label {
+  font-size: 0.85em;
+}
+
+.cbox .wl-header input {
+  font-size: 0.875em;
+}
+
+.cbox .wl-editor {
+  font-size: 1em;
+}
+
+.cbox .wl-text-number,
+.cbox .wl-info .wl-text-number {
+  font-size: 0.85em;
+}
+
+.cbox .wl-btn {
+  font-size: 0.85em;
 }
 
 .cbox .wl-user-avatar {
-  border: 1px solid var(--hairline);
+  border: 0;
   background: var(--surface-muted);
 }
 
 /* 属地 / 浏览器 / 系统三个徽章：官方默认 0.625em 偏小，
-   中文在 10px 下几乎看不清，抬到 0.7em 并给一点内边距。 */
+   中文在 10px 下几乎看不清，抬到 0.8em 并给一点内边距。
+   （卡片化样式段里还有一处同值声明，二者保持一致。） */
 .cbox .wl-card .wl-meta > span {
-  font-size: 0.7em;
-  padding: 1px 5px;
+  font-size: 0.8em;
+  padding: 2px 6px;
   border-radius: 4px;
 }
 
@@ -3700,6 +3973,233 @@ html[data-theme='dark'] .post-nav__mask {
 .cbox .wl-content table {
   display: block;
   overflow-x: auto;
+}
+
+/* 评论卡：每条评论整卡包裹，头像在卡内；头像圆形、徽章蓝色胶囊、
+   根评论与嵌套回复分层配色，整体贴近参考图的卡片式评论流。 */
+.cbox [data-waline] .wl-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+/* 头像改圆形（官方默认圆角方块是所有站点评论区的观感来源，参考图是正圆） */
+.cbox [data-waline] {
+  --waline-avatar-radius: 50%;
+}
+
+.cbox [data-waline] .wl-card-item {
+  box-sizing: border-box;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface) 92%, var(--surface-muted));
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cbox [data-waline] .wl-card-item:hover {
+  border-color: color-mix(in srgb, var(--cyan-ink) 40%, var(--border));
+}
+
+/* 嵌套回复：缩进 + 更深一层的底色，和父评论拉开层级 */
+.cbox [data-waline] .wl-cards > .wl-card-item .wl-card-item {
+  margin-top: 0.8rem;
+  margin-inline-start: 1.2rem;
+  padding: 0.85rem 1rem;
+  background: color-mix(in srgb, var(--surface-muted) 55%, var(--surface));
+}
+
+/* 内部 .wl-card 不再自己画卡片，避免「卡中卡」 */
+.cbox [data-waline] .wl-card-item > .wl-card {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* 头像在卡片左上，与信息行顶部对齐 */
+.cbox [data-waline] .wl-card-item > .wl-user {
+  align-self: flex-start;
+  margin-inline-end: 0.9rem;
+}
+
+.cbox [data-waline] .wl-user-avatar {
+  border: 0;
+  box-shadow: 0 0 0 1px var(--hairline);
+}
+
+/* 昵称 / 时间 / 属地 / 浏览器 / 系统 同一行；正文另起一行 */
+.cbox [data-waline] .wl-card-item > .wl-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+}
+
+.cbox [data-waline] .wl-card-item .wl-head {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.7rem;
+  overflow: visible;
+  margin-inline-end: auto;
+}
+
+.cbox [data-waline] .wl-card-item .wl-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* 属地 / 浏览器 / 系统：蓝色描边胶囊（参考图样式） */
+.cbox [data-waline] .wl-card .wl-meta > span {
+  font-size: 0.8em;
+  padding: 2px 8px;
+  border: 1px solid var(--cyan-ink);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cyan-ink);
+  line-height: 1.5;
+}
+
+/* 昵称、时间、回复对象标记 */
+.cbox [data-waline] .wl-card .wl-nick {
+  font-size: 1em;
+}
+
+.cbox [data-waline] .wl-card .wl-time {
+  font-size: 0.9em;
+  color: var(--text-faint);
+}
+
+/* 回复对象（▶ Specialhua）用胶囊标出来 */
+.cbox [data-waline] .wl-card .wl-quote .wl-nick,
+.cbox [data-waline] .wl-card .wl-reply-to {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: 0.9em;
+}
+
+/* 正文独占下一行，和元信息行之间留一条淡分隔 */
+.cbox [data-waline] .wl-card-item .wl-content {
+  flex-basis: 100%;
+  margin-top: 0.5rem;
+  margin-bottom: 0;
+  padding-top: 0.7rem;
+  border-top: 1px dashed var(--hairline);
+  font-size: 1em;
+}
+
+/* 操作按钮行：赞同 / 反对 / 回复，紧跟正文下方（有图则在图下方）。
+   .wl-card 是 flex-wrap 容器，用 order 把按钮排到最末并独占一行，
+   不依赖 DOM 顺序，也不受官方 float:right 影响。 */
+.cbox [data-waline] .wl-card-item .wl-comment-actions {
+  float: none;
+  order: 10;
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.4rem;
+  margin-top: 0.75rem;
+  line-height: 1.5;
+}
+
+.cbox [data-waline] .wl-card-item .wl-like,
+.cbox [data-waline] .wl-card-item .wl-reply,
+.cbox [data-waline] .wl-card-item .wl-delete,
+.cbox [data-waline] .wl-card-item .wl-edit {
+  gap: 0.3em;
+  font-size: 0.85em;
+  color: var(--text-faint);
+}
+
+/* 自定义「反对」按钮（注入到 .wl-comment-actions），与官方赞同同款 */
+.cbox [data-waline] .wl-dislike {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 0.85em;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.cbox [data-waline] .wl-dislike:hover,
+.cbox [data-waline] .wl-dislike.active {
+  color: var(--cyan-ink);
+}
+
+/* 主输入区 + 回复时内联出现的输入区，都铺满整行、与评论卡同宽。
+   回复框是嵌在 .wl-card 内的 .wl-comment，需要 flex-basis:100% 才能占满
+   （.wl-card 被我们改成了 flex-wrap 容器），否则会缩在左侧一小块。 */
+.cbox [data-waline] .wl-panel {
+  margin: 0 0 0.5rem;
+  box-sizing: border-box;
+  width: 100%;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* 回复时内联出现的输入区：
+   Waline 把回复框包在 .wl-reply-wrapper 里，而它是 .wl-card(flex-wrap) 的
+   flex item，默认按内容宽度收缩（实测只有 345px），导致里面的 .wl-comment
+   再怎么 width:100% 也只占这 345px。这里让 wrapper 本身占满整行。 */
+.cbox [data-waline] .wl-reply-wrapper {
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  box-sizing: border-box;
+}
+
+.cbox [data-waline] .wl-comment {
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  box-sizing: border-box;
+  margin-top: 0.75rem;
+  padding: 0;
+}
+
+.cbox [data-waline] .wl-comment .wl-panel {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+
+/* 独立回复框：完整克隆顶部输入框，只负责占满 .wl-card 的整行宽度，
+   其余样式（header / 编辑器 / 按钮 / 分隔线）全部沿用官方，不做任何改写。 */
+.cbox [data-waline] .wl-card > .inline-reply {
+  flex-basis: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 0.85rem;
+}
+
+/* 移动端：卡片内边距收一点，回复缩进减半，避免窄屏被挤成一条 */
+@media (max-width: 720px) {
+  .cbox [data-waline] .wl-card-item {
+    padding: 0.8rem 0.85rem;
+  }
+
+  .cbox [data-waline] .wl-cards > .wl-card-item .wl-card-item {
+    margin-inline-start: 0.5rem;
+    padding: 0.6rem 0.7rem;
+  }
+
+  .cbox [data-waline] .wl-card-item .wl-head,
+  .cbox [data-waline] .wl-card-item .wl-meta {
+    gap: 0.25rem 0.5rem;
+  }
 }
 
 /* ---------- Motion: scroll reveal + theme crossfade ---------- */
@@ -4914,7 +5414,7 @@ html.theme-anim body {
    手账标签导航（参考图：左侧站点名 + 右侧标签按钮）
    ================================================================== */
 .site-nav__bar {
-  width: min(100% - 2.5rem, 63rem);
+  width: min(100% - 2.5rem, 80rem);
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -5032,7 +5532,7 @@ html.theme-anim body {
 
 @media (max-width: 700px) {
   .site-nav__bar {
-    width: min(100% - 1.5rem, 63rem);
+    width: min(100% - 1.5rem, 80rem);
     flex-wrap: wrap;
     gap: 0.75rem;
   }
@@ -5479,5 +5979,842 @@ a.site-more__item:hover {
 
   .site-more__item {
     font-size: 0.85rem;
+  }
+}
+
+/* === 站点流量 / 网站信息（假数据占位，后续接真实接口） === */
+/*
+ * 局部蓝色变量：不影响全站 accent，只让这两张卡呈现科技蓝大气感。
+ *
+ * 定义挂在**卡片自身**（.traffic-card）而不是外层 aside：
+ * 这两张卡现在首页右侧栏与文章详情页右侧栏都用，靠 aside 选择器绑定的话，
+ * 文章页的 aside 没有 data-sync-block="siteAge" 属性，变量取不到 ——
+ * 表现是折线与数字全变默认黑（stroke: var(--traffic-accent) 解析失败）。
+ */
+.traffic-card {
+  --traffic-accent: #38bdf8;
+}
+
+/* 卡片标题与图标统一放大（模板里 h3 写的是 text-[1rem]） */
+.traffic-card h3 {
+  font-size: 1.2rem !important;
+  color: var(--foreground);
+}
+
+/* 首页右栏的卡片间距由 aside 统一控制；文章页的 aside 不带该属性，另用组件自身的 mb-6 */
+aside[data-sync-block="siteAge"] > div { margin-bottom: 0.6rem !important; }
+aside[data-sync-block="siteAge"] > div:last-child { margin-bottom: 0 !important; }
+.traffic-badge {
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--traffic-accent) 18%, transparent);
+  color: var(--traffic-accent);
+  border: 1px solid color-mix(in srgb, var(--traffic-accent) 40%, transparent);
+}
+.traffic-sub {
+  font-size: 0.94rem;
+  color: color-mix(in srgb, var(--text) 78%, transparent);
+  margin: 0 0 0.6rem;
+}
+.traffic-chart {
+  height: 72px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--traffic-accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--traffic-accent) 25%, transparent);
+  padding: 6px;
+  margin-bottom: 0.85rem;
+  overflow: hidden;
+}
+.traffic-chart svg { width: 100%; height: 100%; display: block; }
+.traffic-grid { stroke: color-mix(in srgb, var(--traffic-accent) 22%, transparent); stroke-width: 1; }
+.traffic-line {
+  stroke: var(--traffic-accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: color-mix(in srgb, var(--traffic-accent) 22%, transparent);
+}
+.traffic-total {
+  display: flex; flex-direction: column; gap: 0.15rem; margin-bottom: 0.85rem;
+}
+.traffic-label { font-size: 0.94rem; color: color-mix(in srgb, var(--text) 78%, transparent); }
+.traffic-value {
+  font-size: 2.1rem;
+  font-weight: 800;
+  color: var(--traffic-accent);
+  letter-spacing: 0.5px;
+  text-shadow: 0 0 18px color-mix(in srgb, var(--traffic-accent) 42%, transparent);
+}
+.traffic-value b { font-size: 1.08rem; font-weight: 700; margin-left: 0.2rem; opacity: 0.95; color: var(--traffic-accent); }
+.traffic-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; }
+.traffic-stat {
+  display: flex; flex-direction: column; gap: 0.25rem;
+  padding: 0.62rem 0.8rem; border-radius: 9px;
+  background: color-mix(in srgb, var(--traffic-accent) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--traffic-accent) 22%, transparent);
+}
+.traffic-stat-label { font-size: 0.88rem; color: color-mix(in srgb, var(--text) 76%, transparent); }
+.traffic-stat-val { font-size: 1.25rem; font-weight: 800; color: var(--traffic-accent); }
+.traffic-info-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.traffic-info-list li {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.68rem 0;
+  border-bottom: 1px dashed color-mix(in srgb, var(--traffic-accent) 28%, transparent);
+  font-size: 1.04rem;
+}
+.traffic-info-list li:last-child { border-bottom: 0; }
+.traffic-info-list li span { color: color-mix(in srgb, var(--text) 86%, transparent); }
+.traffic-info-list li b { color: var(--traffic-accent); font-weight: 800; font-size: 1.12rem; }
+/* === 首页最新文章卡片放大 === */
+.post-preview-card { padding: 1.5rem 1.75rem; }
+.post-preview-card h3 { font-size: 1.75rem !important; line-height: 1.3; font-weight: 700; }
+.post-preview-card a.font-semibold { font-size: 1.75rem !important; line-height: 1.3; }
+.post-preview-card p.mt-2 { font-size: 1.15rem !important; line-height: 1.75; margin-top: 0.6875rem !important; }
+.post-preview-card .mt-3 { font-size: 1.05rem !important; }
+
+/* === 卡片淡蓝色边框 + 外发光，增强层次感 === */
+.post-preview-card {
+  border-color: color-mix(in srgb, #38bdf8 38%, transparent) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, #38bdf8 14%, transparent), 0 6px 24px color-mix(in srgb, #38bdf8 10%, transparent) !important;
+}
+aside[data-sync-block="siteAge"] > div {
+  border-color: color-mix(in srgb, #38bdf8 38%, transparent) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, #38bdf8 14%, transparent) !important;
+}
+
+/* hover 时：标题、#标签变蓝，边框发光增强，与案例图二一致 */
+.post-preview-card:hover,
+.post-preview-card:focus-within {
+  border-color: color-mix(in srgb, #38bdf8 70%, transparent) !important;
+  background: color-mix(in srgb, #38bdf8 6%, var(--card-bg)) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, #38bdf8 30%, transparent), 0 8px 32px color-mix(in srgb, #38bdf8 22%, transparent) !important;
+}
+.post-preview-card:hover h3,
+.post-preview-card:hover a.font-semibold,
+.post-preview-card:focus-within h3 {
+  color: #38bdf8 !important;
+}
+.post-preview-card:hover a[href^="/tags/"],
+.post-preview-card:hover .text-foreground\/40 {
+  color: #38bdf8 !important;
+  text-decoration-color: color-mix(in srgb, #38bdf8 60%, transparent) !important;
+}
+
+/* === 首页"最新文章"标题放大 + 右侧淡蓝横线 === */
+#recent-posts h2 {
+  font-size: 1.45rem !important;
+}
+#recent-posts .flex .h-px {
+  background: linear-gradient(to right, color-mix(in srgb, #38bdf8 22%, transparent), transparent) !important;
+}
+
+/* === 说说卡片：上移 20px + 放大 + 收紧下方间距（文章区整体上移） === */
+#bber-talk {
+  margin-top: -2.3214rem !important;  /* 说说整体往上移约 32.5px */
+  padding-bottom: 0.5rem !important;   /* 收紧与下方文章区的间距 */
+}
+.talk-card {
+  padding-top: 0.75rem !important;
+  padding-bottom: 0.75rem !important;
+}
+.talk-icon {
+  width: 2.5rem !important;
+  height: 2.5rem !important;
+}
+.talk-icon i {
+  font-size: 1.15rem !important;
+}
+.talk-viewport,
+.talk-list {
+  height: 1.85rem !important;
+}
+.talk-list .item {
+  font-size: 1.2rem !important;
+  line-height: 1.65 !important;
+}
+.talk-card .fa-arrow-right {
+  font-size: 1rem !important;
+}
+/* 文章区整体上移：减少顶部内边距 */
+#recent-posts {
+  padding-top: 0.5rem !important;
+}
+
+/* === 右栏顶部与左侧"最新文章"横线对齐 === */
+aside[data-sync-block="siteAge"] {
+  margin-top: 23px !important;
+}
+
+/* === 导航栏吸顶：完全透明，融入背景 === */
+#main-header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 40;
+  background: transparent;
+}
+/* 导航文字加轻微阴影，透明背景下滚动也清晰 */
+#main-header .header-logo-text,
+#main-header .nav-link {
+  text-shadow: 0 1px 3px rgba(0,0,0,0.35);
+}
+
+/* === 让顶部背景图清晰显示，不透出黑色 body（对齐图二风格） === */
+.site-backdrop {
+  opacity: 0.72 !important;
+}
+
+/* === 放大导航栏字号 === */
+#main-header .nav-link {
+  font-size: 1.15rem !important;
+}
+
+/* === 归档页：内容与字号整体放大一档 ===
+ * 归档页原先 .post-title 只有 1rem、摘要 0.9375rem，正文区偏小读起来吃力。
+ * 这里用 .fuse-archive 限定作用域（archive.astro 的 pageClass），
+ * 不影响首页文章卡与文章详情页的同名 .post-title。
+ * 选择器特异性已够，但 fuse 主题包在 global 之后加载，故沿用本文件惯用的 !important。
+ */
+/* 年份标记 */
+.fuse-archive .year-label {
+  font-size: 1.95rem !important;
+}
+.fuse-archive .year-count {
+  font-size: 1.08rem !important;
+  padding: 0.2rem 0.62rem;
+}
+.fuse-archive .year-marker {
+  padding: 0.7rem 1.5rem;
+  margin-bottom: 1.15rem;
+}
+
+/* 月份行 */
+.fuse-archive .month-name {
+  font-size: 1.18rem !important;
+}
+.fuse-archive .month-count {
+  font-size: 1.02rem !important;
+}
+.fuse-archive .month-header {
+  margin-bottom: 0.9rem;
+}
+
+/* 文章条目：标题与摘要放大，行距同步放宽 */
+.fuse-archive .post-day {
+  font-size: 1.85rem !important;
+}
+.fuse-archive .post-title {
+  font-size: 1.36rem !important;
+  line-height: 1.45;
+}
+.fuse-archive .post-desc {
+  font-size: 1.12rem !important;
+  line-height: 1.75;
+  margin-top: 0.35rem;
+}
+.fuse-archive .posts-list {
+  font-size: 1.12rem;
+}
+
+/* === 归档页：文章条目高亮与分类/标签页卡片对齐 ===
+ * 归档 .post-card 原来走 fuse 主题的 accent（#eceff4 近白）高亮，
+ * 分类/标签页的 .post-preview-card 用的是淡蓝 #38bdf8 边框 + 外发光。
+ * 这里把同一套蓝色高亮套到归档条目上：常态蓝边 + 轻发光，悬停蓝边增强、
+ * 背景泛蓝、阴影加大，标题/日期圆点/时间轴节点一起变蓝。 */
+.fuse-archive .post-card {
+  border-color: color-mix(in srgb, #38bdf8 38%, transparent) !important;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, #38bdf8 14%, transparent),
+    0 6px 24px color-mix(in srgb, #38bdf8 10%, transparent) !important;
+}
+.fuse-archive .post-card:hover,
+.fuse-archive .post-card:focus-visible {
+  border-color: color-mix(in srgb, #38bdf8 70%, transparent) !important;
+  background: color-mix(in srgb, #38bdf8 6%, var(--card-bg)) !important;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, #38bdf8 30%, transparent),
+    0 8px 32px color-mix(in srgb, #38bdf8 22%, transparent) !important;
+}
+.fuse-archive .post-card:hover .post-title,
+.fuse-archive .post-card:focus-visible .post-title {
+  color: #38bdf8 !important;
+  text-shadow: none !important;
+}
+.fuse-archive .post-card:hover .post-day,
+.fuse-archive .post-card:focus-visible .post-day {
+  color: #38bdf8 !important;
+  opacity: 0.85;
+  text-shadow: 0 0 15px color-mix(in srgb, #38bdf8 40%, transparent) !important;
+}
+.fuse-archive .post-card .post-dot {
+  border-color: color-mix(in srgb, #38bdf8 40%, transparent);
+}
+.fuse-archive .post-card:hover .post-dot,
+.fuse-archive .post-card:focus-visible .post-dot {
+  background: #38bdf8 !important;
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 10px color-mix(in srgb, #38bdf8 50%, transparent) !important;
+}
+
+/* 小屏收一档，避免标题撑破卡片 */
+@media (max-width: 640px) {
+  .fuse-archive .year-label {
+    font-size: 1.5rem !important;
+  }
+  .fuse-archive .post-title {
+    font-size: 1.15rem !important;
+  }
+  .fuse-archive .post-desc {
+    font-size: 1rem !important;
+  }
+}
+
+/* === 分类页：内容与字号整体放大一档 ===
+ * 与归档页同一档位。用 .categories-page 限定（categories/index.astro 的 pageClass），
+ * 不能直接挂 .tagwall-page —— 那是标签墙页共用的类名，会连带放大那边。
+ */
+/* 分类卡片：名称、计数、单位整体放大，卡片留白同步加宽 */
+.categories-page .tag-card {
+  padding: 1.5rem;
+  gap: 0.9rem;
+}
+.categories-page .tag-name {
+  font-size: 1.4rem !important;
+}
+.categories-page .tag-count-number {
+  font-size: 1.7rem !important;
+}
+.categories-page .tag-count-label {
+  font-size: 1rem !important;
+}
+.categories-page .tag-orbit {
+  height: 0.62rem;
+}
+.categories-page .tag-orbit span {
+  width: 0.42rem;
+  height: 0.42rem;
+}
+/* 卡片前的 # 图标跟着放大 */
+.categories-page .tag-card .fa-hashtag {
+  font-size: 1.6rem;
+}
+
+@media (max-width: 640px) {
+  .categories-page .tag-name {
+    font-size: 1.18rem !important;
+  }
+  .categories-page .tag-count-number {
+    font-size: 1.4rem !important;
+  }
+}
+
+/* === 分类详情页 / 标签详情页：文章卡片收紧 ===
+ * 首页的 .post-preview-card 放大规则（标题 1.75rem、内边距 1.5rem/1.75rem）
+ * 在列表页沿用后每张卡接近 200px 高，一屏放不下两篇。列表页单独收小一档，
+ * 保留首页的大字号观感；边框/发光/hover 仍复用上面那组公共规则。 */
+.category-term-page .post-preview-card,
+.tags-term-page .post-preview-card {
+  padding: 1rem 1.25rem;
+  margin-top: 0.625rem;
+  margin-bottom: 0.625rem;
+}
+.category-term-page .post-preview-card h3,
+.category-term-page .post-preview-card a.font-semibold,
+.tags-term-page .post-preview-card h3,
+.tags-term-page .post-preview-card a.font-semibold {
+  font-size: 1.25rem !important;
+  line-height: 1.35;
+}
+.category-term-page .post-preview-card p.mt-2,
+.tags-term-page .post-preview-card p.mt-2 {
+  margin-top: 0.375rem !important;
+  font-size: 0.9375rem !important;
+  line-height: 1.6;
+}
+.category-term-page .post-preview-card .mt-3,
+.tags-term-page .post-preview-card .mt-3 {
+  margin-top: 0.5rem !important;
+  font-size: 0.8125rem !important;
+  gap: 0.5rem 0.75rem;
+}
+
+/* 标签墙卡片与分类索引页同档 */
+.tags-page .tag-card {
+  padding: 1.5rem;
+  gap: 0.9rem;
+}
+.tags-page .tag-name {
+  font-size: 1.4rem !important;
+}
+.tags-page .tag-count-number {
+  font-size: 1.7rem !important;
+}
+.tags-page .tag-count-label {
+  font-size: 1rem !important;
+}
+.tags-page .tag-orbit {
+  height: 0.62rem;
+}
+.tags-page .tag-orbit span {
+  width: 0.42rem;
+  height: 0.42rem;
+}
+.tags-page .tag-card .fa-hashtag {
+  font-size: 1.6rem;
+}
+
+/* === 统计页：数字卡、面板、图例、标签墙、年份表整体放大 === */
+/* 概览数字卡 */
+.stats-page .stats-card__body b {
+  font-size: 1.9rem !important;
+}
+.stats-page .stats-card__body span {
+  font-size: 1.15rem !important;
+}
+
+/* 面板标题 */
+.stats-page .stats-panel__title {
+  font-size: 1.28rem !important;
+}
+.stats-page .stats-panel__title small {
+  font-size: 0.98rem !important;
+}
+
+/* 分类环 + 图例 */
+.stats-page .stats-donut__hole b {
+  font-size: 1.85rem !important;
+}
+.stats-page .stats-donut__hole span {
+  font-size: 0.95rem !important;
+}
+.stats-page .stats-legend__name {
+  font-size: 1.12rem !important;
+}
+.stats-page .stats-legend__pct {
+  font-size: 1.05rem !important;
+}
+.stats-page .stats-legend__row small {
+  font-size: 0.95rem !important;
+}
+
+/* 标签墙胶囊 */
+.stats-page .stats-tag {
+  font-size: 1.12rem !important;
+}
+.stats-page .stats-tag b {
+  font-size: 0.95rem !important;
+}
+
+/* 逐年归档 */
+.stats-page .stats-years__year {
+  font-size: 1.5rem !important;
+}
+.stats-page .stats-years__cell {
+  font-size: 1.05rem !important;
+}
+
+/* 底部更新行 */
+.stats-page .stats-since {
+  font-size: 1.05rem !important;
+}
+
+@media (max-width: 640px) {
+  .tags-page .tag-name {
+    font-size: 1.18rem !important;
+  }
+  .tags-page .tag-count-number {
+    font-size: 1.4rem !important;
+  }
+  .stats-page .stats-card__body b {
+    font-size: 1.55rem !important;
+  }
+}
+
+/* === 站内页头统一（所有 .page-hero 页面） ===
+ * 之前只有发展历程 / 隐私政策是蓝色高亮，其余页面（友链、留言、订阅、归档、
+ * 分类、标签等）沿用 fuse 主题默认样式：白字 + 灰色渐变底 + 灰色徽章，整体发闷，
+ * 而且各页字号与内边距不一致（实测 189 / 196 / 208 / 212px）。这里统一为一套
+ * 尺寸与蓝色高亮：标题、徽章等关键词统一 #38bdf8，与蓝色 info 页保持同款。 */
+.page-hero {
+  width: 100%;
+  margin: 0 auto 2.5rem !important;
+  padding: 2.1rem 2.3rem 1.9rem !important;
+  border: 1px solid color-mix(in srgb, #38bdf8 14%, transparent) !important;
+  border-radius: 1.15rem !important;
+  background: rgba(30, 41, 59, 0.55) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 0 0 1px color-mix(in srgb, #38bdf8 8%, transparent) !important;
+}
+.page-hero .aurora-orb,
+.page-hero .aurora-mouse {
+  display: none !important;
+}
+.page-hero h1,
+.page-hero h1 .glow-text {
+  color: #38bdf8 !important;
+  -webkit-text-fill-color: #38bdf8 !important;
+  background: none !important;
+  text-shadow: 0 0 24px color-mix(in srgb, #38bdf8 28%, transparent);
+}
+.page-hero h1 {
+  margin: 0 !important;
+  font-family: var(--font-hand-cn), var(--font-hand), cursive !important;
+  font-size: 2.9rem !important;
+  font-weight: 400 !important;
+  line-height: 1.18 !important;
+  letter-spacing: 0.02em;
+}
+.page-hero .relative.z-10 > p {
+  margin: 0.8rem 0 0 !important;
+  max-width: none !important;
+  color: #cbd5e1 !important;
+  font-size: 1.25rem !important;
+  font-style: italic;
+  line-height: 1.75 !important;
+}
+.page-hero .relative.z-10 > .mt-4,
+.page-hero .relative.z-10 > .info-hero__facts {
+  margin-top: 1.2rem !important;
+  gap: 0.55rem !important;
+}
+.page-hero .hero-badge,
+.page-hero .info-hero__facts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.24rem 0.78rem !important;
+  border: 1px solid color-mix(in srgb, #38bdf8 55%, transparent) !important;
+  border-radius: 999px;
+  background: color-mix(in srgb, #38bdf8 8%, transparent) !important;
+  color: #38bdf8 !important;
+  font-size: 1.05rem !important;
+  line-height: 1.35;
+  text-decoration: none;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+.page-hero .hero-badge:hover,
+.page-hero .hero-link:hover,
+.page-hero .hero-badge:focus-visible {
+  border-color: color-mix(in srgb, #38bdf8 85%, transparent) !important;
+  background: color-mix(in srgb, #38bdf8 18%, transparent) !important;
+  color: #bae6fd !important;
+}
+
+/* === 文章详情页头：关键词（标题 / 分类 / 标签 / 图标）蓝色高亮 ===
+ * 主题的 --accent 在暗色下是近白色 #eceff4，标题渐变和分类、标签徽章
+ * 算出来都是白色，整块头部偏黑灰。这里统一改用站内蓝色高亮。 */
+.article-page .post-title {
+  background: none !important;
+  color: #38bdf8 !important;
+  -webkit-text-fill-color: #38bdf8 !important;
+  text-shadow: 0 0 28px color-mix(in srgb, #38bdf8 28%, transparent);
+}
+.article-page .post-header > div {
+  border-color: color-mix(in srgb, #38bdf8 14%, transparent) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 0 0 1px color-mix(in srgb, #38bdf8 8%, transparent) !important;
+}
+.article-page .post-hero-bg {
+  background:
+    radial-gradient(circle at 20% 5%, color-mix(in srgb, #38bdf8 12%, transparent) 0%, transparent 45%),
+    radial-gradient(ellipse 80% 60% at 80% 95%, color-mix(in srgb, #38bdf8 8%, transparent) 0%, transparent 55%) !important;
+}
+.article-page .post-category-badge,
+.article-page .post-tag-badge {
+  border-color: color-mix(in srgb, #38bdf8 55%, transparent) !important;
+  background: color-mix(in srgb, #38bdf8 8%, transparent) !important;
+  color: #38bdf8 !important;
+}
+.article-page .post-category-badge:hover,
+.article-page .post-tag-badge:hover {
+  border-color: color-mix(in srgb, #38bdf8 85%, transparent) !important;
+  background: color-mix(in srgb, #38bdf8 18%, transparent) !important;
+  color: #bae6fd !important;
+}
+.article-page .post-header i[class*='text-accent'] {
+  color: color-mix(in srgb, #38bdf8 78%, transparent) !important;
+}
+.article-page .post-header .ai-summary-brand {
+  color: #38bdf8;
+}
+
+/* 归档 / 分类 / 标签页多套了一层 .app-layout 内边距，把页头宽度拉回与其他页一致 */
+body:is(.fuse-archive, .tagwall-page, .category-term-page, .tags-term-page) main > .app-layout > .app-layout {
+  max-width: none;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+@media (max-width: 640px) {
+  .page-hero {
+    padding: 1.5rem 1.3rem !important;
+  }
+  .page-hero h1 {
+    font-size: 2.1rem !important;
+  }
+  .page-hero .relative.z-10 > p {
+    font-size: 1.05rem !important;
+  }
+  .page-hero .hero-badge,
+  .page-hero .info-hero__facts span {
+    font-size: 0.95rem !important;
+  }
+}
+
+/* === 关于页（/about）：沿用发展历程 / 隐私政策的蓝色文档版式 === */
+body.fuse-about .about-profile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem 1.6rem;
+}
+body.fuse-about .about-profile__avatar {
+  width: 104px;
+  height: 104px;
+  padding: 3px;
+  border-radius: 50%;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, #38bdf8 75%, transparent),
+    color-mix(in srgb, #818cf8 35%, transparent)
+  );
+  box-shadow: 0 0 26px color-mix(in srgb, #38bdf8 22%, transparent);
+}
+body.fuse-about .about-profile__avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #1e293b;
+}
+body.fuse-about .about-profile__main {
+  min-width: 0;
+}
+body.fuse-about .about-profile__main .info-paragraph {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+  line-height: 2;
+}
+body.fuse-about .about-profile__main .info-paragraph:last-child {
+  margin-bottom: 0;
+}
+body.fuse-about .marker-highlight {
+  padding: 0 0.28em;
+  border-radius: 6px;
+  background: color-mix(in srgb, #38bdf8 16%, transparent);
+  color: #7dd3fc;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, #38bdf8 28%, transparent);
+}
+
+/* 便签：保留后台配置的色相，只做淡色玻璃卡片 */
+body.fuse-about .about-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.85rem;
+  margin-top: 1.5rem;
+}
+body.fuse-about .about-note {
+  --note-color: #38bdf8;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.9rem 1.1rem 0.95rem 1.2rem;
+  border: 1px solid color-mix(in srgb, var(--note-color) 36%, transparent);
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--note-color) 10%, rgba(30, 41, 59, 0.55));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+body.fuse-about .about-note::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--note-color);
+}
+body.fuse-about .about-note:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--note-color) 62%, transparent);
+}
+body.fuse-about .about-note strong {
+  font-family: var(--font-hand-cn);
+  font-size: 1.22rem;
+  font-weight: 400;
+  line-height: 1.35;
+  color: #f8fafc;
+}
+body.fuse-about .about-note span {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+
+/* 技能圆环：放回原来的带百分比圆环，外观对齐蓝色玻璃卡片 */
+body.fuse-about .about-skills-section:not(:has(*)),
+body.fuse-about .about-projects:not(:has(*)) {
+  display: none;
+}
+body.fuse-about .skill-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 1.5rem 1rem;
+  justify-items: center;
+  padding: 1.5rem 1.25rem 1.35rem;
+  border: 1px solid color-mix(in srgb, #38bdf8 14%, transparent);
+  border-radius: 1rem;
+  background: rgba(30, 41, 59, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 0 0 1px color-mix(in srgb, #38bdf8 6%, transparent);
+}
+body.fuse-about .skill-ring {
+  gap: 0.65rem;
+}
+body.fuse-about .skill-ring__track {
+  width: 6rem;
+  height: 6rem;
+  border: 1px solid color-mix(in srgb, #38bdf8 24%, transparent);
+  background: color-mix(in srgb, #38bdf8 6%, rgba(15, 23, 42, 0.6));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+body.fuse-about .skill-ring__fill {
+  background: conic-gradient(var(--ring-color) var(--percent), transparent 0);
+}
+body.fuse-about .skill-ring__track::before {
+  inset: 0.6rem;
+  background: #141d2e;
+  box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.08);
+}
+body.fuse-about .skill-ring__value {
+  font-family: var(--font-hand);
+  font-size: 1.3rem;
+  color: #e2e8f0;
+}
+body.fuse-about .skill-ring__text strong {
+  font-family: var(--font-hand-cn);
+  font-size: 1.12rem;
+  color: #f8fafc;
+}
+body.fuse-about .skill-ring__text small {
+  font-size: 0.85rem;
+  color: #94a3b8;
+}
+
+/* 项目区：后台没有项目时整块隐藏；有内容时按蓝色卡片展示 */
+body.fuse-about .proj-section {
+  margin-top: 2.8rem;
+  padding-top: 1.6rem;
+  border-top: 1px dashed color-mix(in srgb, var(--border) 60%, transparent);
+}
+body.fuse-about .proj-section__head {
+  margin-bottom: 1.2rem;
+}
+body.fuse-about .proj-section__label {
+  margin: 0 0 0.45rem;
+  color: #38bdf8;
+  font-family: var(--font-hand-cn);
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+body.fuse-about .proj-section__desc {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 1.05rem;
+  line-height: 1.8;
+}
+body.fuse-about .proj-grid {
+  gap: 1rem;
+}
+body.fuse-about .proj {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.9rem;
+  margin-inline: 0;
+  padding: 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--border) 26%, transparent);
+  border-radius: 1rem;
+  background: rgba(30, 41, 59, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+body.fuse-about .proj:hover {
+  border-color: color-mix(in srgb, #38bdf8 38%, transparent);
+  background: color-mix(in srgb, #38bdf8 7%, rgba(30, 41, 59, 0.45));
+  transform: translateY(-2px);
+}
+body.fuse-about .proj__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid color-mix(in srgb, #38bdf8 24%, transparent);
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, #38bdf8 8%, transparent);
+  color: #38bdf8;
+}
+body.fuse-about .proj__title a {
+  color: #f8fafc;
+  text-decoration: none;
+}
+body.fuse-about .proj:hover .proj__title a {
+  color: #38bdf8;
+}
+body.fuse-about .proj__desc,
+body.fuse-about .proj__owner,
+body.fuse-about .proj__foot {
+  color: #94a3b8;
+}
+body.fuse-about .proj__tags small {
+  border: 1px solid color-mix(in srgb, #38bdf8 24%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, #38bdf8 8%, transparent);
+  color: #7dd3fc;
+}
+
+@media (max-width: 640px) {
+  body.fuse-about .about-profile {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  body.fuse-about .about-profile__avatar {
+    width: 84px;
+    height: 84px;
+  }
+  body.fuse-about .about-profile__main .info-paragraph {
+    font-size: 1.1rem;
+    line-height: 1.95;
+  }
+  body.fuse-about .about-notes {
+    grid-template-columns: 1fr;
+  }
+  body.fuse-about .skill-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 0.75rem;
+    padding: 1.25rem 0.75rem;
+  }
+  body.fuse-about .skill-ring__track {
+    width: 5.5rem;
+    height: 5.5rem;
+  }
+  body.fuse-about .proj-grid {
+    grid-template-columns: 1fr;
   }
 }

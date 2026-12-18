@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, extname, resolve, sep } from 'node:path'
 import { NextResponse } from 'next/server'
 import { renderBlocksForPathname, resolveLegacyPostPath } from '../../lib/blog-render'
-import { injectSyncBlocks } from '../../lib/html-inject'
+import { injectSiteIconAttrs, injectSiteTexts, injectSyncBlocks } from '../../lib/html-inject'
 import { createHtmlResponse } from '../../lib/html-compress'
 
 // 每个 HTML 响应都要按最新后台数据渲染区块，必须走运行时（不能在构建期预渲染）
@@ -222,12 +222,16 @@ async function renderShellWithData(
       // '' 保留：语义是「清空该区块」（后台字段被清空时前台实时跟着清空）
       if (typeof value === 'string') blocks[id] = value
     }
-    if (Object.keys(blocks).length === 0) {
-      return { html, title: result.title ?? null, notFound: result.notFound, version: result.version ?? null }
-    }
+
+    // 站点图标 / 头像属性（favicon、关于页头像等不在 data-sync-block 里的元素）
+    // 同样按最新后台设置改写；区块注入与属性改写都只做字符串切片，不重新序列化。
+    const withBlocks = Object.keys(blocks).length
+      ? injectSyncBlocks(html, blocks, result.version, result.title).html
+      : html
+    const output = injectSiteTexts(injectSiteIconAttrs(withBlocks, result.runtime), result.runtime.texts)
 
     return {
-      html: injectSyncBlocks(html, blocks, result.version, result.title).html,
+      html: output,
       title: result.title ?? null,
       notFound: result.notFound,
       version: result.version ?? null,

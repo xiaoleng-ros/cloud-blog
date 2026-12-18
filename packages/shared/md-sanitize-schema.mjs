@@ -32,6 +32,9 @@ export const MD_EXTRA_TAGS = [
   // class 一同丢失，时钟图标与标题就塌成上下堆叠的裸元素（浓黑大字、无虚线）。
   // header 同为纯语义容器，放行无额外风险。
   'header',
+  // 导航下拉分组的触发器是 <button>：Nav.astro 的同步区块（ul/nav innerHTML）经客户端
+  // 兜底净化重放时，若 button 不在白名单会被 unwrap 成裸文本，丢失按钮语义与点击区。
+  'button',
 ]
 
 /**
@@ -57,8 +60,8 @@ export const MD_IFRAME_SRC_PATTERN = new RegExp(
 )
 
 export const MD_EXTRA_ATTRIBUTES = {
-  a: ['href', 'title', 'target', 'rel'],
-  // referrerPolicy（hast 属性名是驼峰，flattenAttrNames 会转成 DOM 的 referrerpolicy）：
+  // aria-current 由导航脚本挂当前页；客户端兜底净化按白名单保留 aria 语义属性
+  a: ['href', 'title', 'target', 'rel', 'ariaCurrent'],
   // 相邻文章横幅的封面是外链，带 no-referrer 与首页封面卡同口径
   img: ['src', 'alt', 'loading', 'decoding', 'width', 'height', 'style', 'referrerPolicy'],
   // src 用正则限定 host：hast-util-sanitize 对 [name, ...allowed] 形态按允许值列表校验，
@@ -83,6 +86,13 @@ export const MD_EXTRA_ATTRIBUTES = {
   del: ['cite', 'datetime'],
   ins: ['cite', 'datetime'],
   time: ['datetime'],
+  // 导航下拉分组按钮：aria-haspopup/expanded 声明可展开；type 为按钮类型
+  button: ['type', 'disabled', 'ariaHasPopup', 'ariaExpanded'],
+  // 装饰性图标/滑块/分隔线需要 aria-hidden 才不被读屏重复朗读
+  i: ['ariaHidden'],
+  li: ['ariaHidden'],
+  // 移动端导航分组 details 用内联 --i 控制展开项错峰入场
+  details: ['style'],
 }
 
 export const MD_EXTRA_PROTOCOLS = {
@@ -97,6 +107,9 @@ const camelToHtmlAttr = (name) => {
   const lower = name.toLowerCase()
   if (lower === 'classname') return 'class'
   if (lower === 'htmlfor') return 'for'
+  // hast 的 aria 属性是驼峰（ariaHidden / ariaDescribedBy），HTML 里必须是
+  // aria-hidden / aria-describedby：直接小写会得到 ariahidden，客户端白名单就对不上。
+  if (/^aria[A-Z]/.test(name)) return `aria-${name.slice(4).toLowerCase()}`
   return lower
 }
 

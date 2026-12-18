@@ -7,7 +7,7 @@
 
 import type { MdEntry } from '../blog-sync'
 import { formatDate, toShanghaiParts } from 'cloud-blog/shared/post-utils'
-import { footerBlocks, renderMorePanel, renderNavLinks } from './blocks-home'
+import { footerBlocks } from './blocks-home'
 import type { SyncData } from './config'
 import { site } from './config'
 import { iconSvg } from './icons'
@@ -217,8 +217,6 @@ export async function notesBlocks(ctx: SyncData): Promise<Record<string, string 
 
   return {
     brandName: siteName,
-    navLinks: renderNavLinks(ctx.nav, '/notes'),
-    morePanel: renderMorePanel(ctx.morePanel),
     ...footerBlocks(settings),
     notesFeed: feed,
     notesAside: aside,

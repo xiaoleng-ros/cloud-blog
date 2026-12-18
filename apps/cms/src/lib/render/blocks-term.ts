@@ -8,18 +8,15 @@
 import { buildSiteStats } from 'cloud-blog/shared/site-stats'
 import {
   sortPosts,
-  getCategories,
-  getTags,
   getTagPath,
   getPostsByCategory,
   getPostsByTag,
 } from 'cloud-blog/shared/post-utils'
-import { renderTermSwitcher } from './blocks-archive'
-import { footerBlocks, renderMorePanel, renderNavLinks, renderPostList } from './blocks-home'
+import { footerBlocks, renderHomePostCard } from './blocks-home'
 import type { SyncData } from './config'
 import { site } from './config'
 import { iconSvg } from './icons'
-import { TAG_COLORS, tagChipScale, tagColorSlots } from './palette'
+import { tagColorSlots } from './palette'
 import { escapeAttr, escapeHtml } from './util'
 
 export async function termBlocks(
@@ -32,18 +29,14 @@ export async function termBlocks(
   const posts = kind === 'categories' ? getPostsByCategory(allPosts, term) : getPostsByTag(allPosts, term)
   const settings = ctx.settings
   const siteName = settings?.siteName ?? site.name
-  const terms = kind === 'categories' ? getCategories(allPosts) : getTags(allPosts)
-
   return {
     brandName: siteName,
-    navLinks: renderNavLinks(ctx.nav, pathname),
-    morePanel: renderMorePanel(ctx.morePanel),
     ...footerBlocks(settings),
     termTitle: escapeHtml(term),
-    termSwitcher: renderTermSwitcher(terms, term, kind),
-    termPostList: renderPostList(posts, true),
+    // 文章列表与首页「最新文章」同构：同一个 renderHomePostCard（.post-preview-card）。
+    termPostList: posts.map((p) => renderHomePostCard(p)).join(''),
     termCount:
-      kind === 'categories' ? `这个分类下共有 ${posts.length} 篇文章。` : `这个标签下共有 ${posts.length} 篇文章。`,
+      kind === 'categories' ? `浏览“${term}”分类下的全部文章。` : `浏览带有“${term}”标签的全部文章。`,
   }
 }
 
@@ -61,38 +54,38 @@ export async function tagsIndexBlocks(ctx: SyncData): Promise<Record<string, str
 
   const tagWall =
     tags.length === 0
-      ? '<p class="tags-empty">还没有标签。</p>'
+      ? `<p class="tags-empty">还没有标签。</p>`
       : tags
           .map(
-            (
-              tag,
-              index,
-            ) => `<a href="${escapeAttr(getTagPath(tag.name))}" class="tagwall__chip" style="--chip-scale: ${tagChipScale(tag.count)}; --chip-bg: ${TAG_COLORS[colorSlots[index]]}" title="${escapeAttr(`${tag.count} 篇文章`)}">
-        <span class="tagwall__icon" aria-hidden="true">${iconSvg('tag', 13)}</span>
-        <span class="tagwall__name">${escapeHtml(tag.name)}</span>
-        <b class="tagwall__count">${tag.count}</b>
-      </a>`,
+            (tag) => `<a href="${escapeAttr(getTagPath(tag.name))}" class="tag-card group" data-aurora-card>
+              <div class="card-aurora" data-card-aurora aria-hidden="true"></div>
+              <div class="card-border-glow" data-card-border aria-hidden="true"></div>
+              <div class="tag-content">
+                <div class="flex items-center gap-1.5">
+                  <i class="fa-solid fa-hashtag text-xl leading-none text-accent opacity-60 transition-opacity group-hover:opacity-100" aria-hidden="true"></i>
+                  <span class="tag-name">${escapeHtml(tag.name)}</span>
+                </div>
+                <div class="tag-count">
+                  <span class="tag-count-number">${tag.count}</span>
+                  <span class="tag-count-label">篇</span>
+                </div>
+              </div>
+              <div class="tag-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
+            </a>`,
           )
-          .join('\n      ')
+          .join("")
+
+  const tagsHeader = `<h1 class="text-3xl font-bold tracking-tight sm:text-4xl"><span class="glow-text">标签</span></h1>
+          <p class="mt-3 max-w-lg text-foreground/70 italic">探索所有博客主题，每个标签都是一个内容宇宙。</p>
+          <div class="mt-4 flex flex-wrap items-center gap-2">
+            <span class="hero-badge">${tags.length} 个标签</span>
+            <span class="hero-badge">${sortPosts(ctx.posts).length} 篇文章</span>
+          </div>`
 
   return {
     brandName: siteName,
-    navLinks: renderNavLinks(ctx.nav, '/tags'),
-    morePanel: renderMorePanel(ctx.morePanel),
     ...footerBlocks(settings),
-    tagsHeader: `<div class="tags-hero__top">
-    <p class="eyebrow">Tags</p>
-    <h1 class="tags-hero__title">标签墙</h1>
-  </div>
-  <p class="tags-hero__sub">拾取标签，发现更多感兴趣的内容</p>
-  <div class="tags-hero__rule" aria-hidden="true"><i></i></div>
-  <p class="tags-hero__count">共 <b>${tags.length}</b> 个标签</p>`,
+    tagsHeader,
     tagWall,
   }
 }
-
-/**
- * 统计页「分类一瞥」面板（环形图 + 图例）。
- * 返回的是 <section class="stats-panel"> 的 innerHTML，所以连 <h2> 标题一起渲染
- * （标题里的分类总数与数据相关，本就该跟数据走）。
- */

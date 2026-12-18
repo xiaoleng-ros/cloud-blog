@@ -1,0 +1,178 @@
+---
+import { formatDistance, splitRegion } from 'cloud-blog/shared/visitor-greeting';
+
+// 这张卡的数据因访客而异（属地、距离、时段），服务端渲染时拿不到访客 IP，
+// 所以先输出「欢迎来访」的骨架，再由下面的脚本去 /api/visitor-info 取真实数据回填。
+// 无 JS 时显示的就是骨架文案，不会出现空白卡片。
+---
+
+<section class="visitor-greeting" data-visitor-greeting>
+  <p class="visitor-greeting__line">
+    嗷嗷！来自<span class="visitor-greeting__country" data-visitor="country">远方</span><span class="visitor-greeting__province" data-visitor="province"></span> 的朋友！
+  </p>
+  <p class="visitor-greeting__line">
+    疯狂星期四，V我50！
+  </p>
+  <p class="visitor-greeting__line">
+    白云苍狗，岁月悠悠 <span aria-hidden="true">🚩</span>
+  </p>
+  <p class="visitor-greeting__line">
+    你目前距博主约 <b class="visitor-greeting__distance" data-visitor="distance">—</b> 公里。
+  </p>
+  <p class="visitor-greeting__line">
+    你的网络 IP 为：<b class="visitor-greeting__ip" data-visitor="ip">***</b>
+  </p>
+  <p class="visitor-greeting__line visitor-greeting__line--tip">
+    <span aria-hidden="true">🌤️</span> <b data-visitor="greeting">你好</b>，饮茶先啦！
+  </p>
+</section>
+
+<script>
+  import { formatDistance, splitRegion } from 'cloud-blog/shared/visitor-greeting';
+
+  // 接口地址：始终用相对路径。
+  //   - 生产：前后台同域（EdgeOne 一体化），/api/visitor-info 就是本站的。
+  //   - dev ：astro.config 里的 dev-api-proxy-to-cms 中间件会把 /api/* 转发到后台 9527，
+  //           且**原样带过 X-Forwarded-For** —— 后台靠这个头拿访客 IP 算属地和距离。
+  //           之前试过「浏览器跨域直连 9527 绝对地址」，那样请求不带头，
+  //           后台拿不到 IP，属地和距离会全空，所以不能那么干。
+  const VISITOR_API = '/api/visitor-info';
+
+  type VisitorWindow = Window & { __blogVisitorBound?: boolean };
+  const w = window as VisitorWindow;
+
+  const fill = (root: HTMLElement, data: {
+    region?: string; ip?: string; maskedIp?: string; distanceKm?: number | null; greeting?: string;
+  }) => {
+    const set = (key: string, value: string) => {
+      const node = root.querySelector(`[data-visitor="${key}"]`);
+      if (node) node.textContent = value;
+    };
+
+    const { country, province } = splitRegion(data.region ?? '');
+    if (country) set('country', country);
+    if (province) set('province', province);
+
+    // 距离：真实球面距离算出来的公里数（不是估算值）
+    const dist = formatDistance(data.distanceKm ?? null);
+    if (dist) set('distance', dist.replace(/\s*公里$/, ''));
+
+    // IP：默认展示脱敏版，鼠标悬停时用 title 显示完整 IP
+    const masked = data.maskedIp || '';
+    const full = data.ip || '';
+    if (masked || full) {
+      const ipNode = root.querySelector<HTMLElement>('[data-visitor="ip"]');
+      if (ipNode) {
+        ipNode.textContent = masked || full;
+        // 完整 IP 放在 title 里：悬停即显示，无需点击、不改变布局
+        if (full && full !== masked) ipNode.title = `完整 IP：${full}`;
+        else ipNode.removeAttribute('title');
+      }
+    }
+
+    if (data.greeting) {
+      // 「下午好」出现两处（第二行与最后一行），都要换
+      root.querySelectorAll('[data-visitor="greeting"]').forEach((n) => {
+        n.textContent = data.greeting!;
+      });
+    }
+  };
+
+  const load = async () => {
+    const root = document.querySelector<HTMLElement>('[data-visitor-greeting]');
+    if (!root) return;
+    try {
+      const res = await fetch(VISITOR_API, { headers: { accept: 'application/json' } });
+      if (!res.ok) return;
+      fill(root, await res.json());
+    } catch {
+      // 拿不到就保留骨架文案，不报错、不留空白
+    }
+  };
+
+  if (!w.__blogVisitorBound) {
+    w.__blogVisitorBound = true;
+    document.addEventListener('astro:page-load', load);
+    document.addEventListener('blog:sync-updated', load);
+  }
+  load();
+</script>
+
+<style is:global>
+  .visitor-greeting {
+    text-align: center;
+    /* 右侧栏卡片统一放大：正文 1.08rem，颜色提亮更易读 */
+    font-size: 1.08rem;
+    line-height: 2.05;
+    color: color-mix(in srgb, var(--text) 86%, transparent);
+  }
+
+  .visitor-greeting__line {
+    margin: 0;
+  }
+
+  /* 国家名上蓝色，省市名上青色 —— 两段分开着色才看得出层级 */
+  .visitor-greeting__country {
+    color: #38bdf8;
+    font-weight: 700;
+    font-size: 1.1em;
+    /* 「来自」与国家名之间留一格（Astro 会把模板里的换行空白压掉） */
+    margin-left: 0.25em;
+  }
+
+  .visitor-greeting__province {
+    color: #7dd3fc;
+    font-weight: 700;
+    font-size: 1.1em;
+    /* 国家名与省市之间留一格：不然会粘成「中国浙江 杭州」 */
+    margin-left: 0.35em;
+  }
+
+  .visitor-greeting__distance {
+    color: #38bdf8;
+    font-weight: 800;
+    font-size: 1.25em;
+  }
+
+  /* 问候语（「晚上好」/「晚上好，饮茶先啦！」）高亮 */
+  .visitor-greeting [data-visitor="greeting"] {
+    color: #38bdf8;
+    font-weight: 700;
+  }
+
+  /*
+   * IP：默认模糊（只露出脱敏形态），悬停时用 title 显示完整 IP。
+   * 模糊层用 filter 而不是直接打码字符 —— 打码字符在复制文本时会被带走，
+   * filter 只影响视觉，DOM 里的文本仍是可用的那一版。
+   */
+  .visitor-greeting__ip {
+    color: var(--text);
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-weight: 700;
+    filter: blur(3.5px);
+    transition: filter 0.18s ease;
+    cursor: help;
+  }
+
+  .visitor-greeting__ip:hover,
+  .visitor-greeting__ip:focus-visible {
+    filter: blur(0);
+  }
+
+  .visitor-greeting__line--tip b {
+    color: #38bdf8;
+    font-weight: 700;
+  }
+
+  /* 浅色主题：亮蓝在浅底上对比不足，换成深一档的蓝保持高亮可读 */
+  html:not([data-theme='dark']) .visitor-greeting__country,
+  html:not([data-theme='dark']) .visitor-greeting [data-visitor='greeting'],
+  html:not([data-theme='dark']) .visitor-greeting__line--tip b {
+    color: #0369a1;
+  }
+
+  html:not([data-theme='dark']) .visitor-greeting__province,
+  html:not([data-theme='dark']) .visitor-greeting__distance {
+    color: #0284c7;
+  }
+</style>

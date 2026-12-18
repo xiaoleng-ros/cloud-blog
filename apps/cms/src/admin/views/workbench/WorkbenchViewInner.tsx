@@ -162,7 +162,7 @@ export const WorkbenchViewInner = () => {
             title: doc.title?.trim() || '（无标题）',
             desc: '还没发布的文章',
             time: doc.createdAt ?? null,
-            href: `${adminRoute}/collections/posts/${doc.id}`,
+            href: `${adminRoute}/write-post?id=${doc.id}`,
             detailText: doc.description?.trim() || '（这篇文章还没有写摘要）',
             meta: [
               ['类型', '文章草稿'],
@@ -179,7 +179,7 @@ export const WorkbenchViewInner = () => {
             title: doc.title?.trim() || doc.mood?.trim() || '（无标题）',
             desc: '还没发布的随笔',
             time: doc.date ?? null,
-            href: `${adminRoute}/collections/notes/${doc.id}`,
+            href: `${adminRoute}/write-note?id=${doc.id}`,
             detailText: doc.description?.trim() || '（这篇随笔还没有写摘要）',
             meta: [
               ['类型', '随笔草稿'],

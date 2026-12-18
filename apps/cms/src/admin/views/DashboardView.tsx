@@ -211,7 +211,7 @@ export const DashboardView = () => {
               {recentPosts.map((post) => (
                 <li key={post.id}>
                   <Link
-                    href={`${adminRoute}/collections/posts/${post.id}`}
+                    href={`${adminRoute}/write-post?id=${post.id}`}
                     prefetch={false}
                     className="dashboard__list-row"
                   >
@@ -243,7 +243,7 @@ export const DashboardView = () => {
               {recentNotes.map((note) => (
                 <li key={note.id}>
                   <Link
-                    href={`${adminRoute}/collections/notes/${note.id}`}
+                    href={`${adminRoute}/write-note?id=${note.id}`}
                     prefetch={false}
                     className="dashboard__list-row"
                   >

@@ -11,6 +11,7 @@
  * - 保存只发「与加载基线有差异的字段」，落盘前重读 updatedAt 做冲突检测（root 替换后无 Payload 文档锁）
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 // 客户端在首帧绘制前跑（消除分区闪回），SSR 无 window 时退化为 useEffect 避免告警
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
@@ -32,7 +33,8 @@ import { PageHeader } from '../../components/PageHeader'
 import { DateField } from '../../components/DateField'
 import { CoverUploader } from '../../components/CoverUploader'
 import { parseSocials, PLATFORM_OPTIONS, stringifySocials, type Platform } from '../../components/SocialLinksField'
-import { describeApiError, fetchGlobal, updateGlobal } from '../lib/api'
+import { describeApiError, fetchGlobal, updateGlobal, REQUEST_TIMEOUT_MS } from '../lib/api'
+import { PASSWORD_RULE_TEXT, validatePasswordStrength } from '../../../lib/password'
 
 /** 字段定义：text 单行、textarea 多行、date 自定义日历；span=2 占满整行 */
 interface FieldDef {
@@ -57,6 +59,8 @@ interface SectionDef {
   desc: string
   icon: ReactNode
   fields: FieldDef[]
+  /** 非站点设置字段的特殊面板：账号设置（账号信息 + 修改密码，数据走 users 接口而非 site-settings） */
+  custom?: 'account'
 }
 
 /** 18px 线性图标，风格与回收站/分类页一致 */
@@ -228,6 +232,19 @@ const SECTIONS: SectionDef[] = [
         hint: '每条技能一行：名称、副标题、数值 0-100，颜色点色板即选（含自定义任意色）。',
       },
     ],
+  },
+  {
+    key: 'account',
+    title: '账号设置',
+    desc: '账号信息与修改密码',
+    icon: icon(
+      <>
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" />
+      </>,
+    ),
+    fields: [],
+    custom: 'account',
   },
 ]
 
@@ -419,39 +436,313 @@ export const SettingsEditView = () => {
                 </div>
               ))}
             </div>
+          ) : section.custom ? (
+            // 账号设置（账号信息 + 修改密码合并在一个分区）：数据走 /api/users 与 /api/change-password，不走 site-settings 保存
+            <>
+              <h2 className="settings__panel-title">{section.title}</h2>
+              <AccountPanel />
+            </>
           ) : (
             <>
               <h2 className="settings__panel-title">{section.title}</h2>
               <fieldset className="settings__body" data-loading={loading || undefined} disabled={loading}>
                 <SectionBody sec={section} values={values} onField={setValue} />
               </fieldset>
+              {error && <p className="settings__error">{error}</p>}
+              {loadFailed || conflict ? (
+                <button
+                  type="button"
+                  className="settings__submit settings__submit--fit"
+                  onClick={() => void load()}
+                  disabled={loading}
+                >
+                  重新加载
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="settings__submit settings__submit--fit"
+                  disabled={loading || busy || !hasDirty}
+                  onClick={() => void save()}
+                >
+                  {busy ? '保存中…' : saved ? '已保存 ✓' : '保存'}
+                </button>
+              )}
             </>
-          )}
-
-          {error && <p className="settings__error">{error}</p>}
-
-          {loadFailed || conflict ? (
-            <button
-              type="button"
-              className="settings__submit settings__submit--fit"
-              onClick={() => void load()}
-              disabled={loading}
-            >
-              重新加载
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="settings__submit settings__submit--fit"
-              disabled={loading || busy || !hasDirty}
-              onClick={() => void save()}
-            >
-              {busy ? '保存中…' : saved ? '已保存 ✓' : '保存'}
-            </button>
           )}
         </section>
       </div>
     </div>
+  )
+}
+
+/* ===================== 账号信息 / 修改密码（由原「账号设置」页并入） ===================== */
+
+type MeUser = { id: number; email: string; name?: string }
+type Notice = { type: 'success' | 'error'; text: string } | null
+
+/** 提示定时器：数秒后自动消失，卸载时清理 */
+function useNotice() {
+  const [notice, setNotice] = useState<Notice>(null)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const show = useCallback((type: 'success' | 'error', text: string) => {
+    setNotice({ type, text })
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = setTimeout(() => setNotice(null), 3200)
+  }, [])
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current)
+    },
+    [],
+  )
+  return { notice, show }
+}
+
+/** 结果反馈：屏幕正中的卡片式 toast（portal 挂 body，避免祖先 transform 让 fixed 失效） */
+function NoticeToast({ notice }: { notice: Notice }) {
+  if (!notice) return null
+  return createPortal(
+    <div className={`account-view__toast account-view__toast--${notice.type}`} role="status">
+      <span className="account-view__toast-icon" aria-hidden="true">
+        {notice.type === 'success' ? (
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        ) : (
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          >
+            <path d="M12 7v6M12 17.2h.01" />
+          </svg>
+        )}
+      </span>
+      {notice.text}
+    </div>,
+    document.body,
+  )
+}
+
+/** 账号设置面板：账号信息与修改密码合在同一个分区里，上下排列 */
+function AccountPanel() {
+  return (
+    <>
+      <section className="account-block" aria-label="账号信息">
+        <AccountInfoPanel />
+      </section>
+      <section className="account-block" aria-label="修改密码">
+        <AccountPasswordPanel />
+      </section>
+    </>
+  )
+}
+
+/** 账号信息面板：昵称 + 邮箱（登录账号）。数据走 /api/users，不走 site-settings。 */
+function AccountInfoPanel() {
+  const [user, setUser] = useState<MeUser | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [saving, setSaving] = useState(false)
+  const { notice, show } = useNotice()
+
+  useEffect(() => {
+    let cancelled = false
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+    const load = async () => {
+      try {
+        const res = await fetch('/api/users/me', { credentials: 'include', signal: controller.signal })
+        const json = await res.json()
+        const u = json?.user as MeUser | undefined
+        if (cancelled) return
+        if (u) {
+          setUser(u)
+          setName(u.name ?? '')
+          setEmail(u.email)
+        } else {
+          show('error', '未能读取当前登录账户，请刷新页面。')
+        }
+      } catch {
+        if (!cancelled) show('error', '加载账户信息失败（可能后台响应过慢），请刷新页面。')
+      } finally {
+        clearTimeout(timer)
+        if (!cancelled) setLoading(false)
+      }
+    }
+    void load()
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [show])
+
+  const saveProfile = async () => {
+    if (!user) return
+    if (!email.trim()) {
+      show('error', '邮箱不能为空')
+      return
+    }
+    setSaving(true)
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+    try {
+      const res = await fetch(`/api/users/${user.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ name: name.trim(), email: email.trim() }),
+        signal: controller.signal,
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json?.errors?.[0]?.message || '保存失败，请稍后重试')
+      setUser((prev) => (prev ? { ...prev, name: name.trim(), email: email.trim() } : prev))
+      show('success', '保存成功')
+    } catch (e) {
+      show('error', (e as Error).message)
+    } finally {
+      clearTimeout(timer)
+      setSaving(false)
+    }
+  }
+
+  return (
+    <>
+      <NoticeToast notice={notice} />
+      <div className="settings__grid">
+        <label className="settings__field settings__field--full">
+          <span className="settings__field-label">昵称</span>
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="给自己起个好听的名字"
+          />
+        </label>
+        <label className="settings__field settings__field--full">
+          <span className="settings__field-label">邮箱（登录账号）</span>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+          />
+        </label>
+      </div>
+      <button
+        type="button"
+        className="settings__submit settings__submit--fit"
+        onClick={() => void saveProfile()}
+        disabled={saving || loading}
+      >
+        {saving ? '保存中…' : '保存资料'}
+      </button>
+    </>
+  )
+}
+
+/** 修改密码面板：旧密码 + 新密码 + 确认；服务端校验旧密码后落库 */
+function AccountPasswordPanel() {
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [saving, setSaving] = useState(false)
+  const { notice, show } = useNotice()
+
+  const savePassword = async () => {
+    const strengthError = validatePasswordStrength(newPassword)
+    if (strengthError) {
+      show('error', strengthError)
+      return
+    }
+    if (newPassword !== confirm) {
+      show('error', '两次输入的密码不一致')
+      return
+    }
+    setSaving(true)
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+    try {
+      const res = await fetch('/api/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ currentPassword, newPassword }),
+        signal: controller.signal,
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(json?.errors?.[0]?.message || '修改失败，请稍后重试')
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirm('')
+      show('success', '密码已更新')
+    } catch (e) {
+      show('error', (e as Error).message)
+    } finally {
+      clearTimeout(timer)
+      setSaving(false)
+    }
+  }
+
+  return (
+    <>
+      <NoticeToast notice={notice} />
+      <div className="settings__grid">
+        <label className="settings__field settings__field--full">
+          <span className="settings__field-label">旧密码</span>
+          <input
+            type="password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            placeholder="输入当前密码"
+            autoComplete="current-password"
+          />
+        </label>
+        <label className="settings__field settings__field--full">
+          <span className="settings__field-label">新密码</span>
+          <input
+            type="password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder={PASSWORD_RULE_TEXT}
+            autoComplete="new-password"
+          />
+        </label>
+        <label className="settings__field settings__field--full">
+          <span className="settings__field-label">确认新密码</span>
+          <input
+            type="password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            placeholder="再次输入新密码"
+            autoComplete="new-password"
+          />
+        </label>
+      </div>
+      <button
+        type="button"
+        className="settings__submit settings__submit--fit"
+        onClick={() => void savePassword()}
+        disabled={saving}
+      >
+        {saving ? '更新中…' : '更新密码'}
+      </button>
+    </>
   )
 }
 

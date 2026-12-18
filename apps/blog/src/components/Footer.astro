@@ -1,200 +1,105 @@
 ---
 import Icon from './Icon.astro';
-import { existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { site, toShanghaiParts } from '../lib/posts';
 import { getFooter, getSiteSettings } from '../lib/site-settings';
 import { hasIcon } from 'cloud-blog/shared/icon-paths';
+import { siteIconUrl } from 'cloud-blog/shared/site-icon';
 import { OFFLINE_ICP } from 'cloud-blog/shared/site-defaults';
 
-// 构建年份仅作为无 JS 环境的静态兜底；按全仓统一的 Asia/Shanghai 定格（与 formatDate 同口径）
 const buildYear = toShanghaiParts(new Date())?.year ?? String(new Date().getFullYear());
-
-// 作者名：优先后台站点设置，后台不可用时回退本地配置
 const settings = await getSiteSettings();
 const author = settings?.siteAuthor ?? site.author;
-
-// 页脚头像：生产用构建期生成的 80×80 WebP 小图（optimize-site-icons.mjs 产物，
-// 显示 40×40，2x 屏刚好），不直接引用后台 siteIcon 原图
-// （实测 1306×1205 / 2.38MB PNG，显示 40×40 也要下整张）。
-//
-// ⚠️ 那个产物在 dist/avatars/ 下，是 `astro build` 之后才有的；dev 没有 dist，
-// 写死 /avatars/avatar-80.webp 就一定是裂图。所以三级回退：
-//   构建产物 → 后台「网站图标」（数据库真图）→ public/avatars/avatar.png
-const optimizedAvatar = fileURLToPath(new URL('../../dist/avatars/avatar-80.webp', import.meta.url));
-const useBuiltAvatar = !import.meta.env.DEV && existsSync(optimizedAvatar);
-const avatarSrc = useBuiltAvatar
-  ? '/avatars/avatar-80.webp'
-  : settings?.siteIcon?.trim() || '/avatars/avatar.png';
-
-// 页脚副标题/链接/群组：以后台站点设置为准，后台留空前台就不出这一项
+// 页脚头像：运行时缩略图端点（80×80 WebP，随后台 siteIcon 实时更新，无需重新部署）
+const avatarSrc = siteIconUrl(settings?.siteIcon, 'avatar-sm');
 const footer = await getFooter();
 const channels = footer.channels;
 const groups = footer.groups;
 const hasLinks = channels.length > 0 || groups.length > 0;
-
-// ICP 备案号：来自后台「网站配置」，留空则整块不渲染（工信部要求备案后才展示）。
-// 备案查询统一跳工信部官方站点，链接与号码都由后台填，前台不拼任何参数。
-const icp = settings === null ? OFFLINE_ICP : (settings.siteIcp?.trim() ?? '');
+const icp = settings === null ? OFFLINE_ICP : (settings.siteIcp?.trim() ?? "");
+const siteName = settings?.siteName ?? site.name;
 ---
 
-<footer class="site-footer">
-  {/* 页脚虚线上的动物装饰条：坐在 .site-footer 的 border-top 上，
-      下半身由 CSS 渐变融进页面底色，所以明暗主题都自动跟随。
-      纯装饰，不参与无障碍树。 */}
-  <div class="site-footer__pets" aria-hidden="true">
-    <img
-      src="/images/footer-animals.webp"
-      alt=""
-      width="1948"
-      height="236"
-      loading="lazy"
-      decoding="async"
-    />
-  </div>
-
-  <div class="site-footer__inner" data-sync-block="footerInner">
-    <div class="site-footer__id">
-      <img
-        src={avatarSrc}
-        alt={author}
-        class="site-footer__avatar"
-        width="40"
-        height="40"
-      />
-      <div class="site-footer__id-text">
-        <strong>{author}</strong>
-        {footer.subtitle && <span>{footer.subtitle}</span>}
+<footer class="footer-wrapper mt-auto" role="contentinfo">
+  <div class="h-px w-full bg-linear-to-r from-transparent via-border/40 to-transparent"></div>
+  <div class="app-layout py-8 sm:py-10">
+    <div class="flex flex-col gap-6" data-sync-block="footerInner">
+      <div class="flex flex-col items-center gap-3 text-center md:flex-row md:items-center md:justify-between md:text-start">
+        <div class="flex flex-col items-center gap-2 md:items-start">
+          <a href="/" aria-label={`返回 ${siteName} 首页`} class="footer-brand-link group flex items-center gap-2 rounded-md">
+            <img src={avatarSrc} alt="" class="footer-avatar size-8 rounded-full object-cover" loading="lazy" decoding="async" aria-hidden="true" data-site-avatar="footer" />
+            <span class="footer-logo h-8 font-bold tracking-tight font-cartograph" style="font-size:20px;line-height:1">{siteName}</span>
+            <span class="sr-only">{siteName}</span>
+          </a>
+          {footer.subtitle && <p class="max-w-xl leading-relaxed text-foreground/58" style="font-size:16px;line-height:1.4">{footer.subtitle}</p>}
+        </div>
+        <nav aria-label="页脚社交" class="flex flex-col items-center gap-2 md:items-end">
+          <p class="tracking-wide text-foreground/48" style="font-size:16px;line-height:1.4">联系方式</p>
+          {hasLinks && (
+            <ul class="flex flex-wrap items-center justify-center gap-2 md:justify-end" role="list">
+              {[...channels, ...groups].map(({ name, icon, href }) => (
+                <li>
+                  {href ? (
+                    <a tabindex="0" href={href} aria-label={name} title={name} target={href.startsWith("http") ? "_blank" : undefined} rel={href.startsWith("http") ? "noopener noreferrer" : undefined} class="footer-social-btn group relative flex size-9 items-center justify-center rounded-xl border border-border/20 bg-muted/20 transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:bg-accent/10 focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none">
+                      {hasIcon(icon) ? <Icon name={icon} /> : <span class="text-xs">{name.slice(0,2)}</span>}
+                      <span class="sr-only">{name}</span>
+                    </a>
+                  ) : (
+                    <span class="footer-social-btn group relative flex size-9 items-center justify-center rounded-xl border border-border/20 bg-muted/20">
+                      {hasIcon(icon) ? <Icon name={icon} /> : <span class="text-xs">{name.slice(0,2)}</span>}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div class="footer-line justify-center text-foreground/52 md:justify-end" style="font-size:16px;line-height:1.4">
+            <a href="/timeline" class="footer-inline-link" style="font-size:16px;line-height:1.4">发展历程</a>
+            <span class="footer-separator" aria-hidden="true"></span>
+            <a href="/privacy" class="footer-inline-link" style="font-size:16px;line-height:1.4">隐私政策</a>
+          </div>
+        </nav>
       </div>
-      {icp && (
-        <a
-          class="site-footer__icp"
-          href="https://beian.miit.gov.cn/"
-          target="_blank"
-          rel="noopener noreferrer nofollow"
-        >
-          <Icon name="shield" size={14} />
-          {icp}
-        </a>
-      )}
-    </div>
-
-    {hasLinks && (
-      <nav class="site-footer__links" aria-label="页脚链接">
-        {channels.map(({ name, icon, href }) => (
-          href ? (
-            <a
-              href={href}
-              target={href.startsWith('http') ? '_blank' : undefined}
-              rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}
-            >
-              {hasIcon(icon) && <Icon name={icon} size={15} />}
-              {name}
+      <div class="h-px w-full bg-linear-to-r from-transparent via-border/25 to-transparent"></div>
+      <div class="grid gap-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-end" data-sync-block="footerBar">
+        <div class="flex flex-col items-center gap-2 text-center md:items-start md:text-start">
+          <p class="footer-line text-foreground/70" style="font-size:16px;line-height:1.4">
+            <i class="fa-regular fa-copyright" aria-hidden="true"></i>
+            <span><span data-copyright-year>{buildYear}</span> {author}</span>
+          </p>
+          {icp && (
+            <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer nofollow" class="footer-inline-link">
+              <Icon name="shield" size={14} /> {icp}
             </a>
-          ) : (
-            <span class="site-footer__item">
-              {hasIcon(icon) && <Icon name={icon} size={15} />}
-              {name}
-            </span>
-          )
-        ))}
-        {groups.length > 0 && (
-          <>
-            <span class="site-footer__sep" aria-hidden="true"></span>
-            {groups.map(({ name, icon, href }) => (
-              href ? (
-                <a
-                  href={href}
-                  target={href.startsWith('http') ? '_blank' : undefined}
-                  rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                >
-                  {hasIcon(icon) && <Icon name={icon} size={15} />}
-                  {name}
-                </a>
-              ) : (
-                <span class="site-footer__item">
-                  {hasIcon(icon) && <Icon name={icon} size={15} />}
-                  {name}
-                </span>
-              )
-            ))}
-          </>
-        )}
-      </nav>
-    )}
-  </div>
-
-  <div class="site-footer__bar" data-sync-block="footerBar">
-    <span>© <span data-copyright-year>{buildYear}</span> {author}</span>
-    {/* 隐私政策 / 发展历程：固定链接，不随后台页脚链接配置变动。
-        它与版权行同属 footerBar 同步区块，所以 blog-render.tsx 的 renderFooterBar 必须同步输出。 */}
-    <a class="site-footer__legal" href="/privacy">隐私政策</a>
-    <a class="site-footer__legal" href="/timeline">发展历程</a>
+          )}
+        </div>
+        <p class="footer-line text-center text-foreground/50 md:text-end" style="font-size:16px;line-height:1.4">由 Astro 驱动 · Powered by Payload</p>
+      </div>
+    </div>
   </div>
 </footer>
 
+<style is:global>
+  /* fuse-footer.css 有 html[data-theme=dark] .footer-logo { filter: invert() }，
+     那本是给图片 logo 用的；本站 logo 是中文文字，反色后变暗融进背景看不清。
+     这里覆盖掉反色，并给足对比度。 */
+  html[data-theme="dark"] .footer-logo,
+  html[data-theme="dark"] .footer-brand-link .footer-logo {
+    filter: none;
+    color: var(--foreground);
+  }
+
+</style>
+
 <script is:inline data-astro-rerun>
   (() => {
-    // 静态产物里的年份是构建时冻结的：这里刷新为当前年份，无副作用。
-    // 年份口径与全站一致按 Asia/Shanghai 定格（访客本地年在跨年窗口会与归档/文章页对不上）。
-    // footerBar 会被后台数据同步整块替换，故同时监听 blog:sync-updated 重打补丁。
     const setYear = () => {
-      const y = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Shanghai', year: 'numeric' }).format(new Date());
-      document.querySelectorAll('[data-copyright-year]').forEach((el) => {
-        el.textContent = y;
-      });
+      const y = new Intl.DateTimeFormat("en", { timeZone: "Asia/Shanghai", year: "numeric" }).format(new Date());
+      document.querySelectorAll("[data-copyright-year]").forEach((el) => { el.textContent = y; });
     };
     setYear();
-
-    /* 动物装饰条浮动定位。
-       页脚在文档末尾，没滚到时这一队动物根本不在视口里 —— 所以未到页脚时
-       把容器切成 fixed 贴住视口底部，等滚到footer 顶边（虚线）再切回absolute 坐线上。
-       判据用 getBoundingClientRect 而非 IntersectionObserver：
-       需要的是 footer 顶边与视口底的距离（连续量），IO 只能给「进/没进」两态，
-       临界点会来回抖。滚动监听走 rAF 节流，且用 passive 免阻塞滚动。 */
-    const pets = document.querySelector('.site-footer__pets');
-    const footer = document.querySelector('.site-footer');
-    let ticking = false;
-
-    const update = () => {
-      ticking = false;
-      if (!pets || !footer) return;
-      // footer 顶边（虚线）在视口内的位置；>= 视口高说明还没滚到
-      const lineTop = footer.getBoundingClientRect().top;
-      const reached = lineTop <= window.innerHeight;
-      pets.classList.toggle('site-footer__pets--floating', !reached);
-    };
-
-    const onScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(update);
-    };
-
-    window.__blogFooterPetsCleanup?.();
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-
-    const cleanup = () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-    };
-    window.__blogFooterPetsCleanup = cleanup;
-
-    // footerBar 会被后台同步整块替换，重跑本脚本时先解绑上一轮的监听，
-    // 否则 astro 的 is:inline + rerun 会让同一条滚动监听叠加多份。
-    // __blogFooterYearCleanup 必须在重跑开头被调用（原先赋值后从未被调，
-    // 上一轮的 sync 监听器会永久残留叠加）。
     window.__blogFooterYearCleanup?.();
-    const onSync = () => {
-      setYear();
-      update();
-    };
-    document.addEventListener('blog:sync-updated', onSync);
-    window.__blogFooterYearCleanup = () => {
-      document.removeEventListener('blog:sync-updated', onSync);
-      cleanup();
-    };
+    const onSync = () => setYear();
+    document.addEventListener("blog:sync-updated", onSync);
+    window.__blogFooterYearCleanup = () => { document.removeEventListener("blog:sync-updated", onSync); };
   })();
 </script>

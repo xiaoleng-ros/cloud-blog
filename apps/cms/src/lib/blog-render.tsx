@@ -18,18 +18,22 @@
 import { getSyncData } from './blog-sync'
 import { getBlock, setBlock } from './sync-cache'
 export { buildSiteIndex } from './render/site-index'
+import {
+  renderNavigationDesktop,
+  renderNavigationMobile,
+} from 'cloud-blog/shared/navigation-render'
 import { getCategories, getTags, getArchiveTotalPages, parseArchivePage } from 'cloud-blog/shared/post-utils'
 import { aboutBlocks } from './render/blocks-about'
 import { archiveBlocks } from './render/blocks-archive'
 import { friendsBlocks } from './render/blocks-friends'
-import { homeBlocks } from './render/blocks-home'
+import { footerBlocks, homeBlocks } from './render/blocks-home'
 import { notesBlocks } from './render/blocks-notes'
 import { postBlocks } from './render/blocks-post'
-import { statsBlocks } from './render/blocks-stats'
 import { tagsIndexBlocks, termBlocks } from './render/blocks-term'
 import type { SyncData } from './render/config'
 import { site } from './render/config'
-import { avatarOf } from './render/site-settings'
+import { aboutAvatarOf, avatarOf, heroAvatarOf } from './render/site-settings'
+import { siteIconUrl } from 'cloud-blog/shared/site-icon'
 import { getPostPath } from './render/util'
 
 export async function resolveLegacyPostPath(pathname: string): Promise<string | null> {
@@ -87,19 +91,51 @@ export async function renderBlocksForPathname(pathname: string): Promise<{
   notFound: boolean
   /**
    * 非 DOM 区块的运行时值（页面脚本按需应用，见 BaseLayout 的 applyRuntime）：
-   * - icon：站点图标地址（favicon / apple-touch，与页脚头像同一条兜底）
+   * - icon / favicon / appleTouchIcon / avatars：站点图标与各页头像的运行时缩略图 URL
+   *   （/api/site-icon/<variant>?v=<siteIcon 指纹>）。后台改了「网站图标」后，
+   *   服务端注入直接改写静态外壳里的 favicon / 头像属性，客户端轮询/SSE 也会
+   *   在数据版本变化时更新这些属性，无需重新部署。
    * - playlist：后台歌单 ID 的「已校验」值；null = 后台留空（前台退回构建期兜底/env），
    *   '' = 明确失效（应隐藏播放器）。非法值不回退 env，与 MusicPlayer 构建期口径一致。
    * 与区块缓存同版本键控：version 变化才重新计算，缓存命中时按同一快照现算（开销可忽略）。
    */
-  runtime: { icon: string; playlist: string | null }
+  runtime: {
+    /** 兼容旧字段：页脚 / 友链小头像（80×80） */
+    icon: string
+    favicon: string
+    appleTouchIcon: string
+    avatars: { hero: string; footer: string; about: string; friends: string }
+    /** 通用站点文本（静态页里带 data-site-text 标记的元素，如关于/时间线/隐私页的作者名） */
+    texts: { siteName: string; siteAuthor: string; siteDescription: string; siteUrl: string; siteHost: string }
+    playlist: string | null
+  }
 }> {
   const snapshot = await getSyncData()
   const version = snapshot.version
 
   const playlistRaw = String(snapshot.settings?.neteasePlaylistId ?? '').trim()
+  const rawIcon = String(snapshot.settings?.siteIcon ?? '').trim()
+  const siteName = snapshot.settings?.siteName ?? site.name
+  const siteAuthor = snapshot.settings?.siteAuthor ?? site.author
+  const siteDescription = snapshot.settings?.siteDescription ?? site.description
+  const siteUrl = (snapshot.settings?.siteUrl ?? '').trim() || site.url
   const runtime = {
     icon: avatarOf(snapshot.settings),
+    favicon: siteIconUrl(rawIcon, 'favicon'),
+    appleTouchIcon: siteIconUrl(rawIcon, 'apple-touch'),
+    avatars: {
+      hero: heroAvatarOf(snapshot.settings),
+      footer: avatarOf(snapshot.settings),
+      about: aboutAvatarOf(snapshot.settings),
+      friends: avatarOf(snapshot.settings),
+    },
+    texts: {
+      siteName,
+      siteAuthor,
+      siteDescription,
+      siteUrl,
+      siteHost: siteUrl.replace(/^https?:\/\//, '').replace(/\/$/, ''),
+    },
     playlist: /^\d+$/.test(playlistRaw) ? playlistRaw : playlistRaw ? '' : null,
   }
 
@@ -119,11 +155,9 @@ export async function renderBlocksForPathname(pathname: string): Promise<{
     friends: snapshot.friends,
     settings: snapshot.settings,
     nav: snapshot.nav,
-    morePanel: snapshot.morePanel,
     mediaAltMap: snapshot.mediaAltMap,
     version,
   }
-  const siteName = snapshot.settings?.siteName ?? site.name
 
   let title: string | null = siteName
   let blocks: Record<string, string | null>
@@ -152,13 +186,10 @@ export async function renderBlocksForPathname(pathname: string): Promise<{
   } else if (path === '/friends/') {
     blocks = await friendsBlocks(ctx)
     title = `友链 - ${siteName}`
-  } else if (path === '/stats/') {
-    blocks = await statsBlocks(ctx)
-    title = `数据统计 - ${siteName}`
   } else if (path === '/tags/') {
     // 必须排在 startsWith('/tags/') 之前：否则标签墙页会落进「标签词条页」的分支
     blocks = await tagsIndexBlocks(ctx)
-    title = `标签 - ${siteName}`
+    title = `标签墙 - ${siteName}`
   } else if (path.startsWith('/categories/')) {
     const term = decodeURIComponent(path.split('/')[2] ?? '')
     blocks = await termBlocks(ctx, path, 'categories')
@@ -171,7 +202,21 @@ export async function renderBlocksForPathname(pathname: string): Promise<{
     notFound = !getTags(ctx.posts).some((t) => t.name === term)
   } else {
     blocks = {}
-    title = siteName
+    // 纯静态页（timeline / privacy / search / addlink …）的 <title> 由各自 Astro 模板决定：
+    // title=null 让 injectSyncBlocks 保持外壳里的 <title> 不动，不能统一改成站点名。
+    title = null
+  }
+
+  // 全站公共区块：所有页面共用同一份顶栏品牌名 / 页脚 / 移动端导航渲染。
+  // 放在 notFound 判定之后注入，避免影响文章/分类/标签 404 判断。
+  // （timeline / privacy 这类纯静态页没有页面专属 blocks，以前整页不同步；
+  //  合并公共区块后它们的页头站点名与页脚也会随后台设置实时更新。）
+  blocks = {
+    ...blocks,
+    brandName: siteName,
+    ...footerBlocks(snapshot.settings),
+    navDesktop: renderNavigationDesktop(ctx.nav, path),
+    navMobile: renderNavigationMobile(ctx.nav, path),
   }
 
   setBlock(path, { version, title, blocks, notFound, ts: Date.now() })

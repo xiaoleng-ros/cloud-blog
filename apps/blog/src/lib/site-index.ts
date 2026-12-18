@@ -53,14 +53,18 @@ function firstLine(body: string): string {
 }
 
 /**
- * 导航之外的常驻页面。不走 getNavItems()——那是顶栏导航项，
- * 统计页只挂在「更多」面板里，不占顶栏位置，但要在站内搜索里能被搜到。
+ * 导航之外的常驻页面。不走 getNavItems()——那是顶栏导航项。
  */
 const EXTRA_PAGES: Array<{ href: string; label: string; keywords: string }> = [
-  { href: '/stats', label: '统计', keywords: '数据 statistics 归档 标签墙' },
+  { href: '/categories', label: '分类', keywords: '分类 categories 目录 主题' },
   { href: '/tags', label: '标签墙', keywords: '标签 tags 分类 cloud 拾取' },
-  { href: '/privacy', label: '隐私政策', keywords: '隐私 privacy 政策 条款 数据 个人信息 合规' },
+  { href: '/addlink', label: '申请友链', keywords: '申请 友链 addlink 交换 友链申请' },
+  { href: '/fcircle', label: '友链朋友圈', keywords: '友链 朋友圈 fcircle 动态 订阅' },
+  { href: '/comment', label: '留言板', keywords: '留言 留言板 comment 评论 反馈' },
+  { href: '/subscribe', label: '订阅', keywords: '订阅 subscribe rss 邮件 更新' },
+  { href: '/rewards', label: '赞助', keywords: '赞助 rewards 打赏 支持 咖啡' },
   { href: '/timeline', label: '发展历程', keywords: '发展 历程 timeline history 成长 更新 进度 沿革 大事记 关于' },
+  { href: '/privacy', label: '隐私政策', keywords: '隐私 privacy 政策 条款 数据 个人信息 合规' },
 ]
 
 function pageEntries(navItems: Array<{ href: string; label: string }> | null): IndexEntry[] {
@@ -84,7 +88,13 @@ function pageEntries(navItems: Array<{ href: string; label: string }> | null): I
     tags: [],
     text: matchField(item.label, item.href, item.keywords),
   }))
-  return [...nav, ...extra]
+  // 顶栏导航与下方常驻页面可能重叠（如友链 / 关于），按 URL 去重，避免搜索出现重复条目
+  const seen = new Set<string>()
+  return [...nav, ...extra].filter((entry) => {
+    if (seen.has(entry.url)) return false
+    seen.add(entry.url)
+    return true
+  })
 }
 
 function postEntries(posts: BlogPost[]): IndexEntry[] {

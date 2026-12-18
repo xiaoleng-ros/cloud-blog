@@ -232,6 +232,67 @@ function findTitleLocation(root: AnyNode): { start: number; end: number } | null
   return walk(root)
 }
 
+/** 站点图标运行时 URL（对应 blog-render.tsx 的 runtime 字段） */
+export interface SiteIconRuntimeAttrs {
+  favicon?: string
+  appleTouchIcon?: string
+  avatars?: Partial<Record<'hero' | 'footer' | 'about' | 'friends', string>>
+}
+
+/**
+ * 把静态外壳里「站点图标 / 头像」元素的属性改成后台最新值。
+ *
+ * 背景：favicon（<link>）与部分头像（<img>）不属于 data-sync-block 的 innerHTML
+ * 区块，区块注入管不到它们的 href/src；但它们同样来自后台 siteIcon，必须
+ * 在后台改图后立即生效。这里给这些元素打上 data-site-icon / data-site-avatar
+ * 标记，在服务端注入时直接替换对应属性（首屏就是新图，不闪烁）；
+ * 客户端轮询/SSE 再按 runtime 做同样的属性更新（页面打开后后台又改图时）。
+ *
+ * 只替换带标记的元素，其它 <img>/<link> 一律不动。
+ */
+export function injectSiteIconAttrs(html: string, icons: SiteIconRuntimeAttrs | null | undefined): string {
+  if (!icons || typeof icons !== 'object') return html
+  const setAttr = (tag: string, attr: string, value: string): string => {
+    const escaped = escapeAttrValue(value)
+    const re = new RegExp(`(\\s${attr}=")[^"]*(")`)
+    if (re.test(tag)) return tag.replace(re, `$1${escaped}$2`)
+    return tag.replace(/\s*\/?>$/, (end) => ` ${attr}="${escaped}"${end}`)
+  }
+  let out = html
+  if (typeof icons.favicon === 'string' && icons.favicon) {
+    out = out.replace(/<link\b[^>]*\bdata-site-icon="favicon"[^>]*>/gi, (tag) => setAttr(tag, 'href', icons.favicon as string))
+  }
+  if (typeof icons.appleTouchIcon === 'string' && icons.appleTouchIcon) {
+    out = out.replace(/<link\b[^>]*\bdata-site-icon="apple-touch"[^>]*>/gi, (tag) =>
+      setAttr(tag, 'href', icons.appleTouchIcon as string),
+    )
+  }
+  const avatars = icons.avatars && typeof icons.avatars === 'object' ? icons.avatars : {}
+  out = out.replace(/<img\b[^>]*\bdata-site-avatar="(hero|footer|about|friends)"[^>]*>/gi, (tag, kind: string) => {
+    const value = (avatars as Record<string, unknown>)[kind]
+    return typeof value === 'string' && value ? setAttr(tag, 'src', value) : tag
+  })
+  return out
+}
+
+/**
+ * 通用站点文本运行时值：把带 data-site-text="<key>" 标记的元素内容替换为最新值。
+ * 用于散落在静态页文案里的站点设置字段（如关于/时间线/隐私页的作者名、站点域名）。
+ * 标记元素只包含纯文本（由模板保证），这里只替换 innerHTML，保留开标签与属性。
+ */
+export function injectSiteTexts(html: string, texts: Record<string, string> | null | undefined): string {
+  if (!texts || typeof texts !== 'object') return html
+  return html.replace(
+    /<([a-zA-Z][\w:-]*)\b[^>]*\bdata-site-text="([\w-]+)"[^>]*>[\s\S]*?<\/\1>/g,
+    (match, tag: string, key: string) => {
+      const value = texts[key]
+      if (typeof value !== 'string') return match
+      const openEnd = match.indexOf('>')
+      return `${match.slice(0, openEnd + 1)}${escapeText(value)}</${tag}>`
+    },
+  )
+}
+
 export interface InjectResult {
   html: string
   /** 成功注入的区块 id */

@@ -1,0 +1,112 @@
+/* 蓝色文档页共享样式：发展历程 / 隐私政策 两页共用。
+   fuse/*.css 在 <head> 以 <link> 后加载且有同名类（.glow-text/.page-hero 等），
+   故整块用 body:has(.info-page) 提权，确保蓝色视觉盖过 fuse 默认样式。 */
+
+body:has(.info-page) {
+  --info-blue: #38bdf8;
+  --info-text: #94a3b8;
+  --info-card: rgba(30, 41, 59, 0.55);
+}
+
+/* 页头（.info-hero）已并入 global.css 的通用 .page-hero 统一蓝色高亮样式，
+   这里只保留蓝色文档正文的配色与排版。 */
+
+body:has(.info-page) .info-doc {
+  width: min(100%, 66rem);
+  max-width: none;
+  margin: 0 auto;
+  padding-top: 0;
+}
+body:has(.info-page) .info-section {
+  margin-bottom: 2.6rem;
+  scroll-margin-top: 6.5rem;
+}
+body:has(.info-page) .info-section__title {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: none;
+  color: var(--info-blue);
+  font-family: var(--font-hand-cn);
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+body:has(.info-page) .info-section__icon { font-size: 1.35rem; }
+body:has(.info-page) .info-paragraph {
+  margin: 0 0 0.8rem;
+  color: var(--text);
+  font-size: 1.25rem;
+  line-height: 2.05;
+}
+
+body:has(.info-page) .info-list {
+  margin: 0 0 0.95rem;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+body:has(.info-page) .info-list > li {
+  position: relative;
+  padding-left: 1.45rem;
+  color: var(--text);
+  font-size: 1.25rem;
+  line-height: 2;
+}
+body:has(.info-page) .info-list > li::before {
+  content: "";
+  position: absolute;
+  left: 0.1rem;
+  top: 0.9em;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--info-blue);
+}
+body:has(.info-page) .info-list--timeline > li {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.7rem;
+}
+body:has(.info-page) .info-date {
+  flex: none;
+  color: var(--info-blue);
+  font-family: var(--font-hand);
+  font-size: 1.2rem;
+  white-space: nowrap;
+}
+body:has(.info-page) .info-text { flex: 1 1 16rem; }
+
+body:has(.info-page) .info-pill {
+  display: inline;
+  padding: 0.06em 0.45em;
+  margin: 0 0.05em;
+  border: 1px solid color-mix(in srgb, var(--info-blue) 55%, transparent);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--info-blue) 8%, transparent);
+  color: var(--info-blue);
+  font-size: 1.05em;
+  white-space: nowrap;
+}
+
+body:has(.info-page) .info-end {
+  margin: 2.6rem 0 0;
+  padding-top: 1.3rem;
+  border-top: 1px solid var(--border);
+  color: var(--info-text);
+  font-size: 1.15rem;
+  line-height: 1.95;
+  font-style: italic;
+}
+
+@media (max-width: 640px) {
+  body:has(.info-page) .info-section__title { font-size: 1.4rem; }
+  body:has(.info-page) .info-paragraph,
+  body:has(.info-page) .info-list > li { font-size: 1.1rem; }
+  body:has(.info-page) .info-list--timeline > li { gap: 0.1rem 0.5rem; }
+}

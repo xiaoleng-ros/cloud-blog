@@ -284,42 +284,94 @@ async function main() {
       data: { ...site, ...hero, socials },
     })
 
-    // 导航已拆分到「导航管理」(navigation) Global
-    // 新版使用结构化数组 topNav / morePanel，不再是 textarea。
+    // 导航已拆分到「导航管理」(navigation) Global，使用统一的一/二级 navItems 层级数组。
     // 仅当后台为空时写入默认值，避免覆盖用户已配置的导航。
     const navGlobal = await payload.findGlobal({ slug: 'navigation' })
-    const hasTopNav = Array.isArray(navGlobal?.topNav) && navGlobal.topNav.length > 0
-    const hasMorePanel = Array.isArray(navGlobal?.morePanel) && navGlobal.morePanel.length > 0
-    if (!hasTopNav || !hasMorePanel) {
+    const hasNavItems =
+      Array.isArray(navGlobal?.navItems) && navGlobal.navItems.length > 0
+    if (!hasNavItems) {
       await payload.updateGlobal({
         slug: 'navigation',
         data: {
-          ...(hasTopNav
-            ? {}
-            : {
-                topNav: [
-                  { label: '首页', href: '/', sort: 0, visible: true },
-                  { label: '随笔', href: '/notes', sort: 1, visible: true },
-                  { label: '归档', href: '/archive', sort: 2, visible: true },
-                  { label: '关于', href: '/about', sort: 3, visible: true },
-                ],
-              }),
-          ...(hasMorePanel
-            ? {}
-            : {
-                morePanel: [
-                  { label: '统计', href: '/stats', icon: 'spark', sort: 0, visible: true },
-                  { label: '标签墙', href: '/tags', icon: 'tag', sort: 1, visible: true },
-                  {
-                    label: 'GitHub',
-                    href: 'https://github.com',
-                    icon: 'github',
-                    external: true,
-                    sort: 2,
-                    visible: true,
-                  },
-                ],
-              }),
+          navItems: [
+            { key: 'home', label: '首页', level: 'primary', nodeType: 'page', href: '/', sort: 0, visible: true },
+            { key: 'notes', label: '随笔', level: 'primary', nodeType: 'page', href: '/notes', sort: 1, visible: true },
+            {
+              key: 'organize',
+              label: '整理',
+              level: 'primary',
+              nodeType: 'group',
+              icon: 'layers',
+              sort: 2,
+              visible: true,
+            },
+            {
+              key: 'archive',
+              label: '归档',
+              level: 'secondary',
+              nodeType: 'page',
+              href: '/archive',
+              parentKey: 'organize',
+              icon: 'archive',
+              sort: 0,
+              visible: true,
+            },
+            {
+              key: 'categories',
+              label: '分类',
+              level: 'secondary',
+              nodeType: 'page',
+              href: '/categories',
+              parentKey: 'organize',
+              icon: 'hash',
+              sort: 1,
+              visible: true,
+            },
+            {
+              key: 'tags',
+              label: '标签墙',
+              level: 'secondary',
+              nodeType: 'page',
+              href: '/tags',
+              parentKey: 'organize',
+              icon: 'tag',
+              sort: 2,
+              visible: true,
+            },
+            {
+              key: 'navigate',
+              label: '导航',
+              level: 'primary',
+              nodeType: 'group',
+              icon: 'compass',
+              sort: 3,
+              visible: true,
+            },
+            {
+              key: 'github',
+              label: 'GitHub',
+              level: 'secondary',
+              nodeType: 'external',
+              href: 'https://github.com/xiaoleng-ros/cloud-blog',
+              parentKey: 'navigate',
+              icon: 'github',
+              sort: 0,
+              visible: true,
+            },
+            {
+              key: 'travel',
+              label: '旅行',
+              level: 'secondary',
+              nodeType: 'external',
+              href: 'https://travel.iceuu.icu/',
+              parentKey: 'navigate',
+              icon: 'globe',
+              sort: 1,
+              visible: true,
+            },
+            { key: 'friends', label: '友链', level: 'primary', nodeType: 'page', href: '/friends', sort: 4, visible: true },
+            { key: 'about', label: '关于', level: 'primary', nodeType: 'page', href: '/about', sort: 5, visible: true },
+          ],
         },
       })
     }

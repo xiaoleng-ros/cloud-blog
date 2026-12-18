@@ -58,7 +58,7 @@ const API_PATHS = [
  * 9527 上被 CMS 直接服务的前台静态页（列表页是运行时注入的，首次访问要付费）。
  * 用户从 9527 浏览前台时，这些是高频入口；冷渲染实测单页 0.3~1.5s（编译另计）。
  */
-const BLOG_PATHS = ['/', '/stats', '/notes', '/about', '/tags', '/search', '/archive']
+const BLOG_PATHS = ['/', '/notes', '/about', '/tags', '/search', '/archive']
 
 /**
  * 评论区（Waline 进程内接管）首屏接口。

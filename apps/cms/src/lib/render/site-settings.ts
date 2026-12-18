@@ -5,7 +5,7 @@
  * （对照脚本：apps/cms/scripts/verify-render-parity.mjs）。
  */
 
-import { safeHref } from 'cloud-blog/shared/html-safety'
+import { siteIconUrl } from 'cloud-blog/shared/site-icon'
 import { parseFreeTextLines } from 'cloud-blog/shared/free-text-lines'
 import {
   footerIconFor,
@@ -97,19 +97,29 @@ export function icpOf(settings: SyncData['settings'] | null | undefined): string
 }
 
 /**
- * 页脚头像 / favicon：统一用构建期生成的小尺寸产物（optimize-site-icons.mjs），
- * 不引用后台 siteIcon 原图（实测 2.38MB PNG，会把首屏优化打穿）。
- * 与 Footer.astro / BaseLayout.astro 的静态侧保持同一口径；后台改图后需重新部署。
+ * 站点图标 / 头像（页脚、关于页、首页 Hero）：统一走运行时缩略图端点
+ * /api/site-icon/<variant>（见 apps/cms/src/app/api/site-icon/[variant]/route.ts）。
  *
- * ⚠️ 那些产物在 `apps/blog/dist/avatars/`，只有 `astro build` 之后才存在。
- * 开发环境没有 dist，返回写死路径就是裂图 —— dev 下回退后台「网站图标」（数据库真图），
- * 让本地也能看到自己的头像。
+ * 旧实现返回构建期静态小图（optimize-site-icons.mjs 产物），后台改了 siteIcon
+ * 必须重新部署才会生效；现在 URL 带 siteIcon 指纹，后台换图后同步机制会把
+ * 新 URL 推到所有页面，立即生效，且仍只加载对应尺寸的小图（不加载 2MB 原图）。
+ * 与 Astro 模板侧共用 cloud-blog/shared/site-icon 的同一套 URL 规则。
  */
 
+/** 页脚 / 友链信息小头像（80×80 WebP）；siteIcon 留空时回退默认头像 */
 export function avatarOf(settings: SyncData['settings'] | null | undefined): string {
-  if (process.env.NODE_ENV === 'production') return '/avatars/avatar-80.webp'
-  const icon = String(settings?.siteIcon ?? '').trim()
-  return icon ? safeHref(icon, '/avatars/avatar.png') : '/avatars/avatar.png'
+  return siteIconUrl(settings?.siteIcon, 'avatar-sm')
+}
+
+/** 首页 Hero 头像（400×400 WebP）；后台留空则返回空串（与模板一致：不渲染 <img>） */
+export function heroAvatarOf(settings: SyncData['settings'] | null | undefined): string {
+  const raw = String(settings?.siteIcon ?? '').trim()
+  return raw ? siteIconUrl(raw, 'avatar-lg') : ''
+}
+
+/** 关于页头像（320×320 WebP）；siteIcon 留空时回退默认头像 */
+export function aboutAvatarOf(settings: SyncData['settings'] | null | undefined): string {
+  return siteIconUrl(settings?.siteIcon, 'avatar-md')
 }
 
 /**

@@ -15,7 +15,6 @@ import { FeishuLoginLink as FeishuLoginLink_0f328b3dd0359a00a9fa353533b9b593 } f
 import { LoginBrand as LoginBrand_6a9d4450ccefb77d748f6fa2e00f2590 } from '../../../../src/admin/components/LoginBrand.tsx'
 import { AdminShell as AdminShell_f209b93b646b4cabbc227d16b216c7fb } from '../../../../src/admin/shell/AdminShell.tsx'
 import { DashboardView as DashboardView_1b3552f3c55b03dbdd4b9732a8e74d1d } from '../../../../src/admin/views/DashboardView.tsx'
-import { AccountView as AccountView_b1e2354f00c039951dd0009e54fea135 } from '../../../../src/admin/views/AccountView.tsx'
 import { PostComposeView as PostComposeView_c48bc1412d48efbcf260795811a628d2 } from '../../../../src/admin/views/write/PostComposeView.tsx'
 import { NoteComposeView as NoteComposeView_af4b37b184560c1455536f139ac92696 } from '../../../../src/admin/views/write/NoteComposeView.tsx'
 import { DraftsView as DraftsView_e8ffb8e11909aedb00bac5188e12dcc7 } from '../../../../src/admin/views/drafts/DraftsView.tsx'
@@ -46,7 +45,6 @@ export const importMap = {
   "/src/admin/components/LoginBrand.tsx#LoginBrand": LoginBrand_6a9d4450ccefb77d748f6fa2e00f2590,
   "/src/admin/shell/AdminShell.tsx#AdminShell": AdminShell_f209b93b646b4cabbc227d16b216c7fb,
   "/src/admin/views/DashboardView.tsx#DashboardView": DashboardView_1b3552f3c55b03dbdd4b9732a8e74d1d,
-  "/src/admin/views/AccountView.tsx#AccountView": AccountView_b1e2354f00c039951dd0009e54fea135,
   "/src/admin/views/write/PostComposeView.tsx#PostComposeView": PostComposeView_c48bc1412d48efbcf260795811a628d2,
   "/src/admin/views/write/NoteComposeView.tsx#NoteComposeView": NoteComposeView_af4b37b184560c1455536f139ac92696,
   "/src/admin/views/drafts/DraftsView.tsx#DraftsView": DraftsView_e8ffb8e11909aedb00bac5188e12dcc7,

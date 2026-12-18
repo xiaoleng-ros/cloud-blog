@@ -47,11 +47,23 @@ const STATIC_SYNC_PATHS = new Set([
   '/notes',
   '/archive',
   '/about',
+  // 分类索引页（/categories）：无页面专属同步区块，但共用公共区块与运行时站点值
+  '/categories',
   // 友链页：列表与页头计数都由后台数据决定
   '/friends',
-  // 标签墙 / 统计页有同步区块（标签计数、概览卡、逐年列表）
+  // 标签墙有同步区块（标签计数）
   '/tags',
-  '/stats',
+  // 纯静态文案页：没有页面专属区块，但共用页头站点名 / 页脚 / 站点图标运行时值，
+  // 且部分文案带 data-site-text 标记（作者名、站点域名），必须允许客户端同步。
+  '/timeline',
+  '/privacy',
+  '/addlink',
+  '/fcircle',
+  '/rewards',
+  '/search',
+  '/subscribe',
+  '/projects',
+  '/comment',
 ])
 const DYNAMIC_SYNC_PATH_PATTERNS = [
   /^\/posts\/[^/]+\/[^/]+$/, // 文章详情：/posts/{分类名}/{数字ID}

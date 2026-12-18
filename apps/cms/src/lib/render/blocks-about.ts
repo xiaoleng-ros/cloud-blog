@@ -17,7 +17,7 @@ import {
 } from 'cloud-blog/shared/about-format'
 import { OFFLINE_ABOUT } from 'cloud-blog/shared/site-defaults'
 import { sortPosts, toShanghaiParts } from 'cloud-blog/shared/post-utils'
-import { footerBlocks, renderMorePanel, renderNavLinks } from './blocks-home'
+import { footerBlocks } from './blocks-home'
 import type { SyncData } from './config'
 import { site } from './config'
 import { iconSvg } from './icons'
@@ -65,41 +65,46 @@ export function renderSkillRing(skill: SkillItem): string {
 </div>`
 }
 
+/** 关于页头部（锚点 about.astro 的 div[data-sync-block="aboutHero"]）：
+ *  作者名 / 文章数 / 起始年份随后台设置与文章实时更新。 */
+
+export function renderAboutHero(
+  settings: SyncData['settings'] | null | undefined,
+  postCount: number,
+  firstYear: number,
+): string {
+  const authorName = settings?.siteAuthor ?? '我'
+  return `<h1 class="info-hero__title">关于</h1>
+        <p class="info-hero__desc">这里是${escapeHtml(authorName)}的自我介绍，也是这个博客会持续记录的内容。</p>
+        <div class="info-hero__facts">
+          <span>${postCount} 篇文章</span>
+          <span>写于 ${firstYear} 至今</span>
+          <span>全站由 AI 开发</span>
+        </div>`
+}
+
 /** 关于页顶部内容（锚点 about.astro 的 section[data-sync-block="aboutProfile"]） */
 
 export function renderAboutProfile(about: AboutData, postCount: number, firstYear: number): string {
-  const paragraphsHtml = about.paragraphs.map((p) => `<p class="about__text">${p}</p>`).join('')
+  const paragraphsHtml = about.paragraphs.map((p) => `<p class="info-paragraph">${p}</p>`).join("\n")
   const notesHtml = about.notes
     .map((n) => {
       const color = resolveAboutColor(n.color)
-      return `<div class="about__note"${color ? ` style="--note-color: ${escapeAttr(color)}"` : ''}>
-    <span class="about__note-tape" aria-hidden="true"></span>
-    <strong>${escapeHtml(n.title)}</strong>
-    <span>${escapeHtml(n.subtitle)}</span>
-  </div>`
+      return `<div class="about-note"${color ? ` style="--note-color: ${escapeAttr(color)}"` : ""}>
+  <strong>${escapeHtml(n.title)}</strong>${n.subtitle ? `\n  <span>${escapeHtml(n.subtitle)}</span>` : ""}
+</div>`
     })
-    .join('')
-  // 「ABOUT / 关于我 / 简介行」按用户要求写死（原字段已删）；结构与 about.astro 逐字对齐
-  const introHtml = `<div class="about__intro-card">
-    <span class="about__eyebrow">ABOUT</span>
-    <h1 id="about-heading" class="about__lead">关于我</h1>
-    ${paragraphsHtml}
-    <div class="about__facts"><span class="about__fact">${postCount} 篇文章</span><span class="about__fact">写于 ${firstYear} 至今</span><span class="about__fact">全站由 AI 开发</span></div>
-  </div>`
-  const notesSection = about.notes.length > 0 ? `<div class="about__notes">${notesHtml}</div>` : ''
-
-  return `${introHtml}
-  ${notesSection}`
+    .join("\n")
+  const notesSection = about.notes.length > 0 ? `<div class="about-notes">\n${notesHtml}\n</div>` : ""
+  return `${paragraphsHtml}${notesSection ? `\n${notesSection}` : ""}`
 }
 
 /** 关于页技能环内容（锚点 about.astro 的 section[data-sync-block="aboutSkills"]） */
 
 export function renderAboutSkills(skills: SkillItem[]): string {
-  if (skills.length === 0) return ''
-  return `<div class="section__header">
-    <h2 id="skills-heading">我的小本领</h2>
-  </div>
-  <div class="skill-grid">${skills.map(renderSkillRing).join('')}</div>`
+  if (skills.length === 0) return ""
+  return `<h2 class="info-section__title" id="skills-heading"><span class="info-section__icon" aria-hidden="true">🎯</span>技能与工具</h2>
+<div class="skill-grid">${skills.map(renderSkillRing).join("")}</div>`
 }
 
 /** 实心星星图标（项目 Star 数） */
@@ -186,13 +191,13 @@ export function renderAboutProjects(projects: ProjectEntry[]): string {
         ? `<section class="proj-section" aria-labelledby="${projectGroupDomId(group.title, index)}">
   <div class="proj-section__head">
     <h2 class="proj-section__label" id="${projectGroupDomId(group.title, index)}">${escapeHtml(group.title)}</h2>
-    <p class="proj-section__desc">${escapeHtml(group.description)}</p>
+    ${group.description ? `<p class="proj-section__desc">${escapeHtml(group.description)}</p>` : ""}
   </div>
-  <div class="proj-grid">${group.items.map((item) => renderProject(item)).join('')}</div>
+  <div class="proj-grid">${group.items.map((item) => renderProject(item)).join("")}</div>
 </section>`
-        : '',
+        : "",
     )
-    .join('')
+    .join("")
   return sections
 }
 
@@ -215,9 +220,8 @@ export async function aboutBlocks(ctx: SyncData): Promise<Record<string, string 
 
   return {
     brandName: siteName,
-    navLinks: renderNavLinks(ctx.nav, '/about'),
-    morePanel: renderMorePanel(ctx.morePanel),
     ...footerBlocks(settings),
+    aboutHero: renderAboutHero(settings, postCount, firstYear),
     aboutProfile: renderAboutProfile(about, postCount, firstYear),
     aboutSkills: renderAboutSkills(about.skills),
     aboutProjects: renderAboutProjects(ctx.projects),

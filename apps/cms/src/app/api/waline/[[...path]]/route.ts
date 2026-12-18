@@ -1,6 +1,7 @@
 import {
   createComment,
   deleteComment,
+  dislikeComment,
   getCounter,
   likeComment,
   listComments,
@@ -171,6 +172,13 @@ async function handleCore(request: Request): Promise<Response> {
         const unlike = raw === -1 || raw < 0
         const newLike = await likeComment(id, unlike)
         return ok({ like: newLike })
+      }
+      // 反对：body 里有 dislike 字段且非管理员（与 like 同口径）
+      if (body.dislike !== undefined && !auth.ok) {
+        const raw = Number(body.dislike)
+        const undo = raw === -1 || raw < 0
+        const newDislike = await dislikeComment(id, undo)
+        return ok({ dislike: newDislike })
       }
       // 管理员更新
       if (!auth.ok) {

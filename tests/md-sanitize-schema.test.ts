@@ -110,6 +110,18 @@ describe('净化：javascript: 与协议伪装', () => {
     assert.doesNotMatch(out, /data:text\/html/i)
   })
 
+  test('导航分组按钮与移动端折叠项保留 button / details 及 aria / --i 语义', () => {
+    const out = render(
+      '<button type="button" class="nav-link" aria-haspopup="true" aria-expanded="false"><span>整理</span></button>' +
+        '<details class="mobile-nav-group" style="--i:2"><summary class="mobile-nav-group-trigger"><i class="fa-solid" aria-hidden="true"></i><span>整理</span></summary></details>',
+    )
+    assert.match(out, /<button[^>]*type="button"/)
+    assert.match(out, /aria-haspopup="true"/)
+    assert.match(out, /aria-expanded="false"/)
+    assert.match(out, /<details[^>]*style="--i:2"/)
+    assert.match(out, /<i[^>]*aria-hidden="true"/)
+  })
+
   test('style 属性里的危险 CSS 值被 mdStyleGuard 剥掉', () => {
     const out = render(
       '<img src="https://a.com/x.png" style="background:url(javascript:alert(1));width:expression(alert(1))">',
@@ -172,6 +184,13 @@ describe('getMdSanitizeLists：与 buildMdSanitizeSchema 同源', () => {
     assert.ok(lists.attributes['*'].includes('class'))
     assert.ok(lists.attributes.td.includes('colspan'))
     assert.ok(lists.attributes.iframe.includes('referrerpolicy'))
+    // 导航客户端同步净化依赖这些语义属性存活
+    assert.ok(lists.attributes.a.includes('aria-current'))
+    assert.ok(lists.attributes.button.includes('aria-haspopup'))
+    assert.ok(lists.attributes.button.includes('aria-expanded'))
+    assert.ok(lists.attributes.i.includes('aria-hidden'))
+    assert.ok(lists.attributes.li.includes('aria-hidden'))
+    assert.ok(lists.attributes.details.includes('style'))
   })
 })
 

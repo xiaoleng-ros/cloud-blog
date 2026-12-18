@@ -134,8 +134,8 @@ import { KIND_ICON, KIND_ORDER } from '../lib/search-match';
 
     if (state.entries === null) {
       results.innerHTML = state.failed
-        ? `${escapeHtml('索引没加载出来，')}<a class="palette__link" href="/search">试试搜索页</a>`
-        : escapeHtml('正在加载索引…');
+        ? `<div class="palette__empty"><p>索引没加载出来</p><a class="palette__link" href="/search">去搜索页试试</a></div>`
+        : `<div class="palette__empty"><p>正在加载站内索引…</p></div>`;
       collapse();
       return;
     }
@@ -146,13 +146,13 @@ import { KIND_ICON, KIND_ORDER } from '../lib/search-match';
     if (terms.length === 0) {
       // 空输入 = 站内导览：先把页面那一组列出来（对齐参考图的形态）
       const pages = entriesOfKind(state.entries, 'page');
-      markup = pages
-        .map((entry, index) => rowMarkup({ entry, score: 0 }, [], index))
-        .join('');
+      markup =
+        `<p class="palette__group">站内导览</p>` +
+        pages.map((entry, index) => rowMarkup({ entry, score: 0 }, [], index)).join('');
     } else {
       const groups = groupHits(searchEntries(state.entries, query));
       if (groups.length === 0) {
-        results.innerHTML = escapeHtml('没找到相关内容，换个词试试。');
+        results.innerHTML = `<div class="palette__empty"><p>没找到与「${escapeHtml(query.trim())}」相关的内容</p><span>换个关键词再试试</span></div>`;
         collapse();
         return;
       }
