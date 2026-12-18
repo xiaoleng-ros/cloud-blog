@@ -36,7 +36,17 @@ SOFTWARE.
 
 ---
 
-## 2. ThriveX-Blog — 版式参考 + 素材（GPL-3.0）
+## 2. blog.liushen.fun — Fuse 设计系统复刻（原站未声明开源许可）
+
+- 来源：<https://blog.liushen.fun/>
+- 用途：
+  1. **静态样式复刻**：`apps/blog/public/fuse/` 下的 CSS 与本地化字体（`Wotfard` / `Sriracha` / `Cartograph CF` / `Cascadia Code` 等）复刻自该站的 Fuse 设计系统，含基础变量、去 scope 补丁、深色主题、卡片、标签墙、友链墙、页脚等样式；
+  2. **页面结构参考**：首页 Hero、分类页、标签墙、文章页、友链页的版式对齐该站。
+- 许可：该站未在页面声明开源许可，版权归原作者所有。本项目仅复刻其**视觉风格与静态样式**用于个人博客，未复制其业务逻辑或服务端代码；若原作者认为不妥，可联系移除相关资源。
+
+---
+
+## 3. ThriveX-Blog — 版式参考 + 素材（GPL-3.0）
 
 - 来源：<https://github.com/LiuYuYang01/ThriveX-Blog>
 - 用途：
@@ -46,6 +56,6 @@ SOFTWARE.
 
 ---
 
-## 3. 其余第三方依赖
+## 4. 其余第三方依赖
 
 `apps/blog`、`apps/cms` 的 `package.json` / lockfile 中列出的依赖（Astro、Payload CMS、Next.js、React、Waline、patch-package 等）各自遵循其原始许可，均未修改其许可条款。

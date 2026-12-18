@@ -182,7 +182,8 @@ npm config set registry https://registry.npmmirror.com
 本项目以 **GPL-3.0** ⚖️ 开源（见仓库根目录 [LICENSE](../../LICENSE)）。
 
 前台基底来自 [**clay-blog**](https://github.com/laogou717/clay-blog)（MIT，© laogou717），本项目在其之上重构；
-另有部分版式参考 [**ThriveX-Blog**](https://github.com/LiuYuYang01/ThriveX-Blog)（GPL-3.0），
+Fuse 设计系统（`public/fuse/` 的 CSS 与字体、页面版式）复刻自 [**blog.liushen.fun**](https://blog.liushen.fun/)；
+另有部分版式与交互参考 [**ThriveX-Blog**](https://github.com/LiuYuYang01/ThriveX-Blog)（GPL-3.0），
 页脚动物插画即取自该项目 —— 完整署名见 [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md)。
 
 ---
