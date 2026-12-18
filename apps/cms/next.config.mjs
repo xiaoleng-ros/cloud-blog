@@ -6,6 +6,43 @@ import { withPayload } from '@payloadcms/next/withPayload'
 import { CSP_HEADER_NAME, CSP_POLICY } from './csp-policy.mjs'
 
 /**
+ * 从 Next 服务端追踪产物里排除的目录（EdgeOne 云函数包 128MiB 硬限额）。
+ * 判据：SSR 运行时不会 require；对应的浏览器资源由 next build 编译进 .next/static
+ * 或由 public/ 静态层直出，不依赖函数包里的原件。
+ */
+const TRACE_EXCLUDES = [
+  'node_modules/@esbuild/**',
+  'node_modules/esbuild/**',
+  'node_modules/esbuild-register/**',
+  'node_modules/next/dist/compiled/@vercel/og/**',
+  // Next 内嵌的图像优化原生库（next/node_modules/@img，glibc+musl 双份 ~37MB）。
+  // images.unoptimized=true → next 自带 image-optimizer 永不加载 sharp，运行时零引用；
+  // payload 的 sharp 走顶层 node_modules/sharp，不受影响。
+  'node_modules/next/node_modules/@img/**',
+  // musl（Alpine）专用原生二进制 ~26MB：EdgeOne Node Functions 跑官方 Node 构建
+  // （glibc 发行版），运行时 detect-libc 判定 glibc，只可能加载 linux-x64-gnu 变体。
+  // （npm 因 @img/@libsql 的 package.json 不区分 libc，会把两套都装上。）
+  'node_modules/@img/sharp-libvips-linuxmusl-x64/**',
+  'node_modules/@img/sharp-linuxmusl-x64/**',
+  'node_modules/@libsql/linux-x64-musl/**',
+  // drizzle-kit 只在 dev（schema push / 迁移生成）用到：payload 的
+  // requireDrizzleKit() 是惰性 createRequire，生产跑预生成 migrations 数组，
+  // 从不调用它（@payloadcms/drizzle 的调用点全在 pushDevSchema / 迁移生成链路）。
+  // 整包排除后其哈希死链由 buildCommand 的 find -xtype l -delete 清理。
+  'node_modules/drizzle-kit/**',
+  // 字体包：@fontsource 的 woff/woff2 已由 next build 编译进 .next/static（走静态 CDN），
+  // SSR 端不会直接读 node_modules 里的原件；中文字体分片尤其大（曾 ~70MiB）。
+  'node_modules/@fontsource/**',
+  // Monaco 编辑器：@payloadcms/ui 的 CodeEditor 在 client chunk 里用，SSR 端不 require；
+  // 本项目后台未使用 Code 字段，浏览器端也不需要它参与首屏。
+  'node_modules/monaco-editor/**',
+  'node_modules/@monaco-editor/**',
+  // vditor 编辑器运行时资源（lute/mermaid/graphviz/echarts 等 ~10MiB）由浏览器
+  // 按需从 /vditor/dist/* 加载，EdgeOne 静态层直出即可，SSR 函数无需持有副本。
+  'public/vditor/**',
+]
+
+/**
  * @type {import('next').NextConfig}
  *
  * ⚠️ dev 模式关闭 StrictMode 的原因：
@@ -88,40 +125,13 @@ const nextConfig = {
   // realpath ENOENT 构建失败（2026-10-12 首次排除 drizzle-kit 时实际翻过车）。
   // 解法：buildCommand 末尾 `find .next -xtype l -delete` 先清死链，再交给插件打包。
   // （符号链接解引用后包内会有双份：drizzle-kit 本体 + 链接副本，共 ~36MB。）
+  // EdgeOne 云函数包 128MiB 硬限额：以下目录对 SSR 运行时零价值，统一从追踪产物排除。
+  // 本地实测追踪清单 114MiB（含 Windows 原生二进制），EdgeOne Linux 曾达 178MiB，
+  // 主因是 @fontsource/noto-sans-sc 的 1836 个字体分片（~70MiB）被 CSS import
+  // 拖进函数包 —— 已从 layout.tsx 移除该 import（中文改走系统字体栈）。
   outputFileTracingExcludes: {
-    '*': [
-      'node_modules/@esbuild/**',
-      'node_modules/esbuild/**',
-      'node_modules/esbuild-register/**',
-      'node_modules/next/dist/compiled/@vercel/og/**',
-      // Next 内嵌的图像优化原生库（next/node_modules/@img，glibc+musl 双份 ~37MB）。
-      // images.unoptimized=true → next 自带 image-optimizer 永不加载 sharp，运行时零引用；
-      // payload 的 sharp 走顶层 node_modules/sharp，不受影响。
-      'node_modules/next/node_modules/@img/**',
-      // musl（Alpine）专用原生二进制 ~26MB：EdgeOne Node Functions 跑官方 Node 构建
-      // （文档指定的 20.18.0 / 22.11.0 均为 glibc 发行版），运行时 detect-libc 判定
-      // glibc，只可能加载 linux-x64-gnu 变体；musl 变体在该运行时永远用不到。
-      // （npm 因 @img/@libsql 的 package.json 不区分 libc，会把两套都装上。）
-      'node_modules/@img/sharp-libvips-linuxmusl-x64/**',
-      'node_modules/@img/sharp-linuxmusl-x64/**',
-      'node_modules/@libsql/linux-x64-musl/**',
-      // drizzle-kit 只在 dev（schema push / 迁移生成）用到：payload 的
-      // requireDrizzleKit() 是惰性 createRequire，生产跑预生成 migrations 数组，
-      // 从不调用它（@payloadcms/drizzle 的调用点全在 pushDevSchema / 迁移生成链路）。
-      // 整包排除后其哈希死链由 buildCommand 的 find -xtype l -delete 清理。
-      'node_modules/drizzle-kit/**',
-    ],
-    '/*': [
-      'node_modules/@esbuild/**',
-      'node_modules/esbuild/**',
-      'node_modules/esbuild-register/**',
-      'node_modules/next/dist/compiled/@vercel/og/**',
-      'node_modules/next/node_modules/@img/**',
-      'node_modules/@img/sharp-libvips-linuxmusl-x64/**',
-      'node_modules/@img/sharp-linuxmusl-x64/**',
-      'node_modules/@libsql/linux-x64-musl/**',
-      'node_modules/drizzle-kit/**',
-    ],
+    '*': TRACE_EXCLUDES,
+    '/*': TRACE_EXCLUDES,
   },
   // 安全响应头：对全部路由（含 Payload 后台 /admin 与 /api）统一加，均为无副作用基线项：
   //   - nosniff：禁止 MIME 嗅探；Payload 各资源都带正确 Content-Type，不会被误判拦截。

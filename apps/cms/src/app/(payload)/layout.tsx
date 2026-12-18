@@ -2,14 +2,15 @@
 import config from '@payload-config'
 import '@payloadcms/next/css'
 // 本地字体包（不依赖 Google CDN，国内访问稳定）：
-// Inter = 西文 UI 主体，Noto Sans SC = 中文，JetBrains Mono = 数字/等宽标签
+// Inter = 西文 UI 主体，JetBrains Mono = 数字/等宽标签。
+// 中文改用系统字体栈（admin-liquid-glass.css 的 --font-body 已含
+// -apple-system / BlinkMacSystemFont / Segoe UI 兜底）：原先引入的
+// @fontsource/noto-sans-sc 含 1836 个分片共 ~70MiB，被 opennextjs 的
+// 追踪收进 SSR 函数包，把 EdgeOne 128MiB 限额直接顶爆（实测 178MiB）。
 import '@fontsource/inter/400.css'
 import '@fontsource/inter/500.css'
 import '@fontsource/inter/600.css'
 import '@fontsource/inter/700.css'
-import '@fontsource/noto-sans-sc/400.css'
-import '@fontsource/noto-sans-sc/500.css'
-import '@fontsource/noto-sans-sc/700.css'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
 import './admin-theme.css' // 组件层（蓝色系令牌 + Payload 控件与自定义视图样式）
