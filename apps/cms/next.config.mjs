@@ -9,34 +9,45 @@ import { CSP_HEADER_NAME, CSP_POLICY } from './csp-policy.mjs'
  * 从 Next 服务端追踪产物里排除的目录（EdgeOne 云函数包 128MiB 硬限额）。
  * 判据：SSR 运行时不会 require；对应的浏览器资源由 next build 编译进 .next/static
  * 或由 public/ 静态层直出，不依赖函数包里的原件。
+ *
+ * ⚠️ outputFileTracingExcludes 的路径是**相对当前应用目录**（apps/cms）解析的，
+ * 而本仓库依赖被 npm workspaces 提升到了 monorepo 根的 node_modules ——
+ * 只写 `node_modules/xxx` 会解析成 `apps/cms/node_modules/xxx`，永远匹配不到
+ * 根目录里的真实文件（之前整组排除规则因此完全没生效，standalone 里仍有
+ * drizzle-kit 17.9MiB、@esbuild 11.2MiB 等）。这里同时写两种路径。
  */
+const rootOrLocal = (pattern) => [`node_modules/${pattern}`, `../../node_modules/${pattern}`]
+
 const TRACE_EXCLUDES = [
-  'node_modules/@esbuild/**',
-  'node_modules/esbuild/**',
-  'node_modules/esbuild-register/**',
-  'node_modules/next/dist/compiled/@vercel/og/**',
+  // esbuild 平台二进制只在构建期用；运行时不加载（esbuild 本体 0.1MiB 保留）
+  ...rootOrLocal('@esbuild/**'),
+  ...rootOrLocal('next/dist/compiled/@vercel/og/**'),
   // Next 内嵌的图像优化原生库（next/node_modules/@img，glibc+musl 双份 ~37MB）。
   // images.unoptimized=true → next 自带 image-optimizer 永不加载 sharp，运行时零引用；
   // payload 的 sharp 走顶层 node_modules/sharp，不受影响。
-  'node_modules/next/node_modules/@img/**',
+  ...rootOrLocal('next/node_modules/@img/**'),
   // musl（Alpine）专用原生二进制 ~26MB：EdgeOne Node Functions 跑官方 Node 构建
   // （glibc 发行版），运行时 detect-libc 判定 glibc，只可能加载 linux-x64-gnu 变体。
   // （npm 因 @img/@libsql 的 package.json 不区分 libc，会把两套都装上。）
-  'node_modules/@img/sharp-libvips-linuxmusl-x64/**',
-  'node_modules/@img/sharp-linuxmusl-x64/**',
-  'node_modules/@libsql/linux-x64-musl/**',
+  ...rootOrLocal('@img/sharp-libvips-linuxmusl-x64/**'),
+  ...rootOrLocal('@img/sharp-linuxmusl-x64/**'),
+  ...rootOrLocal('@img/sharp-wasm32/**'),
+  // SQLite 适配器只在本地/开发兜底使用（生产强制 postgres，见 payload.config.ts 的
+  // loadSqliteAdapter 运行时按需加载）；@libsql 原生包在 Linux 上 ~8.6MiB，不进生产包。
+  ...rootOrLocal('@libsql/**'),
+  ...rootOrLocal('@payloadcms/db-sqlite/**'),
   // drizzle-kit 只在 dev（schema push / 迁移生成）用到：payload 的
   // requireDrizzleKit() 是惰性 createRequire，生产跑预生成 migrations 数组，
   // 从不调用它（@payloadcms/drizzle 的调用点全在 pushDevSchema / 迁移生成链路）。
   // 整包排除后其哈希死链由 buildCommand 的 find -xtype l -delete 清理。
-  'node_modules/drizzle-kit/**',
+  ...rootOrLocal('drizzle-kit/**'),
   // 字体包：@fontsource 的 woff/woff2 已由 next build 编译进 .next/static（走静态 CDN），
   // SSR 端不会直接读 node_modules 里的原件；中文字体分片尤其大（曾 ~70MiB）。
-  'node_modules/@fontsource/**',
+  ...rootOrLocal('@fontsource/**'),
   // Monaco 编辑器：@payloadcms/ui 的 CodeEditor 在 client chunk 里用，SSR 端不 require；
   // 本项目后台未使用 Code 字段，浏览器端也不需要它参与首屏。
-  'node_modules/monaco-editor/**',
-  'node_modules/@monaco-editor/**',
+  ...rootOrLocal('monaco-editor/**'),
+  ...rootOrLocal('@monaco-editor/**'),
   // vditor 编辑器运行时资源（lute/mermaid/graphviz/echarts 等 ~10MiB）由浏览器
   // 按需从 /vditor/dist/* 加载，EdgeOne 静态层直出即可，SSR 函数无需持有副本。
   'public/vditor/**',

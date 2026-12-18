@@ -1,7 +1,9 @@
-// 注意：两个数据库适配器都必须静态导入，让 webpack 打包进产物。
-// 之前用动态 import + webpackIgnore 导致包不进产物，EdgeOne 运行时报 ERR_MODULE_NOT_FOUND。
+// 生产环境强制 postgres（见下方 fail-fast），只有本地开发兜底才可能走 SQLite。
+// sqlite 适配器改为「变量拼接的运行时 require」：不写静态 import，避免 Next 的
+// 文件追踪把 @payloadcms/db-sqlite 与 @libsql/linux-x64-gnu（~8.6MiB）打进
+// EdgeOne 生产函数包；本地 DATABASE_DRIVER 非 postgres 时仍可从 node_modules 正常加载。
 import { postgresAdapter } from '@payloadcms/db-postgres'
-import { sqliteAdapter } from '@payloadcms/db-sqlite'
+import { createRequire } from 'node:module'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { s3Storage } from '@payloadcms/storage-s3'
 import { zh } from '@payloadcms/translations/languages/zh'
@@ -429,6 +431,15 @@ if (IS_PRODUCTION && (DATABASE_DRIVER !== 'postgres' || !PG_URL)) {
   throw new Error('[payload] 生产环境必须使用 PostgreSQL（DATABASE_DRIVER=postgres + POSTGRES_URL）')
 }
 
+/** 仅本地/开发（非 postgres 驱动）按需加载 sqlite 适配器，生产不执行 */
+function loadSqliteAdapter(): typeof import('@payloadcms/db-sqlite').sqliteAdapter {
+  // 从项目根（cwd = apps/cms）解析，Node 会沿目录向上找到 workspace 根的 node_modules；
+  // 不用 import.meta.url（Next 打包后它指向虚拟 chunk，开发模式下解析会失败）。
+  const req = createRequire(path.join(process.cwd(), 'package.json'))
+  const mod = req(['@payloadcms', 'db-sqlite'].join('/')) as typeof import('@payloadcms/db-sqlite')
+  return mod.sqliteAdapter
+}
+
 const db =
   DATABASE_DRIVER === 'postgres'
     ? postgresAdapter({
@@ -460,7 +471,7 @@ const db =
         // 部署后这里会在启动时自动补跑。
         prodMigrations: migrations,
       })
-    : sqliteAdapter({
+    : loadSqliteAdapter()({
         // SQLite 分支仅为本地/开发兜底：feishu_open_id 部分唯一索引迁移只挂 PG（见 20261002 迁移），
         // 生产已由上方 fail-fast 强制 postgres，不会再走到这里。
         client: {

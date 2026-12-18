@@ -12,7 +12,8 @@ import remarkRehype from 'remark-rehype'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import rehypeStringify from 'rehype-stringify'
-import { createHighlighter } from 'shiki'
+import { createHighlighterCore, type HighlighterCore } from 'shiki/core'
+import { createOnigurumaEngine } from 'shiki/engine/oniguruma'
 import remarkLegacyShortcodes from 'cloud-blog/shared/remark-legacy-shortcodes.mjs'
 import rehypeLegacyShortcodes from 'cloud-blog/shared/rehype-legacy-shortcodes.mjs'
 import { createRehypeImgAttrs } from 'cloud-blog/shared/rehype-img-attrs.mjs'
@@ -53,13 +54,56 @@ export const SHIKI_LANGS = [
   'plaintext',
 ]
 
-export let highlighterPromise: Promise<Awaited<ReturnType<typeof createHighlighter>>> | null = null
+/**
+ * 按需加载的语言模块：只打包上面 SHIKI_LANGS 用到的语法，而不是 `shiki` 默认
+ * bundled 入口会把 @shikijs/langs 全部 361 种语言（8.2MiB）都追踪进 SSR 函数包。
+ * bash / sh / shell 是 shellscript 的别名；plaintext 是 shiki 内置特殊语言，无需加载。
+ */
+const SHIKI_LANG_LOADERS: Record<string, () => Promise<any>> = {
+  javascript: () => import('@shikijs/langs/javascript'),
+  typescript: () => import('@shikijs/langs/typescript'),
+  jsx: () => import('@shikijs/langs/jsx'),
+  tsx: () => import('@shikijs/langs/tsx'),
+  html: () => import('@shikijs/langs/html'),
+  css: () => import('@shikijs/langs/css'),
+  scss: () => import('@shikijs/langs/scss'),
+  json: () => import('@shikijs/langs/json'),
+  shellscript: () => import('@shikijs/langs/shellscript'),
+  python: () => import('@shikijs/langs/python'),
+  sql: () => import('@shikijs/langs/sql'),
+  markdown: () => import('@shikijs/langs/markdown'),
+  yaml: () => import('@shikijs/langs/yaml'),
+  xml: () => import('@shikijs/langs/xml'),
+  diff: () => import('@shikijs/langs/diff'),
+  go: () => import('@shikijs/langs/go'),
+  rust: () => import('@shikijs/langs/rust'),
+  java: () => import('@shikijs/langs/java'),
+  c: () => import('@shikijs/langs/c'),
+  cpp: () => import('@shikijs/langs/cpp'),
+  dockerfile: () => import('@shikijs/langs/dockerfile'),
+  makefile: () => import('@shikijs/langs/makefile'),
+  graphql: () => import('@shikijs/langs/graphql'),
+}
+
+const SHIKI_LANG_ALIASES: Record<string, string> = {
+  bash: 'shellscript',
+  sh: 'shellscript',
+  shell: 'shellscript',
+}
+
+export let highlighterPromise: Promise<HighlighterCore> | null = null
 
 export function getHighlighter() {
   if (!highlighterPromise) {
-    highlighterPromise = createHighlighter({
-      themes: ['github-dark'],
-      langs: SHIKI_LANGS,
+    const langs = Array.from(
+      new Set(
+        SHIKI_LANGS.map((lang) => SHIKI_LANG_ALIASES[lang] ?? lang).filter((lang) => SHIKI_LANG_LOADERS[lang]),
+      ),
+    )
+    highlighterPromise = createHighlighterCore({
+      themes: [import('@shikijs/themes/github-dark')],
+      langs: langs.map((lang) => SHIKI_LANG_LOADERS[lang]()),
+      engine: createOnigurumaEngine(import('shiki/wasm')),
     }).catch((err) => {
       highlighterPromise = null
       throw err
