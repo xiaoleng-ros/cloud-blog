@@ -321,6 +321,70 @@ const routeMotion = {
       })();
     </script>
     <script is:inline>
+      // ── 流量数据卡真实数值填充（全局唯一脚本）──
+      // 为什么不放在 TrafficStats.astro 组件里：blog-sync 会用 replaceChildren 整块替换
+      // siteAge 右侧栏，块内 <script> 会被净化丢弃、也不会执行。全局脚本统一负责
+      // 首屏/换页拉取 + 区块替换后补刷，未配置 EdgeOne 密钥时隐藏卡片。
+      (() => {
+        window.__refreshTrafficCard = () => {
+          fetch('/api/edgeone-traffic', { headers: { Accept: 'application/json' } })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data) => {
+              document.querySelectorAll('[data-traffic-card]').forEach((card) => {
+                if (!data || data.available !== true) { card.style.display = 'none'; return; }
+                card.style.display = '';
+
+                // 流量数字 + 自适应单位（GB / MB / KB）
+                const bytes = Number(data.trafficBytes ?? 0);
+                let value = '0'; let unit = 'KB';
+                if (bytes >= 1e9) { value = (bytes / 1e9).toFixed(2); unit = 'GB'; }
+                else if (bytes >= 1e6) { value = (bytes / 1e6).toFixed(1); unit = 'MB'; }
+                else { value = (bytes / 1e3).toFixed(0); unit = 'KB'; }
+                const valueEl = card.querySelector('[data-traffic-value]');
+                const unitEl = card.querySelector('[data-traffic-unit]');
+                if (valueEl) valueEl.textContent = value;
+                if (unitEl) unitEl.textContent = unit;
+
+                const reqEl = card.querySelector('[data-traffic-req]');
+                if (reqEl) reqEl.textContent = Number(data.requests ?? 0).toLocaleString('zh-CN');
+                const avgEl = card.querySelector('[data-traffic-avg]');
+                const avgMs = Number(data.avgTimeMs ?? 0);
+                // EdgeOne 部分套餐不提供平均耗时指标（返回 0），此时显示占位符而不是误导性的 0 ms
+                if (avgEl) avgEl.textContent = avgMs > 0 ? avgMs + ' ms' : '—';
+
+                // 折线图：把逐小时流量点映射进 viewBox 0..300 × 80（线区约 y=20..70）
+                const points = Array.isArray(data.points) ? data.points : [];
+                const line = card.querySelector('[data-traffic-line]');
+                if (line) {
+                  if (points.length >= 2) {
+                    const max = Math.max(...points.map((p) => p.bytes), 1);
+                    const step = 300 / (points.length - 1);
+                    const mapped = points.map((p, i) => {
+                      const x = (i * step).toFixed(1);
+                      const y = (70 - (p.bytes / max) * 50).toFixed(1);
+                      return x + ',' + y;
+                    });
+                    line.setAttribute('points', mapped.join(' '));
+                  } else {
+                    line.setAttribute('points', '');
+                  }
+                }
+
+                const badge = card.querySelector('[data-traffic-badge]');
+                if (badge && data.updatedAt) {
+                  const stamp = new Date(data.updatedAt);
+                  if (!Number.isNaN(stamp.getTime())) {
+                    badge.title = '数据统计到 ' + stamp.toLocaleString('zh-CN', { hour12: false });
+                  }
+                }
+              });
+            })
+            .catch(() => {});
+        };
+        document.addEventListener('astro:page-load', () => window.__refreshTrafficCard());
+      })();
+    </script>
+    <script is:inline>
       // ── 导航可靠性加固（仅 dev 体验；prod 静态产物不走 ClientRouter 的 fetch 路径）──
       //
       // 根因：ClientRouter 的 fetchHTML 无超时；Vite dev SSR 冷编译一条未访问过的路由
@@ -1224,6 +1288,8 @@ const routeMotion = {
             node.classList.add('is-revealed');
             node.dataset.revealed = '1';
           });
+          // 右侧栏（siteAge 区块）被整块替换后，新 DOM 里的流量卡要重新拉真实数值
+          if (id === 'siteAge') window.__refreshTrafficCard?.();
           return true;
         };
 

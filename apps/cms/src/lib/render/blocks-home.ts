@@ -203,7 +203,7 @@ export function renderSiteAge(
   posts: MdEntry[] = [],
 ): string {
   // 网站信息卡的数据：文章数/字数走真实统计（与前台 SiteInfoCard.astro 同源），
-  // 访客数/访问量暂无接口，先留占位值。
+  // 访客数/访问量暂不显示（等百度数据导出 API 开通后接真实数据再恢复）。
   const siteStats = buildSiteStats(posts)
   const latestStamp = posts[0]?.data?.date ? new Date(posts[0].data.date).getTime() : Number.NaN
   const daysSince = Number.isNaN(latestStamp)
@@ -235,7 +235,9 @@ export function renderSiteAge(
       </div>
     </section>`
     : ''
-  // siteAge 锚点（aside）的 innerHTML = SiteAge 卡片包装 + 访客问候卡 + 流量占位卡（与 index.astro 逐字对齐）
+  // siteAge 锚点（aside）的 innerHTML = SiteAge 卡片包装 + 访客问候卡 + 流量数据卡 + 网站信息卡（与 index.astro 逐字对齐）。
+  // 注意：流量数据卡这里只输出占位 DOM（数值由前台全局脚本实时请求 /api/edgeone-traffic 填充），
+  // 绝不能在这里写死数值——否则 blog-sync 覆盖区块时会把线上卡片刷成假数据。
   return `<div data-fuse-site-age class="app-card app-card-glow card-glow mb-6 p-4">
   ${siteAgeHtml}
 </div>
@@ -245,12 +247,12 @@ export function renderSiteAge(
     ${renderVisitorGreeting()}
   </div>
 </div>
-<div class="traffic-card app-card app-card-glow card-glow mb-6 p-4">
+<div class="traffic-card app-card app-card-glow card-glow mb-6 p-4" data-traffic-card>
   <div class="card-glow-effect" aria-hidden="true"></div>
   <div class="relative z-5">
     <div class="mb-3 flex items-center justify-between">
       <div class="flex items-center gap-2"><i class="fa-solid fa-chart-line text-accent"></i><h3 class="text-[1rem] font-bold">流量数据</h3></div>
-      <span class="traffic-badge">已更新</span>
+      <span class="traffic-badge" data-traffic-badge>已更新</span>
     </div>
     <p class="traffic-sub">近 24 小时 CDN 流量</p>
     <div class="traffic-chart">
@@ -258,16 +260,16 @@ export function renderSiteAge(
         <line x1="0" y1="20" x2="300" y2="20" class="traffic-grid"/>
         <line x1="0" y1="40" x2="300" y2="40" class="traffic-grid"/>
         <line x1="0" y1="60" x2="300" y2="60" class="traffic-grid"/>
-        <polyline class="traffic-line" points="0,55 20,50 40,58 60,45 80,18 100,35 120,50 140,48 160,55 180,42 200,55 220,48 240,52 260,50 280,55 300,52" fill="none"/>
+        <polyline class="traffic-line" data-traffic-line points="" fill="none"/>
       </svg>
     </div>
     <div class="traffic-total">
       <span class="traffic-label">流量</span>
-      <span class="traffic-value">1.3 <b>GB</b></span>
+      <span class="traffic-value"><span data-traffic-value>—</span> <b data-traffic-unit>GB</b></span>
     </div>
     <div class="traffic-stats">
-      <div class="traffic-stat"><span class="traffic-stat-label">请求数</span><span class="traffic-stat-val">20,638</span></div>
-      <div class="traffic-stat"><span class="traffic-stat-label">平均耗时</span><span class="traffic-stat-val">49 ms</span></div>
+      <div class="traffic-stat"><span class="traffic-stat-label">请求数</span><span class="traffic-stat-val" data-traffic-req>—</span></div>
+      <div class="traffic-stat"><span class="traffic-stat-label">平均耗时</span><span class="traffic-stat-val" data-traffic-avg>—</span></div>
     </div>
   </div>
 </div>
@@ -278,8 +280,6 @@ export function renderSiteAge(
     <ul class="traffic-info-list">
       <li><span>文章数目</span><b>${siteStats.postCount}</b></li>
       <li><span>本站总字数</span><b>${siteStats.wordCount.toLocaleString('zh-CN')}</b></li>
-      <li><span>本站访客数</span><b>96900</b></li>
-      <li><span>本站访问量</span><b>325962</b></li>
       <li><span>最后更新时间</span><b>${lastUpdated}</b></li>
     </ul>
   </div>
