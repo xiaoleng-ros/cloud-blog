@@ -25,12 +25,15 @@ import { Users } from './collections/Users'
 import { Navigation } from './globals/Navigation'
 import { SiteSettings } from './globals/SiteSettings'
 import { AiModels } from './globals/AiModels'
+import { Analytics } from './globals/Analytics'
 // 迁移必须静态导入：一是让 webpack 打进 EdgeOne 运行产物（动态 import 不会被打包），
 // 二是供 prodMigrations 在生产启动时自动补跑未执行的迁移（见下方 postgresAdapter）。
 import { migrations } from './migrations'
 // Postgres 连接串 / TLS 方案的唯一收敛点（含 2026-10-12 全站 500 的成因说明）
 import { resolvePgTls } from './lib/pg-tls'
 import { resolveStorageConfig } from './lib/supabase-storage'
+import { smtpEmailAdapter } from './lib/smtp-mailer'
+import { startBaiduTokenAutoRenew } from './lib/baidu-tongji'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -483,6 +486,29 @@ const db =
       })
 
 export default buildConfig({
+  /**
+   * 本地 dev 启动预热：把 pg 池内连接一次性「并行」建好。
+   * 实测跨公网连 Supabase，单条 TCP+TLS+认证握手约 1.2~4s，默认按需串行建连时
+   * 首批 3 个请求会依次等 3 次握手（3~12s）。onInit 时并发打出 PG_POOL_MAX 条 SELECT 1，
+   * 让所有连接在同一个握手窗口内建立完成（总耗时≈单次握手），启动后请求直接复用常驻连接。
+   * 不改池上限：本地 3 条是为线上会话池（pool_size=15）预留配额的安全值。
+   */
+  // 邮件发送：动态读取后台「统计分析 → 邮件发送」保存的 SMTP 配置（保存即生效，无需重启）
+  email: smtpEmailAdapter,
+  onInit: async (payload) => {
+    // 百度统计 Access Token 自动续期定时器（生产与本地 dev 都需要）
+    startBaiduTokenAutoRenew()
+    if (DATABASE_DRIVER !== 'postgres' || process.env.NODE_ENV === 'production') return
+    const pool = (payload.db as unknown as { pool?: { query: (sql: string) => Promise<unknown> } }).pool
+    if (!pool || !pgTls.host) return
+    const startedAt = Date.now()
+    try {
+      await Promise.all(Array.from({ length: PG_POOL_MAX }, () => pool.query('SELECT 1')))
+      console.log(`[payload] dev 连接池预热完成（${PG_POOL_MAX} 条并行建连，耗时 ${Date.now() - startedAt}ms）`)
+    } catch (err) {
+      console.warn('[payload] dev 连接池预热失败（不影响正常启动）:', (err as Error).message)
+    }
+  },
   admin: {
     user: Users.slug, // 后台登录使用 users 集合
     // 明暗双主题：交给 Payload 内置 ThemeProvider（cookie + html[data-theme]）
@@ -560,6 +586,12 @@ export default buildConfig({
           path: '/ai-models',
           meta: { title: 'AI 模型' },
         },
+        // 统计分析管理：第三方统计平台代码卡片式管理（路由 /admin/analytics）
+        analytics: {
+          Component: '/src/admin/views/analytics/AnalyticsView.tsx#AnalyticsView',
+          path: '/analytics',
+          meta: { title: '统计分析' },
+        },
       },
     },
     // 自定义 favicon（浏览器标签页图标，统一使用透明底深色云）
@@ -585,7 +617,7 @@ export default buildConfig({
   },
   // 数据模型：文章、随笔、分类、标签、图片、项目、友链、用户 + 站点设置/导航管理单例
   collections: [Posts, Notes, Categories, Tags, Media, Projects, Friends, Users],
-  globals: [SiteSettings, Navigation, AiModels],
+  globals: [SiteSettings, Navigation, AiModels, Analytics],
   // 富文本编辑器
   editor: lexicalEditor(),
   // 加密密钥（必须与 .env 中的 PAYLOAD_SECRET 一致，上方已校验非空）

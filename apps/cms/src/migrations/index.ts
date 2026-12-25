@@ -24,6 +24,8 @@ import * as migration_20261119_000000_add_notes_description from './20261119_000
 import * as migration_20261128_000000_add_description_model from './20261128_000000_add_description_model';
 import * as migration_20261128_120000_add_posts_slug from './20261128_120000_add_posts_slug';
 import * as migration_20261218_000000_navigation_hierarchy from './20261218_000000_navigation_hierarchy';
+import * as migration_20261224_000000_add_analytics_global from './20261224_000000_add_analytics_global';
+import * as migration_20261225_000000_add_third_party_to_analytics from './20261225_000000_add_third_party_to_analytics';
 
 export const migrations = [
   {
@@ -155,5 +157,15 @@ export const migrations = [
     up: migration_20261218_000000_navigation_hierarchy.up,
     down: migration_20261218_000000_navigation_hierarchy.down,
     name: '20261218_000000_navigation_hierarchy'
+  },
+  {
+    up: migration_20261224_000000_add_analytics_global.up,
+    down: migration_20261224_000000_add_analytics_global.down,
+    name: '20261224_000000_add_analytics_global'
+  },
+  {
+    up: migration_20261225_000000_add_third_party_to_analytics.up,
+    down: migration_20261225_000000_add_third_party_to_analytics.down,
+    name: '20261225_000000_add_third_party_to_analytics'
   },
 ];

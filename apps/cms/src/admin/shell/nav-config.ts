@@ -22,6 +22,7 @@ export type ShellIconKey =
   | 'changelog'
   | 'workbench'
   | 'ai'
+  | 'analytics'
   | 'account'
 
 export type NavItem = {
@@ -92,6 +93,12 @@ export const navSections: NavSection[] = [
         path: '/ai-models',
         icon: 'ai',
         keywords: 'ai model modelle xinghao siliconflow deepseek openai',
+      },
+      {
+        label: '统计分析',
+        path: '/analytics',
+        icon: 'analytics',
+        keywords: 'analytics statistics tongji pv uv baidu ga clarity umami 51la',
       },
       { label: '站点设置', path: '/globals/site-settings', icon: 'settings', keywords: 'settings site shezhi' },
       // 更新日志：GitHub 贡献热力图 + 三个仓库的近期提交（紧挨站点设置，同属「系统」）

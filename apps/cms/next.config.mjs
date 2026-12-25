@@ -64,6 +64,8 @@ const TRACE_EXCLUDES = [
  */
 const nextConfig = {
   reactStrictMode: false,
+  // Next 16 dev 默认只放行 localhost，导致用 127.0.0.1 打开后台时 /_next/hmr 握手被 401 拦截。
+  allowedDevOrigins: ['127.0.0.1'],
   // 评论服务已切换为自写 waline-server.ts（pg 直连 wl_* 表），不再依赖 @waline/vercel。
   // 保留 ip2region 为 external：它有原生 .xdb 二进制数据文件，打包器静态分析会碎。
   //

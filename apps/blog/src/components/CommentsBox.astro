@@ -8,8 +8,21 @@ import '@waline/client/meta';
 ---
 
 <section class="cbox" data-cbox>
+  <!-- hCaptcha 人机验证容器：后台开启后才显示并渲染，未开启时完全隐藏不占位 -->
+  <div class="cbox-hcaptcha" data-c-hcaptcha hidden></div>
   <div data-c-mount></div>
 </section>
+
+<style>
+  .cbox-hcaptcha {
+    margin: 0 0 14px;
+    display: flex;
+    justify-content: flex-start;
+  }
+  .cbox-hcaptcha[hidden] {
+    display: none;
+  }
+</style>
 
 <script>
   import { init, type WalineEmojiPresets, type WalineImageUploader } from '@waline/client';
@@ -103,6 +116,137 @@ import '@waline/client/meta';
 
   let activeRoot: Element | null = null;
   let cleanup = () => {};
+
+  // ==================== hCaptcha 人机验证集成 ====================
+  // 配置来自后台「统计分析 → hCaptcha」（GET /api/hcaptcha-runtime，dev 由 Astro 代理到 CMS）。
+  // 仅当后台开启且密钥齐全时加载官方脚本；通过包装 window.fetch 把 hcaptchaToken 注入
+  // POST /api/comment 的 JSON body（不用自定义请求头，避免 dev 跨端口预检失败）。
+  interface HCaptchaApi {
+    render: (container: HTMLElement, params: Record<string, unknown>) => number;
+    getResponse: (id: number) => string;
+    execute: (id: number) => Promise<string>;
+    reset: (id: number) => void;
+  }
+
+  const hcaptchaWin = window as unknown as {
+    hcaptcha?: HCaptchaApi;
+    __cboxHcaptchaScriptPromise?: Promise<HCaptchaApi>;
+    __cboxHcaptchaFetchPatched?: boolean;
+  };
+
+  const hcaptchaSession: {
+    enabled: boolean;
+    root: HTMLElement | null;
+    widgetId: number | null;
+  } = { enabled: false, root: null, widgetId: null };
+
+  /** 加载 hCaptcha 官方 JS（全局只加载一次） */
+  const loadHcaptchaScript = (): Promise<HCaptchaApi> => {
+    if (hcaptchaWin.hcaptcha) return Promise.resolve(hcaptchaWin.hcaptcha);
+    if (hcaptchaWin.__cboxHcaptchaScriptPromise) return hcaptchaWin.__cboxHcaptchaScriptPromise;
+    hcaptchaWin.__cboxHcaptchaScriptPromise = new Promise<HCaptchaApi>((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://js.hcaptcha.com/1/api.js?render=explicit';
+      s.async = true;
+      s.defer = true;
+      s.onload = () => {
+        if (hcaptchaWin.hcaptcha) resolve(hcaptchaWin.hcaptcha);
+        else reject(new Error('人机验证脚本加载异常'));
+      };
+      s.onerror = () => reject(new Error('人机验证脚本加载失败，请检查网络后刷新重试'));
+      document.head.appendChild(s);
+    });
+    return hcaptchaWin.__cboxHcaptchaScriptPromise;
+  };
+
+  /** 取当前可用 token：已勾选直接取；未完成时弹出官方验证框等用户完成 */
+  const ensureHcaptchaToken = async (): Promise<string> => {
+    const api = hcaptchaWin.hcaptcha;
+    if (!api || hcaptchaSession.widgetId === null) throw new Error('人机验证组件尚未加载完成，请稍后再试');
+    const existing = api.getResponse(hcaptchaSession.widgetId);
+    if (existing) return existing;
+    try {
+      const token = await api.execute(hcaptchaSession.widgetId);
+      if (token) return token;
+    } catch {
+      /* 用户关闭验证框或验证失败走下面统一提示 */
+    }
+    throw new Error('请先完成人机验证');
+  };
+
+  // 全局只挂一次 fetch 拦截：同时覆盖 Waline 主输入框提交和自定义「独立回复框」提交
+  if (!hcaptchaWin.__cboxHcaptchaFetchPatched) {
+    hcaptchaWin.__cboxHcaptchaFetchPatched = true;
+    const rawFetch = window.fetch.bind(window);
+    window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const method = (init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+      const isCommentPost = method === 'POST' && /\/api\/comment(?:\?|$)/.test(url);
+      if (!hcaptchaSession.enabled || !isCommentPost) return rawFetch(input, init);
+
+      const token = await ensureHcaptchaToken();
+      let nextBody = init?.body;
+      try {
+        const parsed = typeof nextBody === 'string' ? (JSON.parse(nextBody) as Record<string, unknown>) : {};
+        nextBody = JSON.stringify({ ...parsed, hcaptchaToken: token });
+      } catch {
+        /* 非 JSON body 时原样透传，由服务端拒绝并提示 */
+      }
+      try {
+        return await rawFetch(input, { ...init, body: nextBody });
+      } finally {
+        // 一次性 token 用后即重置，下一次提交重新验证
+        if (hcaptchaWin.hcaptcha && hcaptchaSession.widgetId !== null) {
+          hcaptchaWin.hcaptcha.reset(hcaptchaSession.widgetId);
+        }
+      }
+    };
+  }
+
+  /**
+   * 在指定评论区容器挂载 hCaptcha（未开启则不显示、不加载外链脚本）
+   * @param root - 当前页面的 [data-cbox] 容器
+   */
+  const mountHcaptcha = async (root: HTMLElement): Promise<void> => {
+    try {
+      const res = await fetch('/api/hcaptcha-runtime', { headers: { Accept: 'application/json' } });
+      if (!res.ok) return;
+      const cfg = (await res.json()) as { enabled?: boolean; siteKey?: string };
+      // 异步返回时用户可能已切走页面，确保仍挂在当前评论区上
+      if (!cfg.enabled || !cfg.siteKey || activeRoot !== root) return;
+
+      const box = root.querySelector<HTMLElement>('[data-c-hcaptcha]');
+      if (!box) return;
+      box.innerHTML = '';
+      box.hidden = false;
+
+      await loadHcaptchaScript();
+      if (!hcaptchaWin.hcaptcha || activeRoot !== root) return;
+      hcaptchaSession.root = root;
+      hcaptchaSession.widgetId = hcaptchaWin.hcaptcha.render(box, {
+        sitekey: cfg.siteKey,
+        callback: () => {},
+      });
+      hcaptchaSession.enabled = true;
+    } catch {
+      // 网络异常时不阻塞正常评论（服务端仍会按配置校验并给出明确提示）
+      hcaptchaSession.enabled = false;
+    }
+  };
+
+  /** 切页或评论区销毁时重置 hCaptcha 会话状态 */
+  const resetHcaptcha = () => {
+    if (hcaptchaSession.root) {
+      const box = hcaptchaSession.root.querySelector<HTMLElement>('[data-c-hcaptcha]');
+      if (box) {
+        box.hidden = true;
+        box.innerHTML = '';
+      }
+    }
+    hcaptchaSession.enabled = false;
+    hcaptchaSession.root = null;
+    hcaptchaSession.widgetId = null;
+  };
 
   /** 读取 Waline 登录用户（游客时为 {}），提交回复时带上 token */
   const walineUser = (): { token?: string; nick?: string; mail?: string; link?: string } => {
@@ -476,12 +620,14 @@ import '@waline/client/meta';
       { rootMargin: '400px' },
     );
     io.observe(root);
+    void mountHcaptcha(root);
     cleanup = () => {
       io.disconnect();
       emptySweeper?.disconnect();
       emptySweeper = null;
       instance?.destroy();
       instance = null;
+      resetHcaptcha();
     };
   };
 

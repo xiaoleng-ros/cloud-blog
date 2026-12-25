@@ -103,11 +103,13 @@ export interface Config {
     'site-settings': SiteSetting;
     navigation: Navigation;
     'ai-models': AiModel;
+    analytics: Analytics;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     navigation: NavigationSelect<false> | NavigationSelect<true>;
     'ai-models': AiModelsSelect<false> | AiModelsSelect<true>;
+    analytics: AnalyticsSelect<false> | AnalyticsSelect<true>;
   };
   locale: null;
   widgets: {
@@ -812,6 +814,41 @@ export interface AiModel {
   createdAt?: string | null;
 }
 /**
+ * 维护第三方流量统计平台代码，启用后自动注入博客前台 <head>。
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "analytics".
+ */
+export interface Analytics {
+  id: number;
+  /**
+   * 由「统计分析」页面维护，一般不用手动改
+   */
+  items?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * 由「统计分析」页面维护：百度统计、SMTP、文件存储与 hCaptcha
+   */
+  thirdParty?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -870,6 +907,17 @@ export interface NavigationSelect<T extends boolean = true> {
  */
 export interface AiModelsSelect<T extends boolean = true> {
   providers?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "analytics_select".
+ */
+export interface AnalyticsSelect<T extends boolean = true> {
+  items?: T;
+  thirdParty?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

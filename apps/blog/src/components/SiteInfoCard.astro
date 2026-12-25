@@ -3,8 +3,8 @@ import { getCollection } from 'astro:content';
 import { buildSiteStats } from 'cloud-blog/shared/site-stats';
 import { sortPosts } from '../lib/posts';
 
-// 网站信息卡（右侧栏）—— 文章数/字数走真实数据（后台内容集合），
-// 访客数/访问量目前是占位值，后续接真实统计接口。
+// 网站信息卡（右侧栏）—— 文章数/字数/更新时间走真实数据（后台内容集合）。
+// 访客数/访问量暂不显示：等百度「数据导出 API」开通（日 PV > 100）后接真实数据再恢复。
 const posts = sortPosts(await getCollection('posts'));
 const stats = buildSiteStats(posts);
 
@@ -24,8 +24,6 @@ const lastUpdated = daysSince === null ? '—' : daysSince === 0 ? '今天' : `$
     <ul class="traffic-info-list">
       <li><span>文章数目</span><b>{stats.postCount}</b></li>
       <li><span>本站总字数</span><b>{stats.wordCount.toLocaleString('zh-CN')}</b></li>
-      <li><span>本站访客数</span><b>96900</b></li>
-      <li><span>本站访问量</span><b>325962</b></li>
       <li><span>最后更新时间</span><b>{lastUpdated}</b></li>
     </ul>
   </div>

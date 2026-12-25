@@ -1,14 +1,15 @@
 ---
-// 流量数据卡（右侧栏）—— 目前是占位数据，后续接真实 CDN 统计接口。
-// 抽成组件是为了首页与文章详情页共用同一份结构与样式。
+// 流量数据卡（右侧栏）—— 近 24 小时 EdgeOne CDN 真实流量。
+// 数字由浏览器端 fetch /api/edgeone-traffic 动态填充（后台 lib/edgeone-stats.ts 调腾讯云 API）。
+// 未配置 EdgeOne API 密钥或查询失败时，后端返回 available:false，脚本隐藏整张卡片（不留假数据）。
 ---
 
-<div class="traffic-card app-card app-card-glow card-glow mb-6 p-4">
+<div class="traffic-card app-card app-card-glow card-glow mb-6 p-4" data-traffic-card>
   <div class="card-glow-effect" aria-hidden="true"></div>
   <div class="relative z-5">
     <div class="mb-3 flex items-center justify-between">
       <div class="flex items-center gap-2"><i class="fa-solid fa-chart-line text-accent"></i><h3 class="text-[1rem] font-bold">流量数据</h3></div>
-      <span class="traffic-badge">已更新</span>
+      <span class="traffic-badge" data-traffic-badge>已更新</span>
     </div>
     <p class="traffic-sub">近 24 小时 CDN 流量</p>
     <div class="traffic-chart">
@@ -16,16 +17,75 @@
         <line x1="0" y1="20" x2="300" y2="20" class="traffic-grid"/>
         <line x1="0" y1="40" x2="300" y2="40" class="traffic-grid"/>
         <line x1="0" y1="60" x2="300" y2="60" class="traffic-grid"/>
-        <polyline class="traffic-line" points="0,55 20,50 40,58 60,45 80,18 100,35 120,50 140,48 160,55 180,42 200,55 220,48 240,52 260,50 280,55 300,52" fill="none"/>
+        <polyline class="traffic-line" data-traffic-line points="" fill="none"/>
       </svg>
     </div>
     <div class="traffic-total">
       <span class="traffic-label">流量</span>
-      <span class="traffic-value">1.3 <b>GB</b></span>
+      <span class="traffic-value"><span data-traffic-value>—</span> <b data-traffic-unit>GB</b></span>
     </div>
     <div class="traffic-stats">
-      <div class="traffic-stat"><span class="traffic-stat-label">请求数</span><span class="traffic-stat-val">20,638</span></div>
-      <div class="traffic-stat"><span class="traffic-stat-label">平均耗时</span><span class="traffic-stat-val">49 ms</span></div>
+      <div class="traffic-stat"><span class="traffic-stat-label">请求数</span><span class="traffic-stat-val" data-traffic-req>—</span></div>
+      <div class="traffic-stat"><span class="traffic-stat-label">平均耗时</span><span class="traffic-stat-val" data-traffic-avg>—</span></div>
     </div>
   </div>
 </div>
+
+<script is:inline data-astro-rerun>
+  // 真实流量填充：后台 10 分钟缓存一层，这里每次进页拉一次即可。
+  // data-astro-rerun 保证 ClientRouter 换页回到本卡时重新取最新值。
+  (() => {
+    fetch('/api/edgeone-traffic', { headers: { Accept: 'application/json' } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const card = document.querySelector('[data-traffic-card]');
+        if (!card) return;
+        if (!data || data.available !== true) { card.style.display = 'none'; return; }
+
+        // 流量数字 + 自适应单位（GB / MB / KB）
+        const bytes = Number(data.trafficBytes ?? 0);
+        let value = '0'; let unit = 'KB';
+        if (bytes >= 1e9) { value = (bytes / 1e9).toFixed(2); unit = 'GB'; }
+        else if (bytes >= 1e6) { value = (bytes / 1e6).toFixed(1); unit = 'MB'; }
+        else { value = (bytes / 1e3).toFixed(0); unit = 'KB'; }
+        const valueEl = card.querySelector('[data-traffic-value]');
+        const unitEl = card.querySelector('[data-traffic-unit]');
+        if (valueEl) valueEl.textContent = value;
+        if (unitEl) unitEl.textContent = unit;
+
+        const reqEl = card.querySelector('[data-traffic-req]');
+        if (reqEl) reqEl.textContent = Number(data.requests ?? 0).toLocaleString('zh-CN');
+        const avgEl = card.querySelector('[data-traffic-avg]');
+        const avgMs = Number(data.avgTimeMs ?? 0);
+        // EdgeOne 部分套餐不提供平均耗时指标（返回 0），此时显示占位符而不是误导性的 0 ms
+        if (avgEl) avgEl.textContent = avgMs > 0 ? avgMs + ' ms' : '—';
+
+        // 折线图：把逐小时流量点映射进 viewBox 0..300 × 80（线区约 y=20..70）
+        const points = Array.isArray(data.points) ? data.points : [];
+        const line = card.querySelector('[data-traffic-line]');
+        if (line) {
+          if (points.length >= 2) {
+            const max = Math.max(...points.map((p) => p.bytes), 1);
+            const step = 300 / (points.length - 1);
+            const mapped = points.map((p, i) => {
+              const x = (i * step).toFixed(1);
+              const y = (70 - (p.bytes / max) * 50).toFixed(1);
+              return x + ',' + y;
+            });
+            line.setAttribute('points', mapped.join(' '));
+          } else {
+            line.setAttribute('points', '');
+          }
+        }
+
+        const badge = card.querySelector('[data-traffic-badge]');
+        if (badge && data.updatedAt) {
+          const stamp = new Date(data.updatedAt);
+          if (!Number.isNaN(stamp.getTime())) {
+            badge.title = '数据统计到 ' + stamp.toLocaleString('zh-CN', { hour12: false });
+          }
+        }
+      })
+      .catch(() => {});
+  })();
+</script>

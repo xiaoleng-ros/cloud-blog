@@ -162,6 +162,12 @@ const paths: Record<string, React.ReactNode> = {
       <path d="M3 10h18M3 10v8M21 10v8M7 10V6h10v4" />
     </>
   ),
+  // 统计分析：柱状趋势图
+  analytics: (
+    <>
+      <path d="M4 19V10M10 19V5M16 19v-7M22 19H2" />
+    </>
+  ),
 }
 
 export type IconName =

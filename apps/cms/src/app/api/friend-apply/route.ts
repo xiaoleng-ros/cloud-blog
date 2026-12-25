@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { isSameOriginRequest } from '../../../lib/same-origin'
 import { clientIp } from '../../../lib/client-ip'
 import { getDb } from '../../../lib/blog-sync'
+import { verifyHcaptchaToken } from '../../../lib/hcaptcha'
+import { notifyFriendApplyEmail } from '../../../lib/smtp-mailer'
 
 /**
  * 友链申请（公开接口）
@@ -180,6 +182,11 @@ export async function POST(request: Request) {
   const honeypot = typeof body.website === 'string' ? body.website.trim() : ''
   if (honeypot) return reply(request, { ok: true }, 200)
 
+  // 2.5 人机验证（后台开启 hCaptcha 后生效）
+  const hcaptchaToken = String(body.hcaptchaToken ?? request.headers.get('x-hcaptcha-token') ?? '')
+  const captchaCheck = await verifyHcaptchaToken(hcaptchaToken, clientIp(request))
+  if (!captchaCheck.ok) return reply(request, { error: captchaCheck.reason || '人机验证未通过' }, 400)
+
   // 3. 字段校验
   const name = text(body.name, 50)
   if (!name) return reply(request, { error: '请填写站点名称（50 字以内）' }, 400)
@@ -244,6 +251,7 @@ export async function POST(request: Request) {
       overrideAccess: true,
     })
 
+    void notifyFriendApplyEmail({ name, url, email, message })
     return reply(request, { ok: true }, 200)
   } catch (err) {
     // 唯一索引冲突（并发下两个请求同时通过上面的去重检查）也按「已存在」回

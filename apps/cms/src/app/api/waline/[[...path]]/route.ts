@@ -20,6 +20,8 @@ import { preflightResponse, withCors } from '../../../../lib/cors'
 // 实测确认 EdgeOne 原样透传客户端发来的 XFF（伪造 `1.2.3.4, 203.0.113.9` 后库里存的就是
 // `1.2.3.4`），所以必须从右往左取第一个合法 IP，否则换一个头就是一个新限流桶。
 import { clientIp } from '../../../../lib/client-ip'
+import { verifyHcaptchaToken } from '../../../../lib/hcaptcha'
+import { notifyNewCommentEmail } from '../../../../lib/smtp-mailer'
 
 // 评论服务用 pg 直连，只能在 Node 运行时跑
 export const runtime = 'nodejs'
@@ -138,6 +140,17 @@ async function handleCore(request: Request): Promise<Response> {
     if (stripped === '/api/comment' && method === 'POST') {
       const body = (await request.json()) as Record<string, unknown>
       const auth = await verifyAdminToken(request)
+      // 非管理员访客发表评论前强制 hCaptcha 校验（未开启时 verifyHcaptchaToken 直接放行）
+      if (!auth.ok) {
+        const hcaptchaToken = String(body.hcaptchaToken ?? request.headers.get('x-hcaptcha-token') ?? '')
+        const check = await verifyHcaptchaToken(hcaptchaToken, clientIp(request))
+        if (!check.ok) {
+          return Response.json(
+            { errno: 400, errmsg: check.reason || '人机验证未通过' },
+            { status: 400, headers: { 'Cache-Control': 'no-store' } },
+          )
+        }
+      }
       const created = await createComment(
         {
           comment: String(body.comment ?? ''),
@@ -152,8 +165,16 @@ async function handleCore(request: Request): Promise<Response> {
         },
         { ip: clientIp(request), isAdmin: auth.ok, adminUserId: auth.userId },
       )
-      // 访客评论成功 → 触发惰性图片回收（节流 6 小时）
-      if (!auth.ok) scheduleLazyGc()
+      // 访客评论成功 → 触发惰性图片回收（节流 6 小时）+ 异步发送邮件通知（失败不影响评论）
+      if (!auth.ok) {
+        scheduleLazyGc()
+        void notifyNewCommentEmail({
+          nick: String(body.nick ?? ''),
+          mail: String(body.mail ?? ''),
+          comment: String(body.comment ?? ''),
+          url: String(body.url ?? ''),
+        })
+      }
       return ok(created)
     }
 

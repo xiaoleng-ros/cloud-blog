@@ -9,6 +9,8 @@ import { defaultSchema } from 'rehype-sanitize';
 import { getMdSanitizeLists } from 'cloud-blog/shared/md-sanitize-schema.mjs';
 import { absoluteUrl, site } from '../lib/posts';
 import { getSiteSettings } from '../lib/site-settings';
+import { PAYLOAD_URL } from '../lib/payload-api';
+import { buildAnalyticsBootstrapHtml } from 'cloud-blog/shared/analytics-presets';
 import '../styles/global.css';
 
 // 客户端兜底净化的白名单与净化器共用同一份派生（shared/md-sanitize-schema），构建期序列化为 JSON
@@ -52,6 +54,27 @@ const defaultInfo = {
 // 服务端注入（data-site-icon 标记）与客户端同步会一起把新 URL 换上去，无需重新部署。
 const siteIcon = siteIconUrl(settings?.siteIcon, 'favicon');
 const appleTouchIcon = siteIconUrl(settings?.siteIcon, 'apple-touch');
+
+// 统计分析初始配置：后台不可用时传空配置兜底，脚本仍会在浏览器侧请求 /api/analytics-runtime 自愈。
+// dev 下 PAYLOAD_URL 指向 9527，浏览器后续请求的相对路径 /api/analytics-runtime 由 astro.config 代理到后台。
+let analyticsBootstrapHtml = buildAnalyticsBootstrapHtml({ stamp: '', items: [] });
+try {
+  const analyticsRes = await fetch(`${PAYLOAD_URL}/api/analytics-runtime`, {
+    signal: AbortSignal.timeout(import.meta.env.DEV ? 3000 : 8000),
+    headers: { accept: 'application/json' },
+  });
+  if (analyticsRes.ok) {
+    const analyticsData = await analyticsRes.json();
+    if (analyticsData && typeof analyticsData.stamp === 'string' && Array.isArray(analyticsData.items)) {
+      analyticsBootstrapHtml = buildAnalyticsBootstrapHtml({
+        stamp: analyticsData.stamp,
+        items: analyticsData.items,
+      });
+    }
+  }
+} catch {
+  // 后台未就绪或超时时按未启用统计渲染
+}
 
 const {
   title = defaultInfo.name,
@@ -247,6 +270,8 @@ const routeMotion = {
         window.__blogSyncReadyState.resolve = resolve;
       });
     </script>
+    <!-- 统计分析：拉取后台已启用的统计平台并注入引导脚本；浏览器侧会继续轮询 /api/analytics-runtime 跟随后台启停 -->
+    <Fragment set:html={analyticsBootstrapHtml} />
     <ClientRouter />
     <script is:inline>
       // ── 文章浏览量（PV）：复用 Waline 的 /api/article?type=time 计数 ──

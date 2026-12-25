@@ -40,12 +40,12 @@ const FRAME_HOSTS = [
 const DIRECTIVES = [
   "default-src 'self'",
   // 后台第三方 SDK（飞书扫码登录）是唯一的外部脚本来源
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://lf-package-cn.feishucdn.com",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://lf-package-cn.feishucdn.com https://hm.baidu.com https://www.googletagmanager.com https://www.clarity.ms https://cloud.umami.is https://js.hcaptcha.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://weavatar.com https://q1.qlogo.cn https://*.supabase.co",
+  "img-src 'self' data: blob: https://weavatar.com https://q1.qlogo.cn https://*.supabase.co https://hm.baidu.com https://www.google-analytics.com https://*.google-analytics.com https://*.clarity.ms",
   "font-src 'self' data:",
   "media-src 'self' blob: https:",
-  `connect-src 'self' https://meting.mikus.ink https://api.injahow.cn https://*.supabase.co`,
+  `connect-src 'self' https://meting.mikus.ink https://api.injahow.cn https://*.supabase.co https://hm.baidu.com https://www.google-analytics.com https://*.google-analytics.com https://*.clarity.ms https://cloud.umami.is https://api.hcaptcha.com`,
   `frame-src ${FRAME_HOSTS.join(' ')}`,
   "worker-src 'self' blob:",
   "object-src 'none'",

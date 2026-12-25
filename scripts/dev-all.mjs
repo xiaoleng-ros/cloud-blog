@@ -54,21 +54,54 @@ process.on('SIGTERM', () => {
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
+/** 纯 TCP 探测端口是否开始监听（不发 HTTP 请求，避免 Next 未就绪时堆积无效请求） */
+import net from 'node:net'
+function isPortOpen(url) {
+  return new Promise((resolve) => {
+    const u = new URL(url)
+    const s = net.connect({ host: u.hostname, port: Number(u.port || 80) }, () => {
+      s.destroy()
+      resolve(true)
+    })
+    const done = () => {
+      s.removeAllListeners('error')
+      s.destroy()
+      resolve(false)
+    }
+    s.on('error', done)
+    s.setTimeout(1500, done)
+  })
+}
+
 /** 等 CMS 不只「端口通」，而是「/api/posts 真能返回 JSON」 */
 async function waitCmsReady() {
   const deadline = Date.now() + CMS_READY_TIMEOUT_MS
+  const startedAt = Date.now()
   let attempt = 0
+  let portReported = false
   while (Date.now() < deadline) {
     if (exiting) return false
+    if (!portReported) {
+      if (await isPortOpen(CMS_BASE)) {
+        portReported = true
+        console.log(`\n[dev-all] 9527 端口已开始监听（${Math.round((Date.now() - startedAt) / 1000)}s），等待 Payload 初始化与路由编译…\n`)
+      } else {
+        await wait(500)
+        continue
+      }
+    }
     attempt += 1
     try {
       const res = await fetch(`${CMS_BASE}/api/posts?depth=0&limit=1`, {
-        signal: AbortSignal.timeout(30_000),
+        // 单次探测超时收紧到 20s：长超时请求在 Next 路由编译期间堆积，反而拖慢首次就绪
+        signal: AbortSignal.timeout(20_000),
       })
       if (res.ok) {
         const data = await res.json()
         if (typeof data?.totalDocs === 'number') {
-          console.log(`\n[dev-all] 后台已就绪（/api/posts 返回 ${data.totalDocs} 篇），开始启动 blog…\n`)
+          console.log(
+            `\n[dev-all] 后台已就绪（/api/posts 返回 ${data.totalDocs} 篇，共耗时 ${Math.round((Date.now() - startedAt) / 1000)}s），开始启动 blog…\n`,
+          )
           return true
         }
       }
@@ -76,11 +109,9 @@ async function waitCmsReady() {
       // 端口未就绪 / Payload 仍在初始化：继续等
     }
     if (attempt % 5 === 0) {
-      console.log(
-        `[dev-all] 仍在等待后台就绪（已等 ${Math.round((Date.now() - (deadline - CMS_READY_TIMEOUT_MS)) / 1000)}s）…`,
-      )
+      console.log(`[dev-all] 仍在等待后台就绪（已等 ${Math.round((Date.now() - startedAt) / 1000)}s）…`)
     }
-    await wait(2000)
+    await wait(1500)
   }
   return false
 }

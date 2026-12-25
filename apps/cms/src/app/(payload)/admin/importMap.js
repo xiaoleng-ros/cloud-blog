@@ -23,6 +23,7 @@ import { CommentsView as CommentsView_bca6cb4e0718965f747bf2b12956b35b } from '.
 import { WorkbenchView as WorkbenchView_3551c91b95953a3f10ebb0cf322e5cb7 } from '../../../../src/admin/views/workbench/WorkbenchView.tsx'
 import { ChangelogView as ChangelogView_6be6ec0f15d7a3a3da7fa078f6170f63 } from '../../../../src/admin/views/changelog/ChangelogView.tsx'
 import { AiModelsView as AiModelsView_9e8605478c34da37871b7beb3ea1957c } from '../../../../src/admin/views/ai/AiModelsView.tsx'
+import { AnalyticsView as AnalyticsView_76808518cdb8720a03e28a765b47ff7f } from '../../../../src/admin/views/analytics/AnalyticsView.tsx'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
@@ -53,6 +54,7 @@ export const importMap = {
   "/src/admin/views/workbench/WorkbenchView.tsx#WorkbenchView": WorkbenchView_3551c91b95953a3f10ebb0cf322e5cb7,
   "/src/admin/views/changelog/ChangelogView.tsx#ChangelogView": ChangelogView_6be6ec0f15d7a3a3da7fa078f6170f63,
   "/src/admin/views/ai/AiModelsView.tsx#AiModelsView": AiModelsView_9e8605478c34da37871b7beb3ea1957c,
+  "/src/admin/views/analytics/AnalyticsView.tsx#AnalyticsView": AnalyticsView_76808518cdb8720a03e28a765b47ff7f,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

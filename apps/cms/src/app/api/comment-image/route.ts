@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { resolveStorageConfig } from '../../../lib/supabase-storage'
+import { resolveEffectiveStorageConfig } from '../../../lib/third-party-config'
 import { scheduleLazyGc } from '../../../lib/comment-image-gc'
 import { clientIp } from '../../../lib/client-ip'
 
@@ -160,7 +160,7 @@ async function probeUploadFailure(error: unknown, endpoint: string): Promise<str
 }
 
 export async function POST(request: Request) {
-  const { endpoint, bucket, publicBase, accessKeyId, secretAccessKey, ready } = resolveStorageConfig()
+  const { endpoint, bucket, publicBase, accessKeyId, secretAccessKey, ready } = await resolveEffectiveStorageConfig()
 
   // 逐个判空而不是只看 ready：既做运行时兜底，也让 TS 能把 string | undefined 收窄
   if (!ready || !endpoint || !bucket || !publicBase || !accessKeyId || !secretAccessKey) {

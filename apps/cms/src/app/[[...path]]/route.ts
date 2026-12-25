@@ -4,6 +4,8 @@ import { NextResponse } from 'next/server'
 import { renderBlocksForPathname, resolveLegacyPostPath } from '../../lib/blog-render'
 import { injectSiteIconAttrs, injectSiteTexts, injectSyncBlocks } from '../../lib/html-inject'
 import { createHtmlResponse } from '../../lib/html-compress'
+import { buildAnalyticsBootstrapHtml } from 'cloud-blog/shared/analytics-presets'
+import { getPublicAnalyticsPayload } from '../../lib/analytics-service'
 
 // 每个 HTML 响应都要按最新后台数据渲染区块，必须走运行时（不能在构建期预渲染）
 export const dynamic = 'force-dynamic'
@@ -398,6 +400,30 @@ function rewriteTemplateHead(html: string, templatePathname: string, pathname: s
   return out
 }
 
+/** 把统计引导脚本插入 </head> 前（已存在 data-analytics-boot 时跳过，避免 Astro 构建期已注入时重复） */
+function injectAnalyticsTag(html: string, tag: string): string {
+  if (html.includes('data-analytics-boot=')) return html
+  const idx = html.toLowerCase().lastIndexOf('</head>')
+  if (idx === -1) return tag + html
+  return html.slice(0, idx) + tag + html.slice(idx)
+}
+
+/** 带最新统计配置的 HTML 响应；任何统计异常都退回原 HTML，绝不影响页面打开 */
+async function respondHtml(
+  html: string,
+  request: Request,
+  options: { status?: number; cacheKey?: string } = {},
+): Promise<NextResponse> {
+  let output = html
+  try {
+    const payload = await getPublicAnalyticsPayload()
+    output = injectAnalyticsTag(html, buildAnalyticsBootstrapHtml(payload))
+  } catch {
+    // 忽略统计注入异常
+  }
+  return createHtmlResponse(output, request, options)
+}
+
 export async function GET(request: Request, { params }: { params: Promise<{ path?: string[] }> }) {
   const { path } = await params
   const pathname = normalizeRequestPath(path)
@@ -451,7 +477,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ path
     const { html, version } = await renderShellWithData(shell, pathname)
     // 「禁止缓存」的注释仍然成立：CDN/浏览器一旦缓存外壳，后台改动就会延迟可见。
     // 压缩只影响传输体积，不改变这一点（见 lib/html-compress.ts）。
-    return createHtmlResponse(html, request, {
+    return respondHtml(html, request, {
       cacheKey: version ? `${pathname}@${version}` : pathname,
     })
   }
@@ -466,7 +492,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ path
       // 别拿模板拼出半成品页面
       if (!injected.notFound) {
         const html = rewriteTemplateHead(injected.html, shape.pathname, pathname, injected.title)
-        return createHtmlResponse(html, request, {
+        return respondHtml(html, request, {
           cacheKey: injected.version ? `${pathname}@${injected.version}` : pathname,
         })
       }
