@@ -37,11 +37,11 @@
 }
 
 .document-fields__edit {
-  background: var(--theme-elevation-0);
+  background: var(--card-solid-bg, #ffffff);
   border: var(--card-line);
   border-radius: var(--card-radius);
   padding: var(--card-pad) var(--card-pad-x);
-  box-shadow: none;
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
   margin-right: var(--card-gap);
 }
 
@@ -67,11 +67,11 @@
 }
 
 .document-fields__sidebar-fields {
-  background: var(--theme-elevation-0);
+  background: var(--card-solid-bg, #ffffff);
   border: var(--card-line);
   border-radius: var(--card-radius);
   padding: var(--card-pad) var(--card-pad-x);
-  box-shadow: none;
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
   gap: 0;
 }
 
@@ -93,12 +93,12 @@
 /* ---------- 3. 底部保存条（保存 / 保存草稿 / 发布） ---------- */
 
 .doc-controls {
-  background: var(--theme-elevation-0);
+  background: var(--card-solid-bg, #ffffff);
   border: var(--card-line);
   border-radius: var(--card-radius);
   padding: 0.75rem var(--card-pad-x);
   margin-top: var(--card-gap);
-  box-shadow: none;
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
 }
 
 /* ---------- 4. 主区里的分组（Row / Collapsible / Tabs）也做成浅卡 ---------- */

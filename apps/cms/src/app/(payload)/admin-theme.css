@@ -138,10 +138,14 @@ body {
   gap: 1rem;
   flex-wrap: wrap;
   /* 上下比常规卡片更矮一档：标题行只做「页签」，不抢内容卡的高度 */
-  padding: 0.55rem var(--card-pad-x);
-  background: var(--theme-elevation-0);
+  padding: 0.65rem var(--card-pad-x);
+  /* 固定高度页面（评论/更新日志/设置）里也不被 flex 压缩 */
+  flex-shrink: 0;
+  /* 不透明底 + 浮起阴影，让页头卡悬在画布之上（后台主题变量里提供暗色适配） */
+  background: var(--card-solid-bg, #ffffff);
   border: var(--card-line);
   border-radius: var(--card-radius);
+  box-shadow: var(--card-float-shadow, 0 10px 26px -12px rgb(26 29 27 / 0.18));
 }
 
 .page-header__main {
@@ -353,10 +357,10 @@ header.list-header,
 }
 
 .card {
-  background: var(--theme-elevation-0);
+  background: var(--card-solid-bg, #ffffff);
   border: 1px solid var(--theme-elevation-200);
   border-radius: var(--card-radius);
-  box-shadow: none;
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
 }
 
 /* ---------- 5. 表单字段 ---------- */
@@ -483,7 +487,10 @@ textarea:focus-visible {
 
 /* ---------- 7. 表格 / 列表视图 ---------- */
 .table {
-  background: var(--theme-elevation-0);
+  background: var(--card-solid-bg, #ffffff);
+  border: var(--card-line);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
   border-collapse: separate;
   border-spacing: 0;
 }
@@ -518,7 +525,7 @@ textarea:focus-visible {
 
 /* ---------- 8. 自定义仪表盘 ---------- */
 .dashboard {
-  gap: 1.25rem;
+  gap: var(--card-gap);
 }
 
 .dashboard__stats {
@@ -534,6 +541,7 @@ textarea:focus-visible {
   gap: 4px;
   padding: 16px 18px;
   border-radius: var(--card-radius);
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
   text-decoration: none;
   transition:
     box-shadow 140ms ease,
@@ -618,9 +626,10 @@ textarea:focus-visible {
 }
 
 .dashboard__card {
-  background: var(--theme-elevation-0);
+  background: var(--card-solid-bg, #ffffff);
   border: 1px solid var(--theme-elevation-200);
   border-radius: var(--card-radius);
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
   padding: 16px 18px;
 }
 
@@ -709,6 +718,11 @@ textarea:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  padding: 12px 14px;
+  background: var(--card-solid-bg, #ffffff);
+  border: var(--card-line);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
 }
 
 .dashboard__action {
@@ -720,7 +734,7 @@ textarea:focus-visible {
   font-weight: 500;
   border-radius: 6px;
   border: 1px solid var(--theme-elevation-250);
-  background: var(--theme-elevation-0);
+  background: var(--card-solid-bg, #ffffff);
   color: var(--theme-elevation-700);
   text-decoration: none;
   transition:
@@ -837,7 +851,8 @@ img.gravatar-account {
   border: var(--card-line);
   border-radius: var(--card-radius);
   overflow: hidden;
-  background: var(--theme-elevation-0);
+  background: var(--card-solid-bg, #ffffff);
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
 }
 
 .markdown-editor__head {
@@ -847,8 +862,8 @@ img.gravatar-account {
   gap: 12px;
   flex-wrap: wrap;
   padding: 0.8rem 1.1rem;
-  border-bottom: 1px solid var(--theme-elevation-100);
-  background: var(--theme-elevation-50);
+  border-bottom: 1px solid var(--theme-elevation-200);
+  background: var(--card-solid-bg, #ffffff);
 }
 
 .markdown-editor__label {
@@ -2612,9 +2627,10 @@ img.gravatar-account {
   align-items: center;
   gap: 6px;
   padding: 6px;
-  background: var(--theme-elevation-0);
+  background: var(--card-solid-bg, #ffffff);
   border: var(--card-line);
   border-radius: var(--card-radius);
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
 }
 
 .drafts__tab {
@@ -2643,9 +2659,10 @@ img.gravatar-account {
 }
 
 .drafts__list {
-  background: var(--theme-elevation-0);
+  background: var(--card-solid-bg, #ffffff);
   border: var(--card-line);
   border-radius: var(--card-radius);
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
   overflow: hidden;
 }
 
@@ -2775,6 +2792,21 @@ img.gravatar-account {
   align-items: center;
   justify-content: center;
   gap: 12px;
+  /* 分页条也包成一张白卡，不裸放在页面底色上 */
+  padding: 0.6rem 1rem;
+  background: var(--card-solid-bg, #ffffff);
+  border: var(--card-line);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
+}
+
+/* 直接挂在列表根容器下的空态/加载态（友链页等）：同样包成白卡 */
+.drafts > .drafts__empty {
+  margin: 0;
+  background: var(--card-solid-bg, #ffffff);
+  border: var(--card-line);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
 }
 
 .drafts__pager-info {
@@ -2829,9 +2861,10 @@ img.gravatar-account {
   align-items: center;
   gap: 12px;
   padding: 0.8rem 1rem;
-  background: var(--theme-elevation-0);
+  background: var(--card-solid-bg, #ffffff);
   border: var(--card-line);
   border-radius: var(--card-radius);
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
 }
 
 .trash__search {
@@ -2869,7 +2902,8 @@ img.gravatar-account {
    分页 / 确认框复用 drafts__* 通用类，这里补评论页特有的版式。 */
 .comments {
   height: calc(100vh - var(--shell-content-top));
-  gap: 0.5rem;
+  /* 与站点设置一致：页头浮起卡与下方双栏卡之间留出 0.75rem 画布缝 */
+  gap: 0.75rem;
 }
 
 @media (max-width: 1100px) {
@@ -3073,9 +3107,10 @@ img.gravatar-account {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: var(--theme-elevation-0);
+  background: var(--card-solid-bg, #ffffff);
   border: var(--card-line);
   border-radius: var(--card-radius);
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
   overflow: hidden;
 }
 
@@ -3715,9 +3750,10 @@ button.comments__caret:hover {
 /* ---------- 18.7 分类管理（CategoriesView） ----------
    搜索框复用 trash__search，行操作复用 drafts__op，确认遮罩复用 drafts__confirm-mask。 */
 .cat__panel {
-  background: var(--theme-elevation-0);
-  border: 1px solid var(--theme-elevation-200);
-  border-radius: 12px;
+  background: var(--card-solid-bg, #ffffff);
+  border: var(--card-line);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
   overflow: hidden;
 }
 
@@ -4301,9 +4337,10 @@ button.comments__caret:hover {
 }
 
 .tag__panel {
-  background: var(--theme-elevation-0);
-  border: 1px solid var(--theme-elevation-200);
-  border-radius: 12px;
+  background: var(--card-solid-bg, #ffffff);
+  border: var(--card-line);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
   overflow: hidden;
   min-width: 0;
 }
@@ -4457,9 +4494,10 @@ button.comments__caret:hover {
 }
 
 .tag__side {
-  background: var(--theme-elevation-0);
-  border: 1px solid var(--theme-elevation-200);
-  border-radius: 12px;
+  background: var(--card-solid-bg, #ffffff);
+  border: var(--card-line);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
   padding: 18px 16px;
   display: flex;
   flex-direction: column;
@@ -4575,8 +4613,8 @@ button.comments__caret:hover {
 
 /* ---------- 18.9 站点设置（SettingsEditView）：左目录卡 + 右内容卡两张独立卡片，右卡吃满剩余宽度 ---------- */
 .settings {
-  /* 页头卡与下方双栏卡挨得更紧一档（比通用 --card-gap 小） */
-  gap: 0.5rem;
+  /* 页头卡与下方双栏卡之间留出清晰画布缝，让页头卡有悬浮层次 */
+  gap: 0.75rem;
   /* 桌面端整页不滚：根容器恰好吃满「视口 − 顶栏下沉量」，外层滚动条消失，
      滚动只发生在右内容卡（和目录卡放不下时）内部 */
   height: calc(100vh - var(--shell-content-top));
@@ -4611,9 +4649,10 @@ button.comments__caret:hover {
 .settings__menu {
   /* 目录卡与右侧内容卡等高（grid stretch）：两张卡底边对齐，中间不会缺一块 */
   padding: 10px;
-  background: var(--theme-elevation-0);
+  background: var(--card-solid-bg, #ffffff);
   border: var(--card-line);
   border-radius: var(--card-radius);
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
   /* 目录条目多到卡片放不下时，只有目录卡内部可滚；否则永远静止 */
   overflow-y: auto;
 }
@@ -4764,9 +4803,10 @@ button.comments__caret:hover {
 .settings__panel {
   padding: 16px 22px 18px;
   min-width: 0;
-  background: var(--theme-elevation-0);
+  background: var(--card-solid-bg, #ffffff);
   border: var(--card-line);
   border-radius: var(--card-radius);
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
   /* 页面不滚，右卡内部滚：这是整页滚动取消后唯一的内容滚动区 */
   overflow-y: auto;
 }
@@ -5329,7 +5369,12 @@ section.template-minimal.login .feishu-login-icon {
    网格缩略图 + 上传/搜索/多选删除 + 预览弹窗。
    卡片自适应网格：列宽固定 200px，间距 14px，自动换行。 */
 .media__grid-wrap {
+  /* 图片网格整体包成一张白卡（之前只有 padding，网格直接裸铺在背景上） */
   padding: 16px;
+  background: var(--card-solid-bg, #ffffff);
+  border: var(--card-line);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
 }
 
 .media__grid {
@@ -5340,9 +5385,10 @@ section.template-minimal.login .feishu-login-icon {
 
 .media__card {
   position: relative;
-  background: var(--theme-elevation-0);
+  background: var(--card-solid-bg, #ffffff);
   border: 1px solid var(--theme-elevation-200);
   border-radius: 10px;
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
   overflow: hidden;
   transition:
     border-color 120ms ease,
@@ -5441,11 +5487,13 @@ section.template-minimal.login .feishu-login-icon {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 8px 16px;
-  background: var(--theme-elevation-50);
-  border: 1px solid var(--theme-elevation-100);
-  border-radius: 10px 10px 0 0;
-  margin: 0 16px;
+  /* 全选栏做成独立整宽卡片条（与草稿箱 Tab 条一致），不再缩进 16px 做成缺底边的半张卡 */
+  padding: 10px 16px;
+  background: var(--card-solid-bg, #ffffff);
+  border: var(--card-line);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
+  margin: 0;
 }
 
 .media__select-all {
@@ -5677,7 +5725,8 @@ section.template-minimal.login .feishu-login-icon {
 .changelog {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  /* 页头浮起卡与下方卡片之间留出统一呼吸缝 */
+  gap: 0.75rem;
   /* 与评论/设置等自定义视图一致：直接吃满内容列，宽度由 DefaultTemplate 的
      --gutter 统一控制。这里再加一层 padding + max-width 会比顶栏窄一圈。 */
   width: 100%;
@@ -5704,7 +5753,7 @@ section.template-minimal.login .feishu-login-icon {
   gap: 8px;
   height: 38px;
   padding: 0 15px 0 13px;
-  border: 1px solid var(--card-line);
+  border: var(--card-line);
   border-radius: 999px;
   background: var(--theme-elevation-0);
   color: var(--theme-elevation-500);
@@ -5757,10 +5806,10 @@ section.template-minimal.login .feishu-login-icon {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  background: var(--theme-elevation-0);
-  border: 1px solid var(--card-line);
+  background: var(--card-solid-bg, #ffffff);
+  border: var(--card-line);
   border-radius: 14px;
-  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.14);
+  box-shadow: var(--shadow-popup, 0 14px 34px rgba(15, 23, 42, 0.14));
 }
 
 .changelog__year-option {
@@ -5794,9 +5843,10 @@ section.template-minimal.login .feishu-login-icon {
 /* 卡片外壳 */
 .changelog__card,
 .changelog__repo {
-  background: var(--theme-elevation-0);
-  border: 1px solid var(--card-line);
+  background: var(--card-solid-bg, #ffffff);
+  border: var(--card-line);
   border-radius: var(--card-radius, 14px);
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
   padding: var(--card-pad, 18px) var(--card-pad-x, 20px);
 }
 
@@ -6412,8 +6462,9 @@ section.template-minimal.login .feishu-login-icon {
   gap: 10px;
   padding: 14px;
   border: 1px solid var(--theme-elevation-200);
-  border-radius: 12px;
-  background: var(--theme-elevation-0);
+  border-radius: var(--card-radius, 12px);
+  background: var(--card-solid-bg, #ffffff);
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
   transition:
     border-color 120ms ease,
     box-shadow 120ms ease;
@@ -6585,8 +6636,10 @@ section.template-minimal.login .feishu-login-icon {
   align-items: center;
   gap: 8px;
   padding: 56px 20px;
-  border: 1px dashed var(--theme-elevation-200);
-  border-radius: 12px;
+  background: var(--card-solid-bg, #ffffff);
+  border: var(--card-line);
+  border-radius: var(--card-radius, 12px);
+  box-shadow: var(--card-block-shadow, 0 4px 16px -10px rgb(26 29 27 / 0.12));
   text-align: center;
 }
 

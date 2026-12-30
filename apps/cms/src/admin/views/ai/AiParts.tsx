@@ -95,14 +95,14 @@ export function StatIcon({ type }: { type: 'platform' | 'model' | 'active' }) {
 /** 主页样式：ai- 前缀，全部走后台主题变量 */
 export const AI_CSS = `
 /* AI 模型管理主页 · 走后台主题变量 */
-.ai-page{padding:0 0 2.5rem;max-width:1200px;display:flex;flex-direction:column;gap:1.15rem}
+/* 不限制最大宽度：左右边缘与上方标签栏、站点设置页内容区严格对齐 */
+.ai-page{padding:0 0 1.5rem;width:100%;max-width:none;display:flex;flex-direction:column;gap:1rem}
 
-/* 统一卡片基色：页面里所有区块共用同一套圆角/描边/阴影语言，避免割裂 */
-.ai-card-surface{background:var(--theme-elevation-0);border:1px solid var(--theme-elevation-150);border-radius:14px;box-shadow:0 1px 3px rgb(20 27 38 / .05)}
-html[data-theme='dark'] .ai-card-surface{box-shadow:0 1px 3px rgb(0 0 0 / .25)}
+/* 统一卡片基色：不透明白卡（暗色为深卡面）+ 清晰描边 + 柔和外投影，整区都是看得见的独立卡片 */
+.ai-card-surface{background:var(--card-solid-bg,#ffffff);border:1px solid var(--theme-elevation-200);border-radius:var(--card-radius,14px);box-shadow:var(--card-block-shadow,0 4px 16px -10px rgb(20 27 38 / .12))}
 
-/* 顶部 Hero 卡片 */
-.ai-hero{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.1rem 1.4rem}
+/* 顶部 Hero 卡片：用更强的浮起阴影，让它悬在标签栏与下方统计卡之间 */
+.ai-hero{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.4rem;box-shadow:var(--card-float-shadow,0 12px 28px -12px rgb(20 27 38 / .2))}
 .ai-hero__left{display:flex;align-items:center;gap:.9rem;min-width:0}
 .ai-top__icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--accent),var(--accent-hover));color:#fff;flex-shrink:0;box-shadow:0 4px 12px -2px rgb(79 147 245 / .4)}
 html[data-theme='dark'] .ai-top__icon{box-shadow:0 4px 14px -2px rgb(79 147 245 / .5)}
@@ -127,7 +127,7 @@ html[data-theme='dark'] .ai-stat__num{color:var(--theme-elevation-100)}
 .ai-stat__label{font-size:.76rem;color:var(--theme-elevation-500)}
 
 /* 按钮 */
-.ai-btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;border:1px solid var(--theme-elevation-250);border-radius:9px;padding:.55rem 1rem;font-size:.85rem;font-weight:600;cursor:pointer;background:var(--theme-elevation-0);color:var(--theme-text);font-family:inherit;transition:all 160ms ease;white-space:nowrap}
+.ai-btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;border:1px solid var(--theme-elevation-250);border-radius:9px;padding:.55rem 1rem;font-size:.85rem;font-weight:600;cursor:pointer;background:var(--card-solid-bg,var(--theme-elevation-0));color:var(--theme-text);font-family:inherit;transition:all 160ms ease;white-space:nowrap}
 .ai-btn:hover{border-color:var(--accent);color:var(--accent-text);background:var(--accent-soft)}
 .ai-btn:active{transform:translateY(1px)}
 .ai-btn:focus-visible{outline:none;box-shadow:var(--ring);border-color:var(--accent)}
@@ -142,7 +142,8 @@ html[data-theme='dark'] .ai-stat__num{color:var(--theme-elevation-100)}
 .ai-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:1.15rem;align-items:start}
 @media(max-width:1000px){.ai-layout{grid-template-columns:1fr}}
 .ai-section{overflow:hidden}
-.ai-card-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.35rem;border-bottom:1px solid var(--theme-elevation-150);background:var(--theme-elevation-50)}
+/* 卡头跟外层卡共用不透明白底（不能用接近页面底色的 elevation-50，否则卡头像直接写在背景上） */
+.ai-card-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.35rem;border-bottom:1px solid var(--theme-elevation-200);background:var(--card-solid-bg,#ffffff)}
 .ai-section-title{font-size:1rem;font-weight:650;margin:0;color:var(--theme-elevation-900)}
 html[data-theme='dark'] .ai-section-title{color:var(--theme-elevation-100)}
 .ai-section-sub{font-size:.78rem;color:var(--theme-elevation-500);margin:.2rem 0 0}
@@ -156,15 +157,15 @@ html[data-theme='dark'] .ai-section-title{color:var(--theme-elevation-100)}
 html[data-theme='dark'] .ai-empty__title{color:var(--theme-elevation-100)}
 .ai-empty__desc{font-size:.85rem;color:var(--theme-elevation-500);margin:0 0 1rem;max-width:380px;line-height:1.6}
 
-/* 平台卡片（嵌在 section 卡片内的子卡） */
-.ai-card{position:relative;border:1px solid var(--theme-elevation-200);border-radius:12px;padding:1.1rem 1.2rem;margin-bottom:1rem;background:var(--theme-elevation-50);transition:border-color 160ms ease,box-shadow 160ms ease;overflow:hidden}
+/* 平台卡片（嵌在白色外卡里的浅底子公司卡：外白内浅灰，内外层次一眼能看清） */
+.ai-card{position:relative;border:1px solid var(--theme-elevation-200);border-radius:12px;padding:1.1rem 1.2rem;margin-bottom:1rem;background:var(--theme-elevation-50);box-shadow:0 1px 3px rgb(20 27 38 / .04);transition:border-color 160ms ease,box-shadow 160ms ease;overflow:hidden}
 .ai-card:last-child{margin-bottom:0}
-.ai-card:hover{border-color:var(--theme-elevation-300);box-shadow:0 4px 12px -6px rgb(20 27 38 / .1)}
+.ai-card:hover{border-color:var(--theme-elevation-300);box-shadow:0 6px 16px -8px rgb(20 27 38 / .14)}
 .ai-card:focus-within{border-color:var(--accent);box-shadow:var(--ring)}
-.ai-card--off{opacity:.7;background:var(--theme-elevation-100)}
+.ai-card--off{opacity:.75;background:var(--theme-elevation-100)}
 .ai-card__glow{position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,var(--brand,var(--accent)),transparent);opacity:.9}
 .ai-card__top{display:flex;align-items:center;gap:.8rem;margin-bottom:.9rem}
-.ai-brand{width:44px;height:44px;flex-shrink:0;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--theme-elevation-50);border:1px solid var(--theme-elevation-150)}
+.ai-brand{width:44px;height:44px;flex-shrink:0;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--card-solid-bg,#fff);border:1px solid var(--theme-elevation-200)}
 .ai-brand img,.ai-brand svg{width:100%;height:100%;object-fit:contain;display:block}
 .ai-card__meta{flex:1;min-width:0}
 .ai-card__name{font-size:.96rem;font-weight:650;margin:0 0 .2rem;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;color:var(--theme-elevation-900)}
@@ -187,7 +188,7 @@ html[data-theme='dark'] .ai-badge--front{background:#123328;color:#5fd39a}
 .ai-link{font-size:.75rem;color:var(--accent-text);text-decoration:none}
 .ai-link:hover{text-decoration:underline}
 .ai-chips{display:flex;flex-wrap:wrap;gap:.4rem}
-.ai-chip{display:inline-flex;align-items:center;gap:.4rem;font-size:.76rem;padding:.32rem .65rem;border-radius:18px;border:1px solid var(--theme-elevation-250);background:var(--theme-elevation-50);color:var(--theme-elevation-600);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;max-width:100%;cursor:pointer;transition:all 140ms ease}
+.ai-chip{display:inline-flex;align-items:center;gap:.4rem;font-size:.76rem;padding:.32rem .65rem;border-radius:18px;border:1px solid var(--theme-elevation-250);background:var(--card-solid-bg,#fff);color:var(--theme-elevation-600);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;max-width:100%;cursor:pointer;transition:all 140ms ease}
 .ai-chip:hover{border-color:var(--theme-elevation-350);background:var(--theme-elevation-100)}
 html[data-theme='dark'] .ai-chip{color:var(--theme-elevation-300)}
 .ai-chip--current{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-text);font-weight:600}
@@ -208,7 +209,7 @@ html[data-theme='dark'] .ai-switch{color:var(--theme-elevation-300)}
 .ai-switch__label{white-space:nowrap}
 .ai-current{display:flex;align-items:center;gap:.5rem;font-size:.8rem;margin-left:auto}
 .ai-current__label{color:var(--theme-elevation-500);white-space:nowrap}
-.ai-select{border:1px solid var(--theme-elevation-250);border-radius:8px;padding:.4rem .6rem;font-size:.8rem;background:var(--theme-input-bg);color:var(--theme-text);font-family:inherit;max-width:230px;cursor:pointer}
+.ai-select{border:1px solid var(--theme-elevation-250);border-radius:8px;padding:.4rem .6rem;font-size:.8rem;background:var(--card-solid-bg,var(--theme-input-bg));color:var(--theme-text);font-family:inherit;max-width:230px;cursor:pointer}
 .ai-select:focus{outline:none;border-color:var(--accent);box-shadow:var(--ring)}
 
 /* 测试面板 */
@@ -224,7 +225,7 @@ html[data-theme='dark'] .ai-test-empty__title{color:var(--theme-elevation-300)}
 .ai-field{display:flex;flex-direction:column;gap:.4rem}
 .ai-label{font-size:.78rem;font-weight:620;color:var(--theme-elevation-700)}
 html[data-theme='dark'] .ai-label{color:var(--theme-elevation-300)}
-.ai-input,.ai-test-select{width:100%;box-sizing:border-box;border:1px solid var(--theme-elevation-250);border-radius:9px;padding:.55rem .7rem;font-size:.85rem;background:var(--theme-input-bg);color:var(--theme-text);font-family:inherit;transition:border-color 140ms ease,box-shadow 140ms ease}
+.ai-input,.ai-test-select{width:100%;box-sizing:border-box;border:1px solid var(--theme-elevation-250);border-radius:9px;padding:.55rem .7rem;font-size:.85rem;background:var(--card-solid-bg,var(--theme-input-bg));color:var(--theme-text);font-family:inherit;transition:border-color 140ms ease,box-shadow 140ms ease}
 .ai-input::placeholder{color:var(--theme-elevation-400)}
 .ai-input:focus,.ai-test-select:focus{outline:none;border-color:var(--accent);box-shadow:var(--ring)}
 .ai-spin{animation:ai-spin .8s linear infinite}
