@@ -13,9 +13,11 @@
  *   - 状态筛选是本页的主线：待审核队列是站长每天要看的东西，所以做成页签并带计数。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { PageHeader } from '../../components/PageHeader'
 import { Toast, useToast } from '../../components/Toast'
-import { describeApiError } from '../lib/api'
+import { ShellIcon } from '../../shell/icons'
+import { apiJson, describeApiError } from '../lib/api'
 import { FriendFormDialog } from './FriendFormDialog'
 
 export interface FriendDoc {
@@ -73,27 +75,8 @@ function hostOf(url: string): string {
 const initialOf = (name: string) => Array.from(String(name ?? '').trim())[0] ?? '?'
 const dateOf = (value?: string | null) => (value ? String(value).slice(0, 10) : '')
 
-async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    credentials: 'include',
-    headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
-    ...init,
-  })
-  if (!res.ok) {
-    let message = `HTTP ${res.status}`
-    try {
-      const json = (await res.json()) as { errors?: Array<{ message?: string }> }
-      if (json.errors?.length && json.errors[0]?.message) message = json.errors[0].message
-    } catch {
-      /* 响应体不是 JSON 时保留状态码 */
-    }
-    throw new Error(message)
-  }
-  return (await res.json()) as T
-}
-
 const fetchFriends = () =>
-  requestJson<{ docs: FriendDoc[] }>('/api/friends?limit=0&sort=sortOrder&depth=0').then((json) => json.docs ?? [])
+  apiJson<{ docs: FriendDoc[] }>('GET', '/api/friends?limit=0&sort=sortOrder&depth=0').then((json) => json.docs ?? [])
 
 /**
  * Payload 的 POST / PATCH 返回的是 `{ doc, message }`，**不是文档本身**。
@@ -103,12 +86,9 @@ const fetchFriends = () =>
  * 返回可能为 undefined（响应结构变了/被中间层改写），调用方要能兜底。
  */
 const patchFriend = (id: number, data: Record<string, unknown>) =>
-  requestJson<{ doc?: FriendDoc }>(`/api/friends/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify(data),
-  }).then((json) => json.doc)
+  apiJson<{ doc?: FriendDoc }>('PATCH', `/api/friends/${id}`, data).then((json) => json.doc)
 
-const removeFriend = (id: number) => requestJson<unknown>(`/api/friends/${id}`, { method: 'DELETE' })
+const removeFriend = (id: number) => apiJson<unknown>('DELETE', `/api/friends/${id}`)
 
 export const FriendsViewInner = () => {
   const [rows, setRows] = useState<FriendDoc[]>([])
@@ -271,11 +251,7 @@ export const FriendsViewInner = () => {
       ) : rows.length === 0 ? (
         <div className="friends__empty">
           <span className="friends__empty-icon" aria-hidden="true">
-            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4">
-              <path d="M9.6 14.4l4.8-4.8" />
-              <path d="M8.2 11.6l-2 2a3.6 3.6 0 105.1 5.1l2-2" />
-              <path d="M15.8 12.4l2-2a3.6 3.6 0 10-5.1-5.1l-2 2" />
-            </svg>
+            <ShellIcon name="friends" size={44} strokeWidth={1.4} />
           </span>
           <h3>还没有友链</h3>
           <p>访客在评论区留言或发邮件申请后，在这里审核通过就会出现在前台</p>
@@ -402,27 +378,15 @@ export const FriendsViewInner = () => {
       />
 
       {/* 删除确认 */}
-      {confirmDel && (
-        <div className="drafts__confirm-mask" onClick={() => setConfirmDel(null)}>
-          <div className="drafts__confirm" onClick={(e) => e.stopPropagation()}>
-            <h3>确认删除</h3>
-            <p>确定删除友链「{confirmDel.name}」吗？删除后前台会立即消失，且无法恢复。</p>
-            <div className="drafts__confirm-actions">
-              <button type="button" className="drafts__op" onClick={() => setConfirmDel(null)}>
-                取消
-              </button>
-              <button
-                type="button"
-                className="drafts__op drafts__op--danger"
-                disabled={busyId === confirmDel.id}
-                onClick={() => void handleDelete()}
-              >
-                删除
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={!!confirmDel}
+        title="确认删除"
+        busy={!!confirmDel && busyId === confirmDel.id}
+        onConfirm={() => void handleDelete()}
+        onCancel={() => setConfirmDel(null)}
+      >
+        {confirmDel ? `确定删除友链「${confirmDel.name}」吗？删除后前台会立即消失，且无法恢复。` : ''}
+      </ConfirmDialog>
 
       <Toast toast={toast} />
     </div>

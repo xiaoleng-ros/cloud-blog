@@ -207,6 +207,27 @@ html[data-theme='dark'] .template-minimal__wrap {
   display: none;
 }
 
+/* 目录区：品牌与用户卡之间的一层容器。
+   flex:1 0 auto = 有剩余空间时吃掉全部剩余高度（内部 .nav__menu-inner 用上下 auto 外边距
+   把目录整体居中，目录上方到品牌分隔线、下方到用户卡分隔线的留白始终相等）；
+   但绝不压缩自身（shrink 0）：目录项多到放不下时保持内容高度、交给 .nav__wrap 滚动，
+   否则被压扁后溢出内容会缩在用户卡后面滚不到底。 */
+.nav__menu {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  width: 100%;
+  /* 最小上下留白：即使目录撑满也不贴品牌分隔线与用户卡 */
+  padding: 0.6rem 0;
+}
+
+.nav__menu-inner {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: auto 0;
+}
+
 /* 钉在卡内上/下沿的两条（品牌、用户卡）要用「和卡片一模一样」的底去盖住滚过去的目录。
    半透明 + 磨砂在这里靠不住：祖先 `.nav__scroll` 自己带 backdrop-filter，
    子元素的 backdrop-filter 在 Chrome 里会被忽略，目录文字就从用户卡底下穿出来了。
@@ -261,13 +282,23 @@ html[data-theme='dark'] .template-minimal__wrap {
   margin-bottom: 0;
 }
 
+/* 分组子项容器：不再自带间距，行距统一由每个菜单项自己的上下 2px 外边距提供，
+   保证「一级入口 ↔ 分组标题 ↔ 子项」之间任意相邻两项的间距完全一致 */
+.nav-group__content {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* 一级入口与分组标题共用同一组垂直度量：上下外边距 2px、内边距 0.5rem，
+   与 .nav__link 对齐后所有目录项的纵向节奏完全相同（行高一致、间距一致） */
 .nav-group__toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: calc(100% - 1.5rem);
-  margin: 0.2rem 0.75rem;
-  padding: 0.62rem 0.75rem;
+  margin: 2px 0.75rem;
+  padding: 0.5rem 0.75rem;
   border-radius: var(--shell-radius-sm);
   color: var(--theme-elevation-600);
   font-size: 0.93rem;
@@ -297,8 +328,8 @@ html[data-theme='dark'] .template-minimal__wrap {
    左内边距刻意比分组标题深一档（标题落在 ~1.25rem，图标落在 ~2.5rem），
    参考 Thrive X 的两级缩进：分组标题靠左、子项整体右移，层级一眼可读。 */
 .nav__link {
-  margin: 0 0.75rem;
-  padding: 0.62rem 0.75rem 0.62rem 1.75rem;
+  margin: 2px 0.75rem;
+  padding: 0.5rem 0.75rem 0.5rem 1.75rem;
   gap: 0.65rem;
   border-radius: var(--shell-radius-sm);
   color: var(--theme-elevation-600);
@@ -315,7 +346,7 @@ html[data-theme='dark'] .template-minimal__wrap {
    于是四个一级入口（仪表盘 / 创作 / 管理 / 系统）的图标和文字起点落在同一条线上；
    子项仍是 1.75rem 深一档，层级不丢。 */
 .nav__link--top {
-  margin: 0.2rem 0.75rem;
+  margin: 2px 0.75rem;
   padding-left: 0.75rem;
   gap: 0.5rem;
   font-weight: 600;
@@ -385,6 +416,12 @@ html[data-theme='dark'] .template-minimal__wrap {
   margin-top: auto;
   padding: 0.8rem;
   border-top: 1px solid var(--shell-line);
+}
+
+/* Payload 原生给首个子项加了 20px 上外边距（原本给登出按钮留白），
+   换成用户卡后这 20px 只会让底部显得空，归零后分隔线到用户卡的距离与左右内边距一致 */
+.nav__controls > :first-child {
+  margin-top: 0;
 }
 
 /* 云字标识是深色图，暗底上几乎看不见；按线性图标的方式反白 */

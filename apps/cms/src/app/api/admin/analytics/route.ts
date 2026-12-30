@@ -3,15 +3,12 @@
  * GET  读取配置 + 平台预设
  * PUT  保存配置（平台、站点 ID、自定义代码、启用开关）
  */
-import { NextResponse } from 'next/server'
 import { ANALYTICS_PRESETS } from 'cloud-blog/shared/analytics-presets'
+import { err, json } from '../../../../lib/api-response'
 import { getDb } from '../../../../lib/blog-sync'
 import { verifyRequestUser } from '../../../../lib/feishu-session'
 import { isSameOriginRequest } from '../../../../lib/same-origin'
 import { decorateAnalyticsItems, readAnalyticsItems, saveAnalyticsItems } from '../../../../lib/analytics-service'
-
-const json = (data: unknown, status = 200) => NextResponse.json(data, { status })
-const err = (message: string, status = 400) => json({ error: message }, status)
 
 async function guard(request: Request) {
   if (!isSameOriginRequest(request)) return err('跨站请求被拒绝', 403)

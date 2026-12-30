@@ -12,8 +12,10 @@
  * - 加载中仅刷新数据区，页头 / 面板骨架常驻
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { PageHeader } from '../../components/PageHeader'
 import { Toast, useToast } from '../../components/Toast'
+import { ShellIcon } from '../../shell/icons'
 import {
   createTerm,
   deleteTag,
@@ -313,10 +315,7 @@ export const TagsViewInner = () => {
           ) : docs.length === 0 ? (
             <div className="tag__empty">
               <span className="tag__empty-icon" aria-hidden="true">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
-                  <path d="M20.6 13.4 12 22l-9-9V4a1 1 0 0 1 1-1h8.9l7.7 7.7a2 2 0 0 1 0 2.8Z" />
-                  <circle cx="7.5" cy="7.5" r="1.5" />
-                </svg>
+                <ShellIcon name="tag" size={28} strokeWidth={1.6} />
               </span>
               <p>还没有标签，在右侧创建第一个吧</p>
             </div>
@@ -373,10 +372,7 @@ export const TagsViewInner = () => {
         <aside className="tag__side">
           <div className="tag__side-head">
             <span className="tag__side-icon" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path d="M20.6 13.4 12 22l-9-9V4a1 1 0 0 1 1-1h8.9l7.7 7.7a2 2 0 0 1 0 2.8Z" />
-                <circle cx="7.5" cy="7.5" r="1.5" />
-              </svg>
+              <ShellIcon name="tag" size={22} strokeWidth={1.8} />
             </span>
             <div>
               <h3>{editingId != null ? '编辑标签' : '新建标签'}</h3>
@@ -415,67 +411,34 @@ export const TagsViewInner = () => {
       </div>
 
       {/* 单条删除确认 */}
-      {confirmDel && (
-        <div className="drafts__confirm-mask" onClick={() => setConfirmDel(null)}>
-          <div className="drafts__confirm" onClick={(e) => e.stopPropagation()}>
-            <h3>确认删除</h3>
-            <p>
-              {delCount > 0
-                ? `标签「${confirmDel.name}」正被 ${delCount} 篇内容使用，删除后将自动从这些内容上移除。确定删除吗？`
-                : `确定删除标签「${confirmDel.name}」吗？`}
-            </p>
-            <div className="drafts__confirm-actions">
-              <button type="button" className="drafts__op" onClick={() => setConfirmDel(null)}>
-                取消
-              </button>
-              <button
-                type="button"
-                className="drafts__op drafts__op--danger"
-                disabled={busy}
-                onClick={() => void handleDelete()}
-              >
-                删除
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={!!confirmDel}
+        title="确认删除"
+        busy={busy}
+        onConfirm={() => void handleDelete()}
+        onCancel={() => setConfirmDel(null)}
+      >
+        {confirmDel
+          ? delCount > 0
+            ? `标签「${confirmDel.name}」正被 ${delCount} 篇内容使用，删除后将自动从这些内容上移除。确定删除吗？`
+            : `确定删除标签「${confirmDel.name}」吗？`
+          : ''}
+      </ConfirmDialog>
 
       {/* 批量删除确认（带进度显示） */}
-      {confirmBatchDelete && (
-        <div className="drafts__confirm-mask" onClick={() => !batchBusy && setConfirmBatchDelete(null)}>
-          <div className="drafts__confirm" onClick={(e) => e.stopPropagation()}>
-            <h3>确认批量删除</h3>
-            <p>
-              确定删除选中的 {confirmBatchDelete.length} 个标签吗？
-              {batchDelCount > 0 ? `这些标签正被 ${batchDelCount} 篇内容使用，删除后将自动从内容上移除。` : ''}
-            </p>
-            {batchProgress && (
-              <p className="manage__delete-progress">
-                删除中 {batchProgress.current} / {batchProgress.total}…
-              </p>
-            )}
-            <div className="drafts__confirm-actions">
-              <button
-                type="button"
-                className="drafts__op"
-                disabled={batchBusy}
-                onClick={() => setConfirmBatchDelete(null)}
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                className="drafts__op drafts__op--danger"
-                disabled={batchBusy}
-                onClick={() => void confirmBatchDeleteAction()}
-              >
-                {batchProgress ? '删除中…' : '删除'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={!!confirmBatchDelete}
+        title="确认批量删除"
+        busy={batchBusy}
+        progress={batchProgress}
+        confirmLabel={batchProgress ? '删除中…' : '删除'}
+        onConfirm={() => void confirmBatchDeleteAction()}
+        onCancel={() => setConfirmBatchDelete(null)}
+      >
+        {confirmBatchDelete
+          ? `确定删除选中的 ${confirmBatchDelete.length} 个标签吗？${batchDelCount > 0 ? `这些标签正被 ${batchDelCount} 篇内容使用，删除后将自动从内容上移除。` : ''}`
+          : ''}
+      </ConfirmDialog>
 
       <Toast toast={toast} />
     </div>

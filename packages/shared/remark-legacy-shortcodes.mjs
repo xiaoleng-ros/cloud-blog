@@ -1,7 +1,6 @@
 const shortcodePattern = /{%\s*([\s\S]*?)\s*%}/g
 
-const escapeHtml = (value = '') =>
-  String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+import { escapeHtml } from './escape-html.mjs'
 
 // 与 shared/html-safety.ts 的 isSafeHref/safeHref 保持同一套协议白名单（此处为 .mjs 无法 import .ts，改动需两处同步）
 const ALLOWED_SCHEMES = new Set(['http', 'https', 'mailto', 'tel'])

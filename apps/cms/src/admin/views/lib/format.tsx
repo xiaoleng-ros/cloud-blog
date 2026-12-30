@@ -1,5 +1,6 @@
 /**
- * 列表视图（草稿箱 / 回收站）共用的小格式化与渲染辅助
+ * 后台视图共用的小格式化与渲染辅助（日期 / 关系字段 / 标签 / 摘要截取）
+ * 所有视图的日期展示统一从这里取，不要在视图里各自再写一份。
  */
 
 /** 日期显示统一 YYYY-MM-DD，非法值原样透出 */
@@ -10,6 +11,24 @@ export const fmt = (v?: string | null) => {
   const mm = String(d.getMonth() + 1).padStart(2, '0')
   const dd = String(d.getDate()).padStart(2, '0')
   return `${d.getFullYear()}-${mm}-${dd}`
+}
+
+/** 详情用完整时间：YYYY-MM-DD HH:mm，非法值原样透出 */
+export const fmtDateTime = (value?: string | null) => {
+  if (!value) return '—'
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return String(value)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+/** 列表行用短时间：当年省略年份（MM-DD HH:mm），跨年带年份，非法值返回 '—' */
+export const fmtShort = (value?: string | null) => {
+  const d = value ? new Date(value) : null
+  if (!d || Number.isNaN(d.getTime())) return '—'
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const md = `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return d.getFullYear() === new Date().getFullYear() ? md : `${d.getFullYear()}-${md}`
 }
 
 /**

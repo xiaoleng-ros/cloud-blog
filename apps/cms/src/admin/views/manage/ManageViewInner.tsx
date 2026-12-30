@@ -16,6 +16,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useConfig } from '@payloadcms/ui'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { PageHeader } from '../../components/PageHeader'
 import { DateRangeField } from '../../components/DateField'
 import { Toast, useToast } from '../../components/Toast'
@@ -637,41 +638,21 @@ export const ManageViewInner = ({ collection }: { collection: Collection }) => {
         </div>
       )}
 
-      {confirmIds && (
-        <div className="drafts__confirm-mask" onClick={() => !deleting && setConfirmIds(null)}>
-          <div className="drafts__confirm" onClick={(e) => e.stopPropagation()}>
-            <h3>确认删除</h3>
-            <p>
-              {confirmIds.length > 1
-                ? `确定将选中的 ${confirmIds.length} 条移入回收站吗？`
-                : '确定将这条内容移入回收站吗？'}
-            </p>
-            {deleting && (
-              <p className="manage__delete-progress">
-                删除中 {deleting.current} / {deleting.total}…
-              </p>
-            )}
-            <div className="drafts__confirm-actions">
-              <button
-                type="button"
-                className="drafts__op"
-                disabled={deleting !== null}
-                onClick={() => setConfirmIds(null)}
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                className="drafts__op drafts__op--danger"
-                disabled={deleting !== null}
-                onClick={() => void confirmDelete()}
-              >
-                {deleting ? '删除中…' : '移入回收站'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={!!confirmIds}
+        title="确认删除"
+        confirmLabel={deleting ? '删除中…' : '移入回收站'}
+        busy={deleting !== null}
+        progress={deleting}
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setConfirmIds(null)}
+      >
+        {confirmIds
+          ? confirmIds.length > 1
+            ? `确定将选中的 ${confirmIds.length} 条移入回收站吗？`
+            : '确定将这条内容移入回收站吗？'
+          : ''}
+      </ConfirmDialog>
 
       {/* 非阻塞 toast：替代 alert()，页面始终可操作 */}
       <Toast toast={toast} />

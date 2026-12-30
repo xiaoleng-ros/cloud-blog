@@ -11,22 +11,9 @@
  * - 图标走 shared/icon-paths（线性 / 品牌同一套）
  */
 import { safeHref } from './html-safety'
-import {
-  BRAND_ICONS,
-  brandRenderSize,
-  brandTransform,
-  iconInnerMarkup,
-  isBrandIcon,
-  hasIcon,
-} from './icon-paths'
+import { BRAND_ICONS, brandRenderSize, brandTransform, iconInnerMarkup, isBrandIcon, hasIcon } from './icon-paths'
 import type { NavLinkNode, NavPrimaryNode } from './navigation'
-
-const escapeHtml = (value: unknown): string =>
-  String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
+import { escapeHtml } from './html-safety'
 
 const escapeAttr = escapeHtml
 
@@ -63,8 +50,7 @@ function isCurrentHref(href: string, pathname: string): boolean {
   return target === '/' ? path === '/' : path === target || path.startsWith(target)
 }
 
-const externalAttrs = (item: NavLinkNode): string =>
-  item.external ? ' target="_blank" rel="noopener noreferrer"' : ''
+const externalAttrs = (item: NavLinkNode): string => (item.external ? ' target="_blank" rel="noopener noreferrer"' : '')
 
 const linkHref = (item: NavLinkNode): string => safeHref(item.href, '#')
 
@@ -122,9 +108,7 @@ export function renderNavigationDesktop(nav: ReadonlyArray<NavPrimaryNode>, path
     )
   }
 
-  parts.push(
-    '<li class="flex items-center px-1" aria-hidden="true"><div class="h-4 w-px bg-border/30"></div></li>',
-  )
+  parts.push('<li class="flex items-center px-1" aria-hidden="true"><div class="h-4 w-px bg-border/30"></div></li>')
   return parts.join('')
 }
 

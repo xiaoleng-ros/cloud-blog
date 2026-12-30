@@ -6,15 +6,11 @@
  * 复用后台已配置的模型（不受「允许前台调用」开关限制），Key 只留在服务端。
  */
 
-import { NextResponse } from 'next/server'
-
+import { err, json } from '../../../../lib/api-response'
 import { getDb } from '../../../../lib/blog-sync'
 import { verifyRequestUser } from '../../../../lib/feishu-session'
 import { isSameOriginRequest } from '../../../../lib/same-origin'
 import { callModel, findByPlatform, readProviders, type ChatMessage } from '../../../../lib/ai-service'
-
-const json = (data: unknown, status = 200) => NextResponse.json(data, { status })
-const err = (message: string, status = 400) => json({ error: message }, status)
 
 const GENERATE_SYSTEM = `你是一位资深的中文技术博客作者。请根据用户给出的主题与要求，撰写一篇结构清晰、可读性强的完整博客文章。
 要求：

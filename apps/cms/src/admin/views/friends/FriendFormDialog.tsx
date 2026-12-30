@@ -15,7 +15,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { describeApiError } from '../lib/api'
+import { ShellIcon } from '../../shell/icons'
+import { apiJson, ApiError, describeApiError } from '../lib/api'
 import type { FriendDoc, FriendStatus } from './FriendsViewInner'
 
 type Source = 'manual' | 'apply'
@@ -155,36 +156,16 @@ export function FriendFormDialog({ open, initial, onClose, onSaved }: FriendForm
       }
 
       const endpoint = isEdit ? `/api/friends/${initial!.id}` : '/api/friends'
-      const res = await fetch(endpoint, {
-        method: isEdit ? 'PATCH' : 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      })
-
-      if (!res.ok) {
-        let message = `HTTP ${res.status}`
-        try {
-          const json = (await res.json()) as { errors?: Array<{ message?: string }> }
-          const first = json.errors?.[0]?.message
-          if (first) {
-            // 唯一索引冲突的原始文案太长，换成人话
-            message = /duplicate key|unique/i.test(first) ? '这个站点地址已经收录过了，换一个再试' : first
-          }
-        } catch {
-          /* 非 JSON 响应保留状态码 */
-        }
-        throw new Error(message)
-      }
-
-      /**
-       * Payload 的 create / update 返回 `{ doc, message }`，不是文档本身。
-       * 直接当文档用会往列表插一条没有 id 的畸形记录（新建）或保持旧值（编辑）。
-       */
-      const json = (await res.json()) as { doc?: FriendDoc }
+      // 统一走 apiJson：非 2xx 抛 ApiError（文案取服务端 errors[0].message），响应体是 { doc, message }
+      const json = await apiJson<{ doc?: FriendDoc }>(isEdit ? 'PATCH' : 'POST', endpoint, body)
       onSaved(json.doc ?? null, isEdit ? 'update' : 'create')
     } catch (e) {
-      setError(describeApiError(e))
+      // 唯一索引冲突的原始文案太长，换成人话后再走统一错误文案映射
+      if (e instanceof ApiError && /duplicate key|unique/i.test(e.message)) {
+        setError('这个站点地址已经收录过了，换一个再试')
+      } else {
+        setError(describeApiError(e))
+      }
     } finally {
       setSaving(false)
     }
@@ -209,17 +190,7 @@ export function FriendFormDialog({ open, initial, onClose, onSaved }: FriendForm
             <p className="friends__dialog-sub">名称、地址、描述和头像决定卡片长什么样，保存后前台立即更新</p>
           </div>
           <button type="button" className="friends__dialog-close" onClick={onClose} disabled={saving} aria-label="关闭">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            >
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
+            <ShellIcon name="close" size={16} strokeWidth={1.8} />
           </button>
         </header>
 

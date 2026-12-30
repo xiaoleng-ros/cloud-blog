@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import { ShellIcon } from '../shell/icons'
 import type { TermOption } from '../views/lib/api'
 
 /**
@@ -90,21 +91,7 @@ export const TagPicker: React.FC<TagPickerProps> = ({
     <div className="tag-picker" ref={rootRef}>
       {/* 单框：可输入文本框 + 「选择」按钮，外观对齐封面图输入框 */}
       <div className={`tag-picker__combo${open ? ' tag-picker__combo--open' : ''}`}>
-        <svg
-          className="tag-picker__combo-glyph"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M20.6 13.4 12 22l-9-9V4a1 1 0 0 1 1-1h8.9l7.7 7.7a2 2 0 0 1 0 2.8Z" />
-          <circle cx="7.5" cy="7.5" r="1.5" />
-        </svg>
+        <ShellIcon className="tag-picker__combo-glyph" name="tag" size={16} strokeWidth={1.7} />
         <input
           type="text"
           className="tag-picker__input"

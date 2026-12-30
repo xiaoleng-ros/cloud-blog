@@ -10,235 +10,21 @@
  *   340px 亮蓝「确定」按钮（仅保存当前分区，保存后前端状态立即更新、无需刷新）。
  * - 保存结果通过 portal 在屏幕正中央弹出轻提示（与全局居中提示偏好一致）。
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { PageHeader } from '../../components/PageHeader'
-
-type SectionKey = 'baidu-stats' | 'baidu-key' | 'smtp' | 'storage' | 'hcaptcha'
-
-interface SectionDef {
-  key: SectionKey
-  title: string
-  desc: string
-  icon: ReactNode
-}
-
-const BAIDU_TUTORIAL_URL =
-  'https://tongji.baidu.com/holmes/Tongji/%E4%BD%BF%E7%94%A8%E5%85%A5%E9%97%A8/%E5%A6%82%E4%BD%95%E5%AE%89%E8%A3%85%E4%BB%A3%E7%A0%81/'
-
-/** 统一线性图标生成器 */
-const icon = (children: ReactNode) => (
-  <svg
-    width="18"
-    height="18"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    {children}
-  </svg>
-)
-
-const SECTIONS: SectionDef[] = [
-  {
-    key: 'baidu-stats',
-    title: '百度统计',
-    desc: '网站访问量与用户行为分析',
-    icon: icon(
-      <>
-        <path d="M5 20v-7M11 20V5M17 20v-10" />
-        <path d="M3 20h18" opacity="0.4" />
-      </>,
-    ),
-  },
-  {
-    key: 'baidu-key',
-    title: '百度统计 Key',
-    desc: '前端页面嵌入统计脚本',
-    icon: icon(
-      <>
-        <path d="M4 19V5" />
-        <path d="m8 15 3-4 3 2 5-6" />
-      </>,
-    ),
-  },
-  {
-    key: 'smtp',
-    title: '邮件发送',
-    desc: '留言、友链、评论的邮件通知',
-    icon: icon(
-      <>
-        <rect x="3" y="5" width="18" height="14" rx="2.5" />
-        <path d="m3.5 6 8.5 6.5L20.5 6" />
-      </>,
-    ),
-  },
-  {
-    key: 'storage',
-    title: '文件存储',
-    desc: '本地存储或 S3 对象存储的参数配置',
-    icon: icon(
-      <>
-        <rect x="4" y="4" width="16" height="6" rx="2" />
-        <rect x="4" y="14" width="16" height="6" rx="2" />
-        <path d="M8 7h.01M8 17h.01" />
-      </>,
-    ),
-  },
-  {
-    key: 'hcaptcha',
-    title: 'hCaptcha',
-    desc: '拦截机器人与恶意请求验证',
-    icon: icon(
-      <>
-        <path d="M12 3l8 3v6c0 4.6-3.4 7.8-8 9-4.6-1.2-8-4.4-8-9V6z" />
-        <path d="m9 12 2 2 4-4" />
-      </>,
-    ),
-  },
-]
-
-interface BaiduStatsForm {
-  siteId: string
-  accessToken: string
-  refreshToken: string
-  apiKey: string
-  secretKey: string
-}
-
-interface SmtpForm {
-  host: string
-  port: string
-  user: string
-  pass: string
-}
-
-interface StorageForm {
-  accessKeyId: string
-  secretAccessKey: string
-  bucket: string
-  endpoint: string
-  publicBase: string
-}
-
-interface HcaptchaForm {
-  enabled: boolean
-  siteKey: string
-  secretKey: string
-}
-
-interface StorageStatus {
-  ready: boolean
-  envReady: boolean
-  hasOverride: boolean
-}
-
-interface ThirdPartyFormState {
-  baiduStats: BaiduStatsForm
-  baiduKey: string
-  smtp: SmtpForm
-  storage: StorageForm
-  storageStatus: StorageStatus
-  hcaptcha: HcaptchaForm
-}
-
-const DEFAULT_FORM: ThirdPartyFormState = {
-  baiduStats: { siteId: '', accessToken: '', refreshToken: '', apiKey: '', secretKey: '' },
-  baiduKey: '',
-  smtp: { host: '', port: '', user: '', pass: '' },
-  storage: { accessKeyId: '', secretAccessKey: '', bucket: '', endpoint: '', publicBase: '' },
-  storageStatus: { ready: false, envReady: false, hasOverride: false },
-  hcaptcha: { enabled: false, siteKey: '', secretKey: '' },
-}
-
-/** 小眼睛图标（open=true 睁眼 / false 闭眼斜杠） */
-function EyeIcon({ open }: { open: boolean }) {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {open ? (
-        <>
-          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
-          <circle cx="12" cy="12" r="3" />
-        </>
-      ) : (
-        <>
-          <path d="M3 3l18 18" />
-          <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a18.5 18.5 0 0 1-3.2 4.1M6.5 6.5C3.6 8.3 2 12 2 12s3.6 7 10 7c1.8 0 3.4-.5 4.7-1.2" />
-        </>
-      )}
-    </svg>
-  )
-}
-
-/**
- * 单行文本/密码输入字段
- * @param props.label - 标签文字
- * @param props.value - 当前值
- * @param props.onChange - 值变更回调
- * @param props.required - 是否带红色 * 前缀
- * @param props.placeholder - 占位提示
- * @param props.hint - 输入框下方说明文字
- * @param props.password - 是否为密码框（右侧显示小眼睛切换显隐）
- * @returns 字段 React 节点
- */
-function TextField(props: {
-  label: string
-  value: string
-  onChange: (next: string) => void
-  required?: boolean
-  placeholder?: string
-  hint?: string
-  password?: boolean
-}) {
-  const [reveal, setReveal] = useState(false)
-  const inputType = props.password && !reveal ? 'password' : 'text'
-  return (
-    <div className="tp-field">
-      <label className="tp-label">
-        {props.required && <span className="tp-req">* </span>}
-        {props.label}
-      </label>
-      <div className="tp-input-wrap">
-        <input
-          type={inputType}
-          className="tp-input"
-          value={props.value}
-          placeholder={props.placeholder}
-          autoComplete="off"
-          spellCheck={false}
-          onChange={(e) => props.onChange(e.target.value)}
-        />
-        {props.password && (
-          <button
-            type="button"
-            className="tp-eye"
-            aria-label={reveal ? '隐藏内容' : '显示内容'}
-            title={reveal ? '隐藏' : '显示'}
-            onClick={() => setReveal((v) => !v)}
-          >
-            <EyeIcon open={reveal} />
-          </button>
-        )}
-      </div>
-      {props.hint && <p className="tp-hint">{props.hint}</p>}
-    </div>
-  )
-}
+import { Toast, useToast } from '../../components/Toast'
+import { apiErrorMessage, apiJson } from '../lib/api'
+import { BAIDU_TUTORIAL_URL, SECTIONS, type SectionKey } from './sections'
+import {
+  DEFAULT_FORM,
+  TextField,
+  type BaiduStatsForm,
+  type HcaptchaForm,
+  type SmtpForm,
+  type StorageForm,
+  type ThirdPartyFormState,
+} from './fields'
 
 /**
  * 统计分析视图主组件
@@ -250,32 +36,22 @@ export function AnalyticsViewInner() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState<SectionKey | null>(null)
   const [savedKey, setSavedKey] = useState<SectionKey | null>(null)
-  const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
-  const [mounted, setMounted] = useState(false)
-  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // 保存/报错提示统一走公共 Toast（居中卡片，与其它后台视图一致）
+  const { toast, show: showNotice } = useToast()
 
-  const showNotice = useCallback((type: 'success' | 'error', text: string) => {
-    setNotice({ type, text })
-    if (noticeTimer.current) clearTimeout(noticeTimer.current)
-    noticeTimer.current = setTimeout(() => setNotice(null), 2800)
-  }, [])
-
-  useEffect(() => {
-    setMounted(true)
-    return () => {
-      if (noticeTimer.current) clearTimeout(noticeTimer.current)
+  useEffect(
+    () => () => {
       if (savedTimer.current) clearTimeout(savedTimer.current)
-    }
-  }, [])
+    },
+    [],
+  )
 
   // 从服务端加载 5 个分区的当前配置
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await fetch('/api/admin/third-party', { headers: { Accept: 'application/json' } })
-      const data = (await res.json().catch(() => ({}))) as Partial<ThirdPartyFormState> & { error?: string }
-      if (!res.ok) throw new Error(data.error || '加载配置失败')
+      const data = await apiJson<Partial<ThirdPartyFormState>>('GET', '/api/admin/third-party')
       setForm((prev) => ({
         ...prev,
         baiduStats: { ...prev.baiduStats, ...(data.baiduStats || {}) },
@@ -286,7 +62,7 @@ export function AnalyticsViewInner() {
         hcaptcha: { ...prev.hcaptcha, ...(data.hcaptcha || {}) },
       }))
     } catch (err) {
-      showNotice('error', err instanceof Error ? err.message : '加载失败')
+      showNotice('error', apiErrorMessage(err, '加载配置失败'))
     } finally {
       setLoading(false)
     }
@@ -335,13 +111,10 @@ export function AnalyticsViewInner() {
 
     setSaving(section)
     try {
-      const res = await fetch('/api/admin/third-party', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ section, value }),
+      const data = await apiJson<{ value?: Record<string, unknown> }>('PUT', '/api/admin/third-party', {
+        section,
+        value,
       })
-      const data = (await res.json().catch(() => ({}))) as { error?: string; value?: Record<string, unknown> }
-      if (!res.ok) throw new Error(data.error || '保存失败')
 
       // 保存成功立即回填规范化后的值（如提取后的纯 32 位 Key）
       if (section === 'baidu-key' && data.value?.key) {
@@ -356,7 +129,7 @@ export function AnalyticsViewInner() {
       if (savedTimer.current) clearTimeout(savedTimer.current)
       savedTimer.current = setTimeout(() => setSavedKey(null), 2500)
     } catch (err) {
-      showNotice('error', err instanceof Error ? err.message : '保存失败')
+      showNotice('error', apiErrorMessage(err, '保存失败'))
     } finally {
       setSaving(null)
     }
@@ -909,17 +682,7 @@ export function AnalyticsViewInner() {
         <section className="settings__panel tp-panel">{renderPanel()}</section>
       </div>
 
-      {mounted &&
-        notice &&
-        createPortal(
-          <div className={`account-view__toast account-view__toast--${notice.type}`} role="status">
-            <span className="account-view__toast-icon" aria-hidden="true">
-              {notice.type === 'success' ? '✓' : '!'}
-            </span>
-            <span>{notice.text}</span>
-          </div>,
-          document.body,
-        )}
+      <Toast toast={toast} />
     </div>
   )
 }

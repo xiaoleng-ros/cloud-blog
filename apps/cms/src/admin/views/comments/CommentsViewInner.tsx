@@ -13,6 +13,7 @@
  * （「禁止闪错误态」约定）。选中的评论写进 URL 哈希（#c{id}），刷新后尽量回到同一条（含回复）。
  */
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { PageHeader } from '../../components/PageHeader'
 import { DateRangeField } from '../../components/DateField'
 import {
@@ -24,123 +25,27 @@ import {
   type CommentFilter,
   type CommentRow,
 } from '../lib/api'
+import { fmtDateTime, fmtShort } from '../lib/format'
 
-const PAGE_SIZE = 10
-
-/** 状态筛选顺序与文案（待审 / 垃圾带数量角标） */
-const FILTERS: Array<{ key: CommentFilter; label: string }> = [
-  { key: 'all', label: '全部' },
-  { key: 'waiting', label: '待审' },
-  { key: 'approved', label: '已通过' },
-  { key: 'spam', label: '垃圾' },
-]
-
-/** Waline 的状态值 → 后台展示的中文与样式 */
-const STATUS_META: Record<string, { label: string; className: string }> = {
-  waiting: { label: '待审', className: 'comments__pill--waiting' },
-  approved: { label: '已通过', className: 'comments__pill--approved' },
-  spam: { label: '垃圾', className: 'comments__pill--spam' },
-}
-
-const statusMeta = (status: string) =>
-  STATUS_META[status] ?? { label: status || '未知', className: 'comments__pill--other' }
-
-/** 详情用完整时间 */
-const fmtDateTime = (value?: string | null) => {
-  if (!value) return '—'
-  const d = new Date(value)
-  if (Number.isNaN(d.getTime())) return String(value)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
-
-/** 列表行用短时间（当年省略年份） */
-const fmtShort = (value?: string | null) => {
-  const d = value ? new Date(value) : null
-  if (!d || Number.isNaN(d.getTime())) return '—'
-  const pad = (n: number) => String(n).padStart(2, '0')
-  const md = `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
-  return d.getFullYear() === new Date().getFullYear() ? md : `${d.getFullYear()}-${md}`
-}
-
-/** Waline 存的是提交页地址（完整 URL 或裸路径），展示只留路径 */
-const postPath = (url: string) => {
-  if (!url) return '—'
-  try {
-    return new URL(url, 'http://local').pathname
-  } catch {
-    return url
-  }
-}
-
-/** 访客网址只放行 http(s)，其余按纯文字展示 */
-const safeLink = (href: string) => (/^https?:\/\//i.test(href) ? href : '')
-
-const clip = (text: string, max = 60) => {
-  const plain = text.replace(/\s+/g, ' ').trim()
-  return plain.length > max ? `${plain.slice(0, max)}…` : plain
-}
-
-const glyph = (paths: React.ReactNode, size = 14) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    {paths}
-  </svg>
-)
-
-const searchGlyph = glyph(
-  <>
-    <circle cx="11" cy="11" r="7" />
-    <path d="m20 20-3.5-3.5" />
-  </>,
-)
-
-const resetGlyph = glyph(
-  <>
-    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-    <path d="M3 3v5h5" />
-  </>,
-)
-
-const clickGlyph = glyph(
-  <path d="M4.04 4.69a.5.5 0 0 1 .65-.65l16 6.5a.5.5 0 0 1-.06.94l-6.13 1.58a2 2 0 0 0-1.43 1.44l-1.58 6.12a.5.5 0 0 1-.95.07z" />,
-  13,
-)
-
-const trayGlyph = glyph(
-  <>
-    <path d="M22 12h-6l-2 3h-4l-2-3H2" />
-    <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
-  </>,
-  22,
-)
-
-const chatGlyph = glyph(<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" />, 22)
-
-/** 行内动作：按当前状态只给出用得上的那几个 */
-type RowAction = 'approve' | 'spam' | 'waiting' | 'delete'
-
-const rowActions = (row: CommentRow): Array<{ label: string; run: RowAction; danger?: boolean }> => {
-  const actions: Array<{ label: string; run: RowAction; danger?: boolean }> = [
-    row.status !== 'approved' ? { label: '批准', run: 'approve' } : { label: '退回', run: 'waiting' },
-  ]
-  if (row.status !== 'spam') actions.push({ label: '垃圾', run: 'spam' })
-  actions.push({ label: '删除', run: 'delete', danger: true })
-  return actions
-}
-
-/** 把一棵回复子树摊平成「行 + 相对根的层深」，表格才能一行一格地渲染 */
-const flattenReplies = (node: CommentRow, depth = 1): Array<{ row: CommentRow; depth: number }> =>
-  node.replies.flatMap((child) => [{ row: child, depth }, ...flattenReplies(child, depth + 1)])
+import {
+  ancestorIds,
+  chatGlyph,
+  clickGlyph,
+  clip,
+  FILTERS,
+  flattenReplies,
+  glyph,
+  indexRows,
+  PAGE_SIZE,
+  postPath,
+  resetGlyph,
+  rowActions,
+  safeLink,
+  searchGlyph,
+  statusMeta,
+  trayGlyph,
+  type RowAction,
+} from './comment-helpers'
 
 export const CommentsViewInner = () => {
   const [filter, setFilter] = useState<CommentFilter>('waiting')
@@ -737,57 +642,17 @@ export const CommentsViewInner = () => {
         </aside>
       </div>
 
-      {confirmRow && (
-        <div className="drafts__confirm-mask" onClick={() => setConfirmRow(null)}>
-          <div className="drafts__confirm" onClick={(e) => e.stopPropagation()}>
-            <h3>确认删除评论</h3>
-            <p>「{clip(confirmRow.text, 40)}」将被永久删除（连同它的回复），无法恢复，确定继续吗？</p>
-            <div className="drafts__confirm-actions">
-              <button type="button" className="drafts__op" onClick={() => setConfirmRow(null)}>
-                取消
-              </button>
-              <button
-                type="button"
-                className="drafts__op drafts__op--danger"
-                disabled={busyId === confirmRow.id}
-                onClick={() => void confirmDelete()}
-              >
-                删除
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={!!confirmRow}
+        title="确认删除评论"
+        busy={!!confirmRow && busyId === confirmRow.id}
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setConfirmRow(null)}
+      >
+        {confirmRow ? `「${clip(confirmRow.text, 40)}」将被永久删除（连同它的回复），无法恢复，确定继续吗？` : ''}
+      </ConfirmDialog>
     </div>
   )
-}
-
-/** 把线程森林展平成 id → 行，供详情面板与哈希还原按 id 取任意一层评论 */
-function indexRows(rows: CommentRow[]): Map<number, CommentRow> {
-  const map = new Map<number, CommentRow>()
-  const walk = (list: CommentRow[]) => {
-    for (const row of list) {
-      map.set(row.id, row)
-      walk(row.replies)
-    }
-  }
-  walk(rows)
-  return map
-}
-
-/** 自身之外的祖先 id（近父 → 根）；父不在本页数据里就到此为止 */
-function ancestorIds(row: CommentRow, index: Map<number, CommentRow>): number[] {
-  const chain: number[] = []
-  const seen = new Set<number>([row.id])
-  let cursor = row.parentId
-  while (cursor != null && !seen.has(cursor)) {
-    const parent = index.get(cursor)
-    if (!parent) break
-    chain.push(parent.id)
-    seen.add(parent.id)
-    cursor = parent.parentId
-  }
-  return chain
 }
 
 export default CommentsViewInner

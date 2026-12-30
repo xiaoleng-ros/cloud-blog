@@ -6,6 +6,7 @@
  * - 提供评论、友链申请的管理员邮件通知。
  */
 import nodemailer, { type Transporter } from 'nodemailer'
+import { escapeHtmlStrict as escapeHtml } from 'cloud-blog/shared/html-safety'
 import { getDb } from './blog-sync'
 import { readThirdPartyConfig, type SmtpConfig } from './third-party-config'
 
@@ -99,13 +100,8 @@ async function adminRecipient(fallback: string): Promise<string> {
   }
 }
 
-/** HTML 特殊字符转义（评论正文来自访客，绝不能直接拼进 HTML 邮件） */
-function escapeHtml(text: string): string {
-  return text.replace(
-    /[&<>"']/g,
-    (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!,
-  )
-}
+/** HTML 特殊字符转义（评论正文来自访客，绝不能直接拼进 HTML 邮件；实现统一在 shared/html-safety） */
+// 统一使用 shared/html-safety 的 escapeHtmlStrict（含单引号转义）
 
 /**
  * 发送新评论邮件通知（异步 fire-and-forget 调用，失败只记日志不影响评论提交）

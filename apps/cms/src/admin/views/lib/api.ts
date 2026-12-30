@@ -57,8 +57,8 @@ export const describeApiError = (error: unknown): string => {
  */
 export const REQUEST_TIMEOUT_MS = 35_000
 
-/** 基础 JSON 请求（支持 GET/POST/PATCH/DELETE；带 35s 超时兜底） */
-async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
+/** 基础 JSON 请求（支持 GET/POST/PATCH/PUT/DELETE；带 35s 超时兜底） */
+async function request<T>(method: string, url: string, body?: unknown, options?: { cache?: RequestCache }): Promise<T> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
   let res: Response
@@ -67,6 +67,7 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
       method,
       headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      cache: options?.cache,
       signal: controller.signal,
     })
   } catch (error) {
@@ -81,8 +82,10 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
   if (!res.ok) {
     let message = `HTTP ${res.status}`
     try {
-      const json = (await res.json()) as { errors?: Array<{ message?: string }> }
+      const json = (await res.json()) as { errors?: Array<{ message?: string }>; error?: string }
       if (json.errors?.length && json.errors[0]?.message) message = json.errors[0].message
+      // 部分后台自建路由（如 /api/admin/third-party）用 { error: string } 返回业务错误
+      else if (typeof json.error === 'string' && json.error) message = json.error
     } catch {
       // 忽略响应体解析失败，保留 HTTP 状态码
     }
@@ -92,6 +95,40 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
   }
   if (res.status === 204) return undefined as T
   return (await res.json()) as T
+}
+
+/**
+ * 通用 JSON 请求（视图层所有 JSON 接口统一走这里）
+ *
+ * 复用统一的 35s 超时、`ApiError` 包装、错误文案提取（`errors[0].message` / `error`）。
+ * 文件上传（FormData）、流式返回等特殊请求不走这里，仍由调用方直接用 fetch。
+ *
+ * @param method HTTP 方法
+ * @param url    同源接口路径（如 /api/posts?limit=1）
+ * @param body   可选 JSON 请求体（自动序列化并带 Content-Type）
+ * @returns 解析后的响应 JSON（204 返回 undefined）
+ */
+export function apiJson<T = unknown>(
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+  url: string,
+  body?: unknown,
+  options?: { cache?: RequestCache },
+): Promise<T> {
+  return request<T>(method, url, body, options)
+}
+
+/**
+ * 从捕获到的异常里取「给用户看的文案」
+ *
+ * apiJson 抛出的 ApiError 优先用服务端返回的业务提示（errors[0].message / error）；
+ * 只有裸 HTTP 状态码（无业务提示）或非 ApiError 时回落到调用方给的兜底文案。
+ *
+ * @param error     catch 到的异常
+ * @param fallback  没有业务提示时的兜底文案
+ */
+export function apiErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof ApiError && !/^HTTP \d+$/.test(error.message)) return error.message
+  return fallback
 }
 
 /** 分页拉取列表（带 where 过滤与排序；depth=1 展开关联；trash=true 时结果包含回收站文档） */

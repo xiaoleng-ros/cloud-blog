@@ -7,6 +7,9 @@
  * 否则修好一边漏掉另一边。
  */
 
+// HTML 转义唯一实现在 escape-html.mjs（.mjs 插件也能直接引用），这里统一转出
+export { escapeHtml, escapeHtmlStrict } from './escape-html.mjs'
+
 /** href 允许的协议。相对路径（`/posts/1/`）与锚点（`#top`）不带协议，天然允许。 */
 const ALLOWED_SCHEMES = new Set(['http', 'https', 'mailto', 'tel'])
 

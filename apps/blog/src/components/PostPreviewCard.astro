@@ -1,0 +1,62 @@
+---
+/**
+ * 文章预览卡片（分类页 / 标签页共用的列表项）
+ *
+ * 与首页「最新文章」同一套卡片（.post-preview-card），由后台 SSE 热更新注入的
+ * renderHomePostCard 同构输出覆盖；结构、类名与锚点位置都不能随意改动。
+ */
+import {
+  getCategoryPath,
+  getPostCategory,
+  getPostCategorySegment,
+  getPostDescription,
+  getPostExcerpt,
+  getPostPath,
+  getPostTags,
+  getTagPath,
+  toShanghaiParts,
+  type BlogPost,
+} from '../lib/posts';
+
+interface Props {
+  post: BlogPost;
+}
+
+const { post } = Astro.props;
+const postTags = getPostTags(post);
+const catSegment = getPostCategorySegment(post);
+const cat = getPostCategory(post);
+const desc = getPostDescription(post) || getPostExcerpt(post) || "";
+const parts = toShanghaiParts(post.data.date);
+---
+
+<li class="post-preview-card app-card-interactive app-card-glow card-glow group/card relative rounded-2xl border backdrop-blur-sm my-3 p-4 sm:p-5 border-border/25 bg-[var(--card-bg)] focus-within:border-accent/40 focus-within:bg-accent/5 hover:border-accent/40 hover:bg-accent/5 focus-within:shadow-accent/10 hover:shadow-accent/10">
+  <div class="card-glow-effect" aria-hidden="true"></div>
+  <div class="relative z-5">
+    <a href={getPostPath(post)} class="rounded-sm font-semibold text-foreground transition-colors duration-200 text-[1.25rem] group-hover/card:text-accent">
+      <h3>{post.data.title}</h3>
+      <span class="absolute inset-0 z-10" aria-hidden="true"></span>
+    </a>
+    {desc && <p class="mt-2 text-[0.9375rem] leading-relaxed text-foreground/60 line-clamp-2">{desc}</p>}
+    <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.875rem]">
+      {parts && (
+        <div class="flex items-center gap-x-2 text-foreground/80">
+          <i class="fa-regular fa-calendar-days inline-block leading-none min-w-4 text-base" aria-hidden="true"></i>
+          <time class="text-sm whitespace-nowrap" datetime={post.data.date?.toISOString()}>{parts.year}-{String(parts.month).padStart(2,"0")}-{String(parts.day).padStart(2,"0")}</time>
+        </div>
+      )}
+      {cat && catSegment && (
+        <a href={getCategoryPath(catSegment)} class="relative z-20 inline-flex items-center gap-1 rounded-full border border-accent/15 bg-accent/8 px-2 py-0.5 text-accent/70 transition-colors hover:border-accent/30 hover:bg-accent/15 hover:text-accent">
+          <i class="fa-solid fa-folder text-[0.875rem] leading-none" aria-hidden="true"></i>{cat}
+        </a>
+      )}
+      {postTags.length > 0 && (
+        <div class="flex flex-wrap gap-2.5">
+          {postTags.slice(0, 4).map((t) => (
+            <a href={getTagPath(t)} class="relative z-20 text-foreground/40 underline decoration-foreground/25 decoration-dashed underline-offset-4 transition-colors hover:text-accent hover:decoration-accent/60">#{t}</a>
+          ))}
+        </div>
+      )}
+    </div>
+  </div>
+</li>

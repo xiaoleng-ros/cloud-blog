@@ -138,7 +138,7 @@ body {
   gap: 1rem;
   flex-wrap: wrap;
   /* 上下比常规卡片更矮一档：标题行只做「页签」，不抢内容卡的高度 */
-  padding: 0.65rem var(--card-pad-x);
+  padding: 0.55rem var(--card-pad-x);
   background: var(--theme-elevation-0);
   border: var(--card-line);
   border-radius: var(--card-radius);
@@ -1608,63 +1608,13 @@ img.gravatar-account {
   color: var(--theme-elevation-400);
 }
 
-/* ---------- 14. 账号设置页（AccountView） ----------
-   版式复用站点设置的 .settings / .settings__layout / .settings__panel，
-   此处仅保留账号页独有的身份卡与提示条样式。 */
-.account-view__identity {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  /* 收进全站统一列：右沿与保存钮 596 对齐 */
-  max-width: 596px;
-  /* 面板与其下方昵称/邮箱表单之间的间距（与面板标题 16px 同档） */
-  margin: 0 0 18px;
-}
-
-.account-view__avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  font-size: 19px;
-  font-weight: 650;
-  text-transform: uppercase;
-  flex-shrink: 0;
-}
-
-.account-view__identity-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.account-view__identity-name {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--theme-elevation-900);
-}
-
-.account-view__identity-email {
-  font-size: 13.5px;
-  color: var(--theme-elevation-500);
-}
-
-.account-view__hint {
-  /* 密码要求说明同样落在 596 列内 */
-  max-width: 596px;
-  margin: 0 0 12px;
-  font-size: 13px;
-  color: var(--theme-elevation-400);
-}
-
+/* ---------- 14. 账号设置（并入站点设置「账号设置」分区） ----------
+   原独立 AccountView 已合并进 SettingsEditView，身份卡/提示条的废弃样式已清理，
+   这里只保留账号信息 + 修改密码两个小节上下排列的间距。 */
 /* 并入「站点设置 → 账号设置」后：账号信息 + 修改密码两个小节上下排列 */
 .account-block + .account-block {
-  margin-top: 26px;
-  padding-top: 22px;
+  margin-top: 18px;
+  padding-top: 16px;
   border-top: 1px dashed var(--theme-elevation-150);
 }
 
@@ -1676,60 +1626,8 @@ img.gravatar-account {
   color: var(--theme-elevation-850);
 }
 
-/* 保存/报错反馈：屏幕正中的卡片式 toast（数秒自动消失，不占页面布局）。
-   取代原页面顶部的横条提示——保存成功不该在正文里占一行。 */
-.account-view__toast {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 800;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 13px 22px 13px 16px;
-  border-radius: 12px;
-  background: var(--theme-elevation-0);
-  border: 1px solid var(--theme-elevation-150);
-  box-shadow:
-    0 22px 60px rgb(15 35 70 / 0.22),
-    0 3px 10px rgb(15 35 70 / 0.08);
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--theme-elevation-850);
-  pointer-events: none;
-  animation: account-toast-in 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.account-view__toast-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: var(--accent-soft);
-  color: var(--success);
-}
-
-.account-view__toast--error .account-view__toast-icon {
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-
-@keyframes account-toast-in {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -46%) scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
-}
-
-/* ─── 共用 toast（非阻塞，所有管理视图统一用 .admin-toast） ─── */
+/* 保存/报错反馈：屏幕正中的卡片式 toast（非阻塞、数秒自动消失、不占页面布局）。
+   全后台唯一实现：components/Toast.tsx 的 useToast() + <Toast/>，所有视图（含设置页、统计页）统一用它。 */
 .admin-toast {
   position: fixed;
   top: 50%;
@@ -1750,8 +1648,19 @@ img.gravatar-account {
   font-weight: 600;
   color: var(--theme-elevation-850);
   pointer-events: none;
-  animation: account-toast-in 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: admin-toast-in 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   max-width: 90vw;
+}
+
+@keyframes admin-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -46%) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
 }
 
 .admin-toast__icon {
@@ -4700,7 +4609,8 @@ button.comments__caret:hover {
 }
 
 .settings__menu {
-  padding: 14px 12px;
+  /* 目录卡与右侧内容卡等高（grid stretch）：两张卡底边对齐，中间不会缺一块 */
+  padding: 10px;
   background: var(--theme-elevation-0);
   border: var(--card-line);
   border-radius: var(--card-radius);
@@ -4712,15 +4622,15 @@ button.comments__caret:hover {
 .settings__menu-inner {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .settings__menu-item {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 11px 12px;
+  gap: 10px;
+  padding: 8px 10px;
   text-align: left;
   background: transparent;
   border: 1px solid transparent;
@@ -4741,9 +4651,9 @@ button.comments__caret:hover {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
   background: var(--theme-elevation-100);
   color: var(--theme-elevation-500);
 }
@@ -4751,18 +4661,19 @@ button.comments__caret:hover {
 .settings__menu-text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
+  line-height: 1.35;
   min-width: 0;
 }
 
 .settings__menu-title {
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--theme-elevation-900);
 }
 
 .settings__menu-desc {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--theme-elevation-400);
 }
 
@@ -4796,40 +4707,48 @@ button.comments__caret:hover {
    于是刷新时蓝框慢半拍。用 :has()+:target 让 URL 哈希命中的分区，其目录项在 SSR 首帧即点亮。
    水合后受控渲染不再带分区 id，下面这些规则自动失效，交棒给 .settings__menu-item--active。 */
 .settings__layout:has(#site:target) [data-sec='site'],
+.settings__layout:has(#site-config:target) [data-sec='site-config'],
 .settings__layout:has(#hero:target) [data-sec='hero'],
 .settings__layout:has(#socials:target) [data-sec='socials'],
 .settings__layout:has(#footer:target) [data-sec='footer'],
 .settings__layout:has(#about:target) [data-sec='about'],
+.settings__layout:has(#account:target) [data-sec='account'],
 .settings__layout:has(.settings__ssr):not(:has([id]:target)) [data-sec='site'] {
   background: var(--accent-soft);
   box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .settings__layout:has(#site:target) [data-sec='site'] .settings__menu-icon,
+.settings__layout:has(#site-config:target) [data-sec='site-config'] .settings__menu-icon,
 .settings__layout:has(#hero:target) [data-sec='hero'] .settings__menu-icon,
 .settings__layout:has(#socials:target) [data-sec='socials'] .settings__menu-icon,
 .settings__layout:has(#footer:target) [data-sec='footer'] .settings__menu-icon,
 .settings__layout:has(#about:target) [data-sec='about'] .settings__menu-icon,
+.settings__layout:has(#account:target) [data-sec='account'] .settings__menu-icon,
 .settings__layout:has(.settings__ssr):not(:has([id]:target)) [data-sec='site'] .settings__menu-icon {
   background: var(--theme-elevation-0);
   color: var(--accent-text);
 }
 
 .settings__layout:has(#site:target) [data-sec='site'] .settings__menu-title,
+.settings__layout:has(#site-config:target) [data-sec='site-config'] .settings__menu-title,
 .settings__layout:has(#hero:target) [data-sec='hero'] .settings__menu-title,
 .settings__layout:has(#socials:target) [data-sec='socials'] .settings__menu-title,
 .settings__layout:has(#footer:target) [data-sec='footer'] .settings__menu-title,
 .settings__layout:has(#about:target) [data-sec='about'] .settings__menu-title,
+.settings__layout:has(#account:target) [data-sec='account'] .settings__menu-title,
 .settings__layout:has(.settings__ssr):not(:has([id]:target)) [data-sec='site'] .settings__menu-title {
   color: var(--accent-text);
 }
 
 /* 右侧圆点：水合前用 ::after 复刻同一颗，受控渲染后由 .settings__menu-dot 接管（届时上面规则已失效） */
 .settings__layout:has(#site:target) [data-sec='site']::after,
+.settings__layout:has(#site-config:target) [data-sec='site-config']::after,
 .settings__layout:has(#hero:target) [data-sec='hero']::after,
 .settings__layout:has(#socials:target) [data-sec='socials']::after,
 .settings__layout:has(#footer:target) [data-sec='footer']::after,
 .settings__layout:has(#about:target) [data-sec='about']::after,
+.settings__layout:has(#account:target) [data-sec='account']::after,
 .settings__layout:has(.settings__ssr):not(:has([id]:target)) [data-sec='site']::after {
   content: '';
   position: absolute;
@@ -4843,7 +4762,7 @@ button.comments__caret:hover {
 }
 
 .settings__panel {
-  padding: 22px 26px 26px;
+  padding: 16px 22px 18px;
   min-width: 0;
   background: var(--theme-elevation-0);
   border: var(--card-line);
@@ -4928,7 +4847,7 @@ button.comments__caret:hover {
 }
 
 .settings__panel-title {
-  margin: 0 0 16px;
+  margin: 0 0 12px;
   font-size: 16px;
   font-weight: 650;
   color: var(--theme-elevation-900);
@@ -4938,14 +4857,14 @@ button.comments__caret:hover {
   display: grid;
   /* 全站所有分区统一：单列竖排，原来并排的两个框改为上下顺序 */
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px 18px;
+  gap: 10px 18px;
 }
 
 .settings__field {
   display: flex;
   flex-direction: column;
-  /* 字段标题 ↔ 输入框的上下间距：原来 6px 太挤，拉一档 */
-  gap: 10px;
+  /* 字段标题 ↔ 输入框的上下间距（收紧一档，整体更紧凑） */
+  gap: 8px;
   min-width: 0;
   /* 每个字段（含输入/文本框）宽 = 关于页保存钮 596，全站对齐 */
   max-width: 596px;
@@ -4975,7 +4894,7 @@ button.comments__caret:hover {
 .settings__field input,
 .settings__field textarea {
   width: 100%;
-  padding: 8px 10px;
+  padding: 7px 10px;
   font-size: 14.5px;
   border: 1px solid var(--theme-elevation-250);
   border-radius: 8px;
@@ -5010,8 +4929,8 @@ button.comments__caret:hover {
 .settings__submit {
   display: block;
   width: 100%;
-  margin-top: 20px;
-  padding: 10px 0;
+  margin-top: 14px;
+  padding: 9px 0;
   border: none;
   border-radius: 8px;
   background: var(--accent);

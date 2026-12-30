@@ -6,15 +6,11 @@
  */
 
 import type { MdEntry } from '../blog-sync'
+import { escapeHtml } from 'cloud-blog/shared/html-safety'
 import { getPostCategorySegment, getPostSlugSegment, toShanghaiParts } from 'cloud-blog/shared/post-utils'
 
-export function escapeHtml(value: unknown): string {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-}
+// 转义实现统一在 shared/html-safety（全站一份），这里只做转出以保持渲染层既有 import 路径不变
+export { escapeHtml }
 
 /** 属性值转义（用于 class 等） */
 

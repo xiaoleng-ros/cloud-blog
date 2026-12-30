@@ -4,9 +4,8 @@
  * - 只调用后台标记为「允许前台调用」的配置；按 IP 限流；Key 绝不出响应
  */
 
-import { NextResponse } from 'next/server'
-
 import { getPlatformPreset } from 'cloud-blog/shared/ai-presets'
+import { err, json } from '../../../../lib/api-response'
 import { clientIp } from '../../../../lib/client-ip'
 import { isSameOriginRequest } from '../../../../lib/same-origin'
 import {
@@ -17,8 +16,6 @@ import {
   type ChatMessage,
 } from '../../../../lib/ai-service'
 
-const json = (data: unknown, status = 200) => NextResponse.json(data, { status })
-const err = (message: string, status = 400) => json({ error: message }, status)
 const MAX_MESSAGES = 20
 const MAX_CONTENT_LEN = 8000
 

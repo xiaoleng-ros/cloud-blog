@@ -15,8 +15,8 @@
    Payload 的表单控件、标题、按钮都吃这两个变量而非继承 body，
    在这里统一指向本地字体包，整个后台（含原生控件）字体才一致。 */
 :root {
-  --font-body: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-body:
+    'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-serif: 'Noto Sans SC', Georgia, serif;
 }
@@ -222,11 +222,17 @@ body {
   background:
     radial-gradient(80% 60% at 20% 0%, #e8f3ec 0%, transparent 55%),
     radial-gradient(70% 50% at 90% 5%, #eef6f0 0%, transparent 50%),
-    radial-gradient(90% 70% at 50% 100%, #f0f6f1 0%, transparent 60%),
-    var(--theme-elevation-50);
+    radial-gradient(90% 70% at 50% 100%, #f0f6f1 0%, transparent 60%), var(--theme-elevation-50);
   background-attachment: fixed;
-  font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family:
+    'Inter',
+    'Noto Sans SC',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
   letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -236,17 +242,16 @@ html[data-theme='dark'],
 html[data-theme='dark'] body {
   background:
     radial-gradient(80% 60% at 20% 0%, #0a1812 0%, transparent 55%),
-    radial-gradient(70% 50% at 90% 5%, #0d1a14 0%, transparent 50%),
-    #000;
+    radial-gradient(70% 50% at 90% 5%, #0d1a14 0%, transparent 50%), #000;
   background-attachment: fixed;
 }
 
-/* 侧栏（原生 .nav）：把写死的浅蓝 #eaf2fd 换成玻璃 */
+/* 侧栏（原生 .nav）：只是给卡片让位的透明外壳，真正画玻璃的是里面的 .nav__scroll 卡片。
+   这里不能给 .nav 上底色——它的 padding 区域（卡片四周的留白）会被刷成白色，
+   在卡片顶部 / 底部露出白条，像多出来一块白底 */
 .nav {
-  background: var(--shell-surface) !important;
-  backdrop-filter: var(--shell-blur);
-  -webkit-backdrop-filter: var(--shell-blur);
-  border-right: 1px solid var(--shell-line) !important;
+  background: transparent !important;
+  border-right: 0 !important;
 }
 
 /* 顶栏、页头、壳子卡片：玻璃 + 内高光边
@@ -305,21 +310,21 @@ button[class*='btn'],
   background-clip: content-box;
 }
 
-
 /* ====================================================================================
-   布局修正（按用户最终要求）：
-   · 侧栏（左目录）：贴顶，不留上空白
+   布局修正：
+   · 侧栏（左目录）：顶边与右侧标签栏卡片齐平（同吃 --top-breathe），不再贴屏幕顶
    · 顶栏（上标签栏）：离顶留呼吸，不贴顶
-   · 内容区：紧贴顶栏下沿，中间无缝
-   所以侧栏上沿 = 屏幕顶；顶栏悬浮在右侧上方；内容紧接顶栏。
+   · 内容区：紧接顶栏下方，间距收紧一档
    ==================================================================================== */
 :root {
-  /* 顶栏离浏览器顶的呼吸量（侧栏不受此影响，贴顶） */
-  --top-breathe: calc(0.6rem + 15px);
-  /* 顶栏左右各收进去的量：让顶栏卡片横向更短，悬浮感更强 */
-  --header-x-inset: 18px;
-  /* 内容列起始高度 = 顶栏到顶距离 + 顶栏自身高度 + 50px 下移，避免内容被顶栏遮住 */
-  --shell-content-top: calc(var(--top-breathe) + var(--shell-header-h) - 35px + 50px);
+  /* 顶栏离浏览器顶的呼吸量，同时也是侧栏卡片离顶的距离（两者顶边齐平）。
+     收小到 0.8rem：离顶部不过分远，整体更紧凑 */
+  --top-breathe: 0.8rem;
+  /* 顶栏 / 内容卡片相对侧栏的额外缩进：归零后与侧栏卡片的间隙 = --shell-gap（约 11px），
+     和四周留白同一把尺子，不再空出一大条 */
+  --header-x-inset: 0px;
+  /* 内容列起始高度 = 顶栏到顶距离 + 顶栏自身高度 + 10px 间隙（比原先更紧凑） */
+  --shell-content-top: calc(var(--top-breathe) + var(--shell-header-h) + 10px);
 }
 
 /* 顶栏：离顶留呼吸 + 左右收短 */
@@ -330,9 +335,11 @@ button[class*='btn'],
   right: calc(var(--shell-gap) + var(--header-x-inset));
 }
 
-/* 侧栏：贴顶，上不留白；再整体上移 30px 抵消父级 grid 的顶部间距 */
+/* 侧栏：先整体上移 30px 抵消父级 grid 的顶部间距，再用 padding-top 让卡片顶边
+   与右侧标签栏卡片落在同一条水平线上（--top-breathe）；底部仍由 admin-shell 的
+   --shell-gap 收口，与右侧内容卡片底边对齐 */
 .nav {
-  padding-top: 0;
+  padding-top: var(--top-breathe);
   margin-top: -30px;
 }
 
@@ -347,10 +354,11 @@ button[class*='btn'],
   height: var(--shell-content-top);
 }
 
-/* 侧栏玻璃渐变背景尺寸：贴顶后只有底部让出 --shell-gap，减 2px 描边 */
+/* 侧栏玻璃渐变背景尺寸 = 卡片真实高度（100vh − 顶部让出 --top-breathe − 底部让出 --shell-gap − 2px 描边），
+   这样钉在卡内上下沿的品牌条 / 用户卡能取到与卡片完全一致的渐变段落 */
 .nav__brand,
 .nav__controls {
-  background-size: 100% calc(100vh - 30px - var(--shell-gap) - 2px);
+  background-size: 100% calc(100vh - var(--top-breathe) - var(--shell-gap) - 2px);
 }
 
 /* ---------- 字体细化：数字/代码/快捷键用 JetBrains Mono，更有数据感 ---------- */
@@ -369,8 +377,8 @@ kbd {
 
 /* 兜底：再声明一次，确保压过 Payload 原生 app.scss 里的 --font-body / --font-mono */
 :root {
-  --font-body: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-body:
+    'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -391,8 +399,7 @@ html[data-yx-page='login'] section.template-minimal.login {
   background:
     radial-gradient(90% 70% at 15% 10%, rgba(91, 163, 125, 0.14) 0%, transparent 60%),
     radial-gradient(70% 60% at 85% 20%, rgba(120, 170, 140, 0.12) 0%, transparent 55%),
-    radial-gradient(80% 70% at 50% 100%, rgba(91, 163, 125, 0.1) 0%, transparent 60%),
-    #f4f7f4;
+    radial-gradient(80% 70% at 50% 100%, rgba(91, 163, 125, 0.1) 0%, transparent 60%), #f4f7f4;
 }
 
 html[data-yx-page='login'] section.template-minimal.login .template-minimal__wrap {
@@ -442,12 +449,20 @@ html[data-yx-page='login'] section.template-minimal.login .template-minimal__wra
   animation: login-drift-b 22s ease-in-out infinite alternate;
 }
 @keyframes login-drift-a {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to   { transform: translate3d(6vw, 8vh, 0) scale(1.15); }
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(6vw, 8vh, 0) scale(1.15);
+  }
 }
 @keyframes login-drift-b {
-  from { transform: translate3d(0, 0, 0) scale(1.1); }
-  to   { transform: translate3d(-7vw, -6vh, 0) scale(0.95); }
+  from {
+    transform: translate3d(0, 0, 0) scale(1.1);
+  }
+  to {
+    transform: translate3d(-7vw, -6vh, 0) scale(0.95);
+  }
 }
 
 /* 2) 品牌区：渐变标题 + 装饰短线 + 入场动画 */
@@ -456,7 +471,9 @@ html[data-yx-page='login'] section.template-minimal.login .login__brand {
   padding-bottom: 0 !important;
   animation: login-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-html[data-yx-page='login'] .yx-brand { gap: 0.55rem !important; }
+html[data-yx-page='login'] .yx-brand {
+  gap: 0.55rem !important;
+}
 html[data-yx-page='login'] .yx-brand__name {
   font-size: 30px !important;
   font-weight: 700 !important;
@@ -493,8 +510,14 @@ html[data-yx-page='login'] section.template-minimal.login .login__form {
   animation: login-rise 800ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
 }
 @keyframes login-rise {
-  from { opacity: 0.85; transform: translateY(24px) scale(0.98); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0.85;
+    transform: translateY(24px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 /* 表单字段逐个错峰浮现 */
@@ -503,13 +526,27 @@ html[data-yx-page='login'] section.template-minimal.login .login__form .form-sub
 html[data-yx-page='login'] section.template-minimal.login .feishu-login-wrap {
   animation: login-fade 600ms ease both;
 }
-html[data-yx-page='login'] section.template-minimal.login .login__form__inputWrap > *:nth-child(1) { animation-delay: 220ms; }
-html[data-yx-page='login'] section.template-minimal.login .login__form__inputWrap > *:nth-child(2) { animation-delay: 320ms; }
-html[data-yx-page='login'] section.template-minimal.login .login__form .form-submit { animation-delay: 420ms; }
-html[data-yx-page='login'] section.template-minimal.login .feishu-login-wrap { animation-delay: 520ms; }
+html[data-yx-page='login'] section.template-minimal.login .login__form__inputWrap > *:nth-child(1) {
+  animation-delay: 220ms;
+}
+html[data-yx-page='login'] section.template-minimal.login .login__form__inputWrap > *:nth-child(2) {
+  animation-delay: 320ms;
+}
+html[data-yx-page='login'] section.template-minimal.login .login__form .form-submit {
+  animation-delay: 420ms;
+}
+html[data-yx-page='login'] section.template-minimal.login .feishu-login-wrap {
+  animation-delay: 520ms;
+}
 @keyframes login-fade {
-  from { opacity: 0.85; transform: translateY(12px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0.85;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* 4) 标签与输入框：聚焦时光晕跟随、边框流动 */
@@ -528,14 +565,19 @@ html[data-yx-page='login'] section.template-minimal.login .login__form textarea 
   border: 1px solid rgba(91, 163, 125, 0.22) !important;
   border-radius: 11px !important;
   box-shadow: inset 0 1px 2px rgba(47, 109, 79, 0.04);
-  transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease !important;
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    transform 200ms ease !important;
 }
 html[data-yx-page='login'] section.template-minimal.login .login__form input:hover {
   border-color: rgba(91, 163, 125, 0.45) !important;
 }
 html[data-yx-page='login'] section.template-minimal.login .login__form input:focus {
   border-color: #5ba37d !important;
-  box-shadow: 0 0 0 4px rgba(91, 163, 125, 0.14), 0 8px 20px -10px rgba(91, 163, 125, 0.35) !important;
+  box-shadow:
+    0 0 0 4px rgba(91, 163, 125, 0.14),
+    0 8px 20px -10px rgba(91, 163, 125, 0.35) !important;
   transform: translateY(-1px);
   outline: none !important;
 }
@@ -554,8 +596,13 @@ html[data-yx-page='login'] section.template-minimal.login .login__form .form-sub
   background-size: 200% 100% !important;
   border: none !important;
   border-radius: 11px !important;
-  box-shadow: 0 10px 24px -10px rgba(61, 138, 99, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
-  transition: transform 180ms ease, box-shadow 180ms ease, background-position 400ms ease !important;
+  box-shadow:
+    0 10px 24px -10px rgba(61, 138, 99, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    background-position 400ms ease !important;
 }
 /* 流光：用伪元素做一道斜向高光，悬停时从左扫到右 */
 html[data-yx-page='login'] section.template-minimal.login .login__form .form-submit button[type='submit']::after,
@@ -574,11 +621,17 @@ html[data-yx-page='login'] section.template-minimal.login .login__form .form-sub
 html[data-yx-page='login'] section.template-minimal.login .login__form .form-submit .btn.btn--style-primary:hover {
   background-position: 100% 0 !important;
   transform: translateY(-2px) !important;
-  box-shadow: 0 16px 30px -10px rgba(61, 138, 99, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+  box-shadow:
+    0 16px 30px -10px rgba(61, 138, 99, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
   filter: none !important;
 }
 html[data-yx-page='login'] section.template-minimal.login .login__form .form-submit button[type='submit']:hover::after,
-html[data-yx-page='login'] section.template-minimal.login .login__form .form-submit .btn.btn--style-primary:hover::after {
+html[data-yx-page='login']
+  section.template-minimal.login
+  .login__form
+  .form-submit
+  .btn.btn--style-primary:hover::after {
   left: 120%;
 }
 html[data-yx-page='login'] section.template-minimal.login .login__form .form-submit button[type='submit']:active,
@@ -600,7 +653,10 @@ html[data-yx-page='login'] section.template-minimal.login .feishu-login-link {
   background: rgba(255, 255, 255, 0.7) !important;
   font-size: 14.5px !important;
   font-weight: 500 !important;
-  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease !important;
+  transition:
+    border-color 180ms ease,
+    background 180ms ease,
+    transform 180ms ease !important;
 }
 html[data-yx-page='login'] section.template-minimal.login .feishu-login-link:hover {
   border-color: #5ba37d !important;

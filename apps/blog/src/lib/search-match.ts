@@ -5,6 +5,9 @@
  * 一旦被构建期的依赖污染，Vite 打包就会把 getCollection 带进客户端。
  * 生成条目见 lib/site-index.ts（只在构建期跑）。
  */
+// HTML 转义统一走 shared/html-safety（含单引号转义的严格版）；此处保留同名导出供搜索页/浮层引用
+import { escapeHtmlStrict as escapeHtml } from 'cloud-blog/shared/html-safety'
+export { escapeHtml }
 
 export type IndexKind = 'page' | 'post' | 'note' | 'project' | 'category' | 'tag'
 
@@ -86,15 +89,6 @@ export function groupHits(hits: SearchHit[]): Array<{ kind: IndexKind; hits: Sea
 
 export function entriesOfKind(entries: IndexEntry[], kind: IndexKind): IndexEntry[] {
   return entries.filter((entry) => entry.kind === kind)
-}
-
-export function escapeHtml(value: string): string {
-  return String(value)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;')
 }
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

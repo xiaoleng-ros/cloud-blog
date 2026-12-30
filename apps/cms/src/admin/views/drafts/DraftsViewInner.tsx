@@ -14,6 +14,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useConfig } from '@payloadcms/ui'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { PageHeader } from '../../components/PageHeader'
 import { DateRangeField } from '../../components/DateField'
 import { Toast, useToast } from '../../components/Toast'
@@ -257,22 +258,15 @@ export const DraftsViewInner = () => {
         </div>
       )}
 
-      {deleting && (
-        <div className="drafts__confirm-mask" onClick={() => setDeleting(null)}>
-          <div className="drafts__confirm" onClick={(e) => e.stopPropagation()}>
-            <h3>确认删除</h3>
-            <p>删除后可在「回收站」恢复，确定删除这条草稿吗？</p>
-            <div className="drafts__confirm-actions">
-              <button type="button" className="drafts__op" onClick={() => setDeleting(null)}>
-                取消
-              </button>
-              <button type="button" className="drafts__op drafts__op--danger" onClick={() => void confirmDelete()}>
-                移入回收站
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={!!deleting}
+        title="确认删除"
+        confirmLabel="移入回收站"
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setDeleting(null)}
+      >
+        删除后可在「回收站」恢复，确定删除这条草稿吗？
+      </ConfirmDialog>
 
       <Toast toast={toast} />
     </div>

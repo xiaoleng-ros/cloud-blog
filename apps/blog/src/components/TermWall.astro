@@ -1,0 +1,79 @@
+---
+/**
+ * 分类 / 标签卡片墙（/categories/ 与 /tags/ 共用）
+ *
+ * 版式：.tags-grid + .tag-card（对齐目标站）。标签墙的容器带 data-sync-block="tagWall"，
+ * 后台 SSE 热更新会整体替换容器内容，因此容器类名与锚点必须保持稳定。
+ * 卡片墙的兜底样式（目标站编译产物 @media 块缺失闭合导致规则被吞）统一收在本组件里。
+ */
+import { getCategoryPath, getTagPath } from '../lib/posts';
+
+interface WallItem {
+  name: string;
+  count: number;
+}
+
+interface Props {
+  kind: 'category' | 'tag';
+  items: WallItem[];
+  /** 空态文案 */
+  emptyText: string;
+  /** 后台热更新锚点（仅标签墙需要） */
+  syncBlock?: string;
+}
+
+const { kind, items, emptyText, syncBlock } = Astro.props;
+const hrefOf = (name: string) => (kind === 'tag' ? getTagPath(name) : getCategoryPath(name));
+---
+
+<div class="tags-grid" data-sync-block={syncBlock}>
+  {items.length === 0 ? (
+    <p class="tags-empty">{emptyText}</p>
+  ) : (
+    items.map((item) => (
+      <a href={hrefOf(item.name)} class="tag-card group" data-aurora-card>
+        <div class="card-aurora" data-card-aurora aria-hidden="true"></div>
+        <div class="card-border-glow" data-card-border aria-hidden="true"></div>
+        <div class="tag-content">
+          <div class="flex items-center gap-1.5">
+            <i class="fa-solid fa-hashtag text-xl leading-none text-accent opacity-60 transition-opacity group-hover:opacity-100" aria-hidden="true"></i>
+            <span class="tag-name">{item.name}</span>
+          </div>
+          <div class="tag-count">
+            <span class="tag-count-number">{item.count}</span>
+            <span class="tag-count-label">篇</span>
+          </div>
+        </div>
+        <div class="tag-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
+      </a>
+    ))
+  )}
+</div>
+
+<style is:global>
+  /* 全局样式（不是 scoped）：标签卡片由后台注入，注入内容没有 data-astro-cid-* 属性，
+     scoped 选择器匹配不上。main 在 BaseLayout 里，顺带放宽这两页的正文宽度。 */
+  body.tagwall-page main {
+    width: min(100% - 2.5rem, 74rem);
+  }
+
+  .tags-empty {
+    margin: 0;
+    padding: 3rem 0;
+    text-align: center;
+    color: var(--text-faint);
+  }
+
+  /* 窄屏下导航换行变高，main 的 7rem 上边距不够用，页头会被压在导航底下 */
+  @media (max-width: 760px) {
+    body.tagwall-page main {
+      padding-top: 9.5rem;
+    }
+  }
+
+  /* ===== 目标站标签卡片规则兜底 =====
+     public/fuse/fuse-components.css 是抓取的编译产物，其中 @media/@keyframes 块
+     丢失闭合 }，导致 .tags-grid / .tag-card 系列规则被吞进未闭合块而不生效。
+     这里从目标站提取同套完好规则，保证卡片墙外观正常。 */
+    .tags-grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:1rem;display:grid}.tag-card{background:color-mix(in srgb, var(--color-foreground) 2%, var(--color-background));border:1px solid color-mix(in srgb, var(--color-foreground) 6%, transparent);color:var(--color-foreground);isolation:isolate;border-radius:1rem;flex-direction:column;gap:.75rem;padding:1.25rem;text-decoration:none;transition:transform .3s cubic-bezier(.4,0,.2,1),border-color .3s,box-shadow .3s;display:flex;position:relative;overflow:hidden}.tag-card:hover{border-color:color-mix(in srgb, var(--color-accent) 30%, transparent);box-shadow:0 10px 40px -10px color-mix(in srgb, var(--color-accent) 15%, transparent), 0 0 0 1px color-mix(in srgb, var(--color-accent) 8%, transparent), inset 0 1px 0 color-mix(in srgb, var(--color-accent) 6%, transparent);transform:translateY(-3px)}.tag-content{z-index:1;justify-content:space-between;align-items:center;display:flex;position:relative}.tag-name{font-size:1.0625rem;font-weight:700;transition:color .2s,text-shadow .3s}.tag-card:hover .tag-name{color:var(--color-accent);text-shadow:0 0 20px color-mix(in srgb, var(--color-accent) 30%, transparent)}.tag-count{flex-direction:column;align-items:center;gap:0;display:flex}.tag-count-number{color:var(--color-accent);font-size:1.25rem;font-weight:700;line-height:1;transition:text-shadow .3s}.tag-card:hover .tag-count-number{text-shadow:0 0 15px color-mix(in srgb, var(--color-accent) 50%, transparent)}.tag-count-label{text-transform:uppercase;letter-spacing:.05em;opacity:.5;font-size:.8125rem}.tag-orbit{z-index:1;align-items:center;gap:.38rem;height:.5rem;display:flex;position:relative}.tag-orbit:before{content:"";background:linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 36%, transparent), transparent);flex:1;height:1px}.tag-orbit span{background:color-mix(in srgb, var(--color-accent) 55%, transparent);width:.34rem;height:.34rem;box-shadow:0 0 10px color-mix(in srgb, var(--color-accent) 28%, transparent);border-radius:999px;transition:background-color .25s,box-shadow .25s,transform .25s}.tag-orbit span:nth-child(2){opacity:.72;width:.24rem;height:.24rem}.tag-orbit span:nth-child(3){opacity:.48;width:.16rem;height:.16rem}.tag-card:hover .tag-orbit span{background:var(--color-accent);box-shadow:0 0 12px color-mix(in srgb, var(--color-accent) 58%, transparent), 0 0 28px color-mix(in srgb, var(--color-accent) 22%, transparent);transform:translate(-2px)}@media (width<=480px){.tags-grid{grid-template-columns:1fr}}
+</style>

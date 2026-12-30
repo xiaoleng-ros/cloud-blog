@@ -20,7 +20,8 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { PageHeader } from '../../components/PageHeader'
 import { ShellIcon } from '../../shell/icons'
-import { REQUEST_TIMEOUT_MS } from '../lib/api'
+import { apiJson, ApiError } from '../lib/api'
+import { fmt } from '../lib/format'
 
 /** 队列条目类型 */
 type QueueKind = 'post' | 'note' | 'comment'
@@ -88,16 +89,6 @@ const clip = (value: string, max = 40) => {
   return v.length > max ? `${v.slice(0, max)}…` : v
 }
 
-/** 日期转中文短格式；无值返回 '—' */
-const fmtShort = (value?: string | null) => {
-  if (!value) return '—'
-  const d = new Date(value)
-  if (Number.isNaN(d.getTime())) return '—'
-  const mm = String(d.getMonth() + 1).padStart(2, '0')
-  const dd = String(d.getDate()).padStart(2, '0')
-  return `${d.getFullYear()}-${mm}-${dd}`
-}
-
 /** 线程森林 → 展平列表（深度优先，父在前） */
 const flatten = (rows: CommentNode[]): CommentNode[] => {
   const out: CommentNode[] = []
@@ -130,26 +121,18 @@ export const WorkbenchViewInner = () => {
 
   useEffect(() => {
     const load = async () => {
-      const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
       try {
-        const [postsRes, notesRes, commentsRes] = await Promise.all([
-          fetch('/api/posts?limit=50&depth=0&where[status][equals]=draft', { signal: controller.signal }),
-          fetch('/api/notes?limit=50&depth=0&where[status][equals]=draft', { signal: controller.signal }),
-          fetch('/api/comments?status=waiting&pageSize=50', { signal: controller.signal }),
-        ])
-
-        const toJson = async <T,>(res: Response): Promise<T> => {
-          if (!res.ok) throw new Error(`HTTP ${res.status}`)
-          return (await res.json()) as T
-        }
-
+        // 三个队列来源并行拉取，统一走 apiJson（35s 超时 + ApiError 错误包装）
         const [posts, notes, comments] = await Promise.all([
-          toJson<ListResponse<{ id: number; title?: string; description?: string; createdAt?: string }>>(postsRes),
-          toJson<ListResponse<{ id: number; title?: string; mood?: string; description?: string; date?: string }>>(
-            notesRes,
+          apiJson<ListResponse<{ id: number; title?: string; description?: string; createdAt?: string }>>(
+            'GET',
+            '/api/posts?limit=50&depth=0&where[status][equals]=draft',
           ),
-          toJson<CommentsResponse>(commentsRes),
+          apiJson<ListResponse<{ id: number; title?: string; mood?: string; description?: string; date?: string }>>(
+            'GET',
+            '/api/notes?limit=50&depth=0&where[status][equals]=draft',
+          ),
+          apiJson<CommentsResponse>('GET', '/api/comments?status=waiting&pageSize=50'),
         ])
 
         const postTitle = (url: string) => comments.posts?.[url] || url || '（未知文章）'
@@ -166,7 +149,7 @@ export const WorkbenchViewInner = () => {
             detailText: doc.description?.trim() || '（这篇文章还没有写摘要）',
             meta: [
               ['类型', '文章草稿'],
-              ['创建时间', fmtShort(doc.createdAt)],
+              ['创建时间', fmt(doc.createdAt)],
               ['状态', '草稿 · 未发布'],
             ],
           })
@@ -183,7 +166,7 @@ export const WorkbenchViewInner = () => {
             detailText: doc.description?.trim() || '（这篇随笔还没有写摘要）',
             meta: [
               ['类型', '随笔草稿'],
-              ['日期', fmtShort(doc.date)],
+              ['日期', fmt(doc.date)],
               ['状态', '草稿 · 未发布'],
             ],
           })
@@ -204,7 +187,7 @@ export const WorkbenchViewInner = () => {
               ['评论者', row.nick || '匿名'],
               ['邮箱', row.mail || '—'],
               ['所属文章', postTitle(row.url)],
-              ['时间', fmtShort(row.createdAt)],
+              ['时间', fmt(row.createdAt)],
               ['属地', row.addr || '—'],
             ],
           })
@@ -220,9 +203,8 @@ export const WorkbenchViewInner = () => {
         setItems(next)
         setError('')
       } catch (e) {
-        setError(e instanceof Error && e.name === 'AbortError' ? '加载超时，请重试' : '加载失败，请刷新页面重试')
+        setError(e instanceof ApiError && e.status === 408 ? '加载超时，请重试' : '加载失败，请刷新页面重试')
       } finally {
-        clearTimeout(timer)
         setLoading(false)
       }
     }
@@ -371,7 +353,7 @@ export const WorkbenchViewInner = () => {
                         <td className="comments__cell-post" title={item.desc}>
                           {item.desc}
                         </td>
-                        <td className="comments__cell-time">{fmtShort(item.time)}</td>
+                        <td className="comments__cell-time">{fmt(item.time)}</td>
                         <td className="comments__cell-ops">
                           <Link
                             className="comments__quick"

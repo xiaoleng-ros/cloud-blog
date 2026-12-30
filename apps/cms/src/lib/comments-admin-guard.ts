@@ -1,9 +1,14 @@
-import { NextResponse } from 'next/server'
+import type { NextResponse } from 'next/server'
 import { getPayload, type Payload } from 'payload'
 import config from '@payload-config'
+import { adminEmails, isCmsAdminEmail } from './admin-identity'
+import { errorJson } from './api-response'
 import { verifyRequestUser } from './feishu-session'
 import { isSameOriginRequest } from './same-origin'
 import { WalineAdminError } from './waline-admin'
+
+// 评论相关路由历史上从这里取 json / errorJson，保持原导出名转出（实现统一在 lib/api-response）
+export { errorJson, json } from './api-response'
 
 /**
  * 评论管理路由的共用闸门：登录态 + 同源 + 错误序列化。
@@ -13,21 +18,10 @@ import { WalineAdminError } from './waline-admin'
  *     而角色判定埋在 Users 集合的 access 里（模块私有函数）。
  *   - **写**（审核 / 删除 / 回复）：要求管理员 —— 即邮箱命中 `CMS_ADMIN_EMAILS`。
  *     这条以前缺失：任何能登录后台的账号（含将来多加的协作者、被社工骗到密码的路径）
- *     都能删评论、改状态、以站长名义回复。判定口径与 Users.ts 的 isCmsAdmin 完全一致
+ *     都能删评论、改状态、以站长名义回复。判定口径与 Users.ts 共用 lib/admin-identity
  *     （同一份环境变量、同样 trim+lowercase），不额外引入角色表。
  */
-const CMS_ADMINS = (process.env.CMS_ADMIN_EMAILS ?? '')
-  .split(',')
-  .map((s) => s.trim().toLowerCase())
-  .filter(Boolean)
-
-export const isCmsAdminUser = (user?: { email?: string | null } | null) =>
-  !!user?.email && CMS_ADMINS.includes(user.email.toLowerCase())
-
-export const json = (data: unknown) => NextResponse.json(data, { headers: { 'Cache-Control': 'no-store' } })
-
-export const errorJson = (message: string, status: number) =>
-  NextResponse.json({ errors: [{ message }] }, { status, headers: { 'Cache-Control': 'no-store' } })
+export const isCmsAdminUser = (user?: { email?: string | null } | null) => isCmsAdminEmail(user?.email)
 
 // 带 cookie 的写操作必须同源，防 CSRF。判定逻辑统一收口在 lib/same-origin，
 // 原本这里「无 Origin 即放行」的分支是 CSRF 缺口（详见该文件头注释）。
@@ -63,7 +57,7 @@ export async function requireAdmin(request: Request, write = false): Promise<Gua
  */
 async function canModerate(payload: Payload, user: { email?: string | null }): Promise<boolean> {
   if (isCmsAdminUser(user)) return true
-  if (CMS_ADMINS.length) return false
+  if (adminEmails.length) return false
   try {
     const { totalDocs } = await payload.count({ collection: 'users', overrideAccess: true })
     if (totalDocs <= 1) return true

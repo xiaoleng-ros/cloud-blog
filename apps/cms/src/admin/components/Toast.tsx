@@ -16,6 +16,7 @@
 import type React from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { ShellIcon } from '../shell/icons'
 
 type ToastType = 'success' | 'error'
 type ToastState = { type: ToastType; text: string } | null
@@ -66,32 +67,7 @@ export const Toast: React.FC<{ toast: ToastState }> = ({ toast }) => {
   return createPortal(
     <div className={`admin-toast admin-toast--${toast.type}`} role="status" aria-live="polite">
       <span className="admin-toast__icon" aria-hidden="true">
-        {toast.type === 'success' ? (
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M20 6 9 17l-5-5" />
-          </svg>
-        ) : (
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.6"
-            strokeLinecap="round"
-          >
-            <path d="M12 7v6M12 17.2h.01" />
-          </svg>
-        )}
+        <ShellIcon name={toast.type === 'success' ? 'check' : 'alert'} size={15} strokeWidth={2.6} />
       </span>
       <span className="admin-toast__text">{toast.text}</span>
     </div>,

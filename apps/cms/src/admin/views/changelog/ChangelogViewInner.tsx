@@ -22,7 +22,9 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { ShellIcon } from '../../shell/icons'
 import { PageHeader } from '../../components/PageHeader'
+import { apiJson } from '../lib/api'
 
 type ContributionDay = { date: string; count: number; level: 0 | 1 | 2 | 3 | 4 }
 type RepoCommit = { sha: string; date: string; message: string; url: string }
@@ -165,9 +167,7 @@ export function ChangelogViewInner() {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch(`/api/changelog?year=${targetYear}`, { headers: { accept: 'application/json' } })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const json = (await res.json()) as ChangelogData
+      const json = await apiJson<ChangelogData>('GET', `/api/changelog?year=${targetYear}`)
       // map 成时间线需要的形态：{ label: 'MM-DD HH:mm', children: message }
       const normalized: ChangelogData = {
         ...json,
@@ -244,36 +244,10 @@ export function ChangelogViewInner() {
               aria-haspopup="listbox"
               aria-expanded={yearOpen}
             >
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
-                <path d="M3.5 9.5h17M8 3v4M16 3v4" />
-              </svg>
+              <ShellIcon name="calendar" size={15} strokeWidth={1.8} />
               <span className="changelog__year-label">年份</span>
               <span className="changelog__year-value">{year}</span>
-              <svg
-                className="changelog__year-caret"
-                width="12"
-                height="12"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M6 9.5l6 6 6-6" />
-              </svg>
+              <ShellIcon name="chevronDown" size={12} strokeWidth={2.2} />
             </button>
 
             {yearOpen ? (
@@ -359,18 +333,7 @@ export function ChangelogViewInner() {
         ) : (
           <div className="changelog__empty changelog__empty--heat">
             <span className="changelog__empty-icon" aria-hidden="true">
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-              >
-                <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
-                <path d="M3.5 9.5h17M8.5 3v3M15.5 3v3" />
-              </svg>
+              <ShellIcon name="calendar" size={20} strokeWidth={1.6} />
             </span>
             <span>
               贡献数据暂未取到，正在自动重试…
@@ -419,20 +382,7 @@ export function ChangelogViewInner() {
               <span className={`changelog__repo-badge changelog__repo-badge--${GROUP_TINT[index % GROUP_TINT.length]}`}>
                 {group.key === 'blog' ? (
                   // 前台：显示器
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <rect x="3.5" y="4.5" width="17" height="12" rx="2" />
-                    <path d="M9 19.5h6M12 16.5v3" />
-                  </svg>
+                  <ShellIcon name="calendar" size={16} strokeWidth={1.8} />
                 ) : (
                   // 后台：服务器机箱
                   <svg

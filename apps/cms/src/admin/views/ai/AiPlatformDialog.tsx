@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { ShellIcon } from '../../shell/icons'
+import { apiJson, apiErrorMessage } from '../lib/api'
 
 export interface AiPresetOption {
   id: string
@@ -153,14 +154,11 @@ export function AiPlatformDialog({ open, presets, initial, onClose, onConfirm }:
     setError('')
     setFetched(false)
     try {
-      const res = await fetch('/api/admin/ai-models/fetch-models', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ platformId, apiKey: apiKey.trim() }),
+      const data = await apiJson<{ models?: RemoteModel[] }>('POST', '/api/admin/ai-models/fetch-models', {
+        platformId,
+        apiKey: apiKey.trim(),
       })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error((data as { error?: string }).error || '拉取失败')
-      const list = (data as { models: RemoteModel[] }).models || []
+      const list = data.models || []
       setModels(list)
       // 保留在新列表中仍然存在的已选模型：用户在原基础上追加勾选时，
       // 重新拉取不会把之前选好的模型清空。
@@ -169,7 +167,7 @@ export function AiPlatformDialog({ open, presets, initial, onClose, onConfirm }:
       setFetched(true)
       if (!list.length) setError('该账号没有返回可用模型，请检查 Key 是否正确')
     } catch (e) {
-      setError((e as Error).message)
+      setError(apiErrorMessage(e, '拉取失败'))
     } finally {
       setLoading(false)
     }
@@ -236,19 +234,7 @@ export function AiPlatformDialog({ open, presets, initial, onClose, onConfirm }:
                     </span>
                     <span className="aid__platform-name">{p.name}</span>
                     {p.id === platformId && (
-                      <svg
-                        className="aid__platform-check"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M20 6 9 17l-5-5" />
-                      </svg>
+                      <ShellIcon className="aid__platform-check" name="check" size={16} strokeWidth={2.5} />
                     )}
                   </button>
                 ))}
@@ -285,51 +271,16 @@ export function AiPlatformDialog({ open, presets, initial, onClose, onConfirm }:
                     onClick={() => setShowKey((v) => !v)}
                   >
                     {showKey ? (
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                        <path d="M1 1l22 22" />
-                      </svg>
+                      <ShellIcon name="eyeOff" size={16} strokeWidth={1.8} />
                     ) : (
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                        <circle cx="12" cy="12" r="3" />
-                      </svg>
+                      <ShellIcon name="eye" size={16} strokeWidth={1.8} />
                     )}
                   </button>
                 </div>
                 <button className="aid__fetch" onClick={() => void fetchModels()} disabled={loading}>
                   {loading ? (
                     <>
-                      <svg
-                        className="ai-spin"
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                      >
-                        <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-                      </svg>
+                      <ShellIcon className="ai-spin" name="loader" size={14} strokeWidth={2.5} />
                       拉取中…
                     </>
                   ) : fetched ? (
@@ -372,18 +323,7 @@ export function AiPlatformDialog({ open, presets, initial, onClose, onConfirm }:
               {!fetched ? (
                 <div className="aid__state">
                   <div className="aid__state-icon">
-                    <svg
-                      width="22"
-                      height="22"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                    </svg>
+                    <ShellIcon name="chat" size={22} strokeWidth={1.6} />
                   </div>
                   <p>填入 API Key 并点「拉取模型」，即可看到该账号实际可用的模型。</p>
                 </div>
@@ -413,38 +353,14 @@ export function AiPlatformDialog({ open, presets, initial, onClose, onConfirm }:
                             onClick={() => toggle(m.id)}
                           >
                             <span className={`aid__opt-box${checked ? ' aid__opt-box--checked' : ''}`}>
-                              {checked && (
-                                <svg
-                                  width="12"
-                                  height="12"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="3"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                >
-                                  <path d="M20 6 9 17l-5-5" />
-                                </svg>
-                              )}
+                              {checked && <ShellIcon name="check" size={12} strokeWidth={3} />}
                             </span>
                             <span className="aid__opt-main">
                               <span className="aid__opt-name">
                                 {m.name}
                                 {m.verified === 'ok' && (
                                   <span className="aid__verified" title="已实测可正常调用">
-                                    <svg
-                                      width="11"
-                                      height="11"
-                                      viewBox="0 0 24 24"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      strokeWidth="3"
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                    >
-                                      <path d="M20 6 9 17l-5-5" />
-                                    </svg>
+                                    <ShellIcon name="check" size={11} strokeWidth={3} />
                                   </span>
                                 )}
                               </span>

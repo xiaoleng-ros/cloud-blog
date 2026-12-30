@@ -3,7 +3,7 @@
    故整块用 body:has(.info-page) 提权，确保蓝色视觉盖过 fuse 默认样式。 */
 
 body:has(.info-page) {
-  --info-blue: #38bdf8;
+  --info-blue: var(--glass-blue, #38bdf8);
   --info-text: #94a3b8;
   --info-card: rgba(30, 41, 59, 0.55);
 }
@@ -34,7 +34,9 @@ body:has(.info-page) .info-section__title {
   font-weight: 700;
   letter-spacing: 0.02em;
 }
-body:has(.info-page) .info-section__icon { font-size: 1.35rem; }
+body:has(.info-page) .info-section__icon {
+  font-size: 1.35rem;
+}
 body:has(.info-page) .info-paragraph {
   margin: 0 0 0.8rem;
   color: var(--text);
@@ -58,7 +60,7 @@ body:has(.info-page) .info-list > li {
   line-height: 2;
 }
 body:has(.info-page) .info-list > li::before {
-  content: "";
+  content: '';
   position: absolute;
   left: 0.1rem;
   top: 0.9em;
@@ -80,7 +82,9 @@ body:has(.info-page) .info-date {
   font-size: 1.2rem;
   white-space: nowrap;
 }
-body:has(.info-page) .info-text { flex: 1 1 16rem; }
+body:has(.info-page) .info-text {
+  flex: 1 1 16rem;
+}
 
 body:has(.info-page) .info-pill {
   display: inline;
@@ -105,8 +109,14 @@ body:has(.info-page) .info-end {
 }
 
 @media (max-width: 640px) {
-  body:has(.info-page) .info-section__title { font-size: 1.4rem; }
+  body:has(.info-page) .info-section__title {
+    font-size: 1.4rem;
+  }
   body:has(.info-page) .info-paragraph,
-  body:has(.info-page) .info-list > li { font-size: 1.1rem; }
-  body:has(.info-page) .info-list--timeline > li { gap: 0.1rem 0.5rem; }
+  body:has(.info-page) .info-list > li {
+    font-size: 1.1rem;
+  }
+  body:has(.info-page) .info-list--timeline > li {
+    gap: 0.1rem 0.5rem;
+  }
 }

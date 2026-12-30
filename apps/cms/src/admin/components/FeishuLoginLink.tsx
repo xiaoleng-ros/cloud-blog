@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { REQUEST_TIMEOUT_MS } from '../views/lib/api'
+import { apiJson } from '../views/lib/api'
 
 /**
  * 飞书登录入口（登录页 beforeLogin 插槽）
@@ -129,16 +129,15 @@ export function FeishuLoginLink() {
     const init = async () => {
       try {
         // 1. 每次打开/刷新都从服务端取新的 state（二维码不可复用）
-        //    加 35s 超时：Supabase pooler 抖动时避免弹窗永久转圈
-        const controller = new AbortController()
-        const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
-        const res = await fetch('/api/feishu/redirect?mode=json', {
-          cache: 'no-store',
-          signal: controller.signal,
-        })
-        clearTimeout(timer)
-        if (!res.ok) throw new Error('获取飞书授权地址失败')
-        const data = (await res.json()) as { qrAuthUrl?: string }
+        //    统一走 apiJson（内置 35s 超时 + no-store 不缓存），避免 pooler 抖动时弹窗永久转圈
+        let data: { qrAuthUrl?: string }
+        try {
+          data = await apiJson<{ qrAuthUrl?: string }>('GET', '/api/feishu/redirect?mode=json', undefined, {
+            cache: 'no-store',
+          })
+        } catch {
+          throw new Error('获取飞书授权地址失败')
+        }
         if (!data.qrAuthUrl) throw new Error('飞书授权地址为空')
         if (cancelled) return
         gotoRef.current = data.qrAuthUrl

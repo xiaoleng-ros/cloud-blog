@@ -7,6 +7,7 @@
  * 上级分类选项按树形缩进展示，并排除自身及其后代（防成环；后端 beforeChange 还有兜底守卫）。
  */
 import { useMemo, useState } from 'react'
+import { ShellIcon } from '../../shell/icons'
 import { createCategory, updateCategory, type CategoryDoc } from '../lib/api'
 
 export const parentIdOf = (d: CategoryDoc): number | null => {
@@ -96,11 +97,7 @@ export function CategoryModal({
       <div className="cat__modal" onClick={(e) => e.stopPropagation()}>
         <header className="cat__modal-head">
           <span className="cat__modal-icon" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 2 2 7l10 5 10-5-10-5Z" />
-              <path d="m2 17 10 5 10-5" />
-              <path d="m2 12 10 5 10-5" />
-            </svg>
+            <ShellIcon name="layers" size={18} strokeWidth={2} />
           </span>
           <div>
             <h3>{mode === 'create' ? '新建分类' : '编辑分类'}</h3>

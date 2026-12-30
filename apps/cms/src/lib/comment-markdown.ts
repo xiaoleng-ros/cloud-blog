@@ -25,6 +25,7 @@ import rehypeRaw from 'rehype-raw'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import rehypeStringify from 'rehype-stringify'
 import { buildMdSanitizeSchema, mdStyleGuard } from 'cloud-blog/shared/md-sanitize-schema.mjs'
+import { escapeHtmlStrict as escapeHtml } from 'cloud-blog/shared/html-safety'
 
 /**
  * 评论的净化白名单：以文章正文那份（buildMdSanitizeSchema）为底，再收紧。
@@ -166,14 +167,6 @@ const processor = unified()
   .use(mdStyleGuard)
   .use(rehypeCommentLinks)
   .use(rehypeStringify)
-
-const escapeHtml = (value: string) =>
-  value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
 
 /**
  * 把评论的原始 Markdown 渲染成可直接塞进 innerHTML 的 HTML。

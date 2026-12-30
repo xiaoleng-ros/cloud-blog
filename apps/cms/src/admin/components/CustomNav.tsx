@@ -170,40 +170,48 @@ export const CustomNav = () => {
             </span>
           </div>
 
-          {navSections.map((section) => {
-            // 单条目分组（总览 → 仪表盘）：直接渲染成一级项，没有分组标题和折叠箭头
-            if (section.standalone && section.items.length === 1) {
-              return renderNavLink(section.items[0], ' nav__link--top')
-            }
+          {/* 目录区：独立于品牌/用户卡的一层容器。
+              .nav__menu 吃掉两者之间的剩余高度，.nav__menu-inner 用上下 auto 外边距
+              把目录整体居中——目录上方到品牌分隔线、下方到用户卡分隔线的留白天然相等；
+              目录项多到放不下时 auto 外边距自动归零，不会截断顶部，照常滚动。 */}
+          <div className="nav__menu">
+            <div className="nav__menu-inner">
+              {navSections.map((section) => {
+                // 单条目分组（总览 → 仪表盘）：直接渲染成一级项，没有分组标题和折叠箭头
+                if (section.standalone && section.items.length === 1) {
+                  return renderNavLink(section.items[0], ' nav__link--top')
+                }
 
-            const isCollapsed = collapsed[section.label]
-            return (
-              <div className={`nav-group${isCollapsed ? ' nav-group--collapsed' : ''}`} key={section.label}>
-                <button
-                  aria-expanded={!isCollapsed}
-                  className="nav-group__toggle"
-                  onClick={() => toggleSection(section.label)}
-                  tabIndex={navOpen ? 0 : -1}
-                  type="button"
-                >
-                  <span className="nav-group__title">
-                    {section.icon && <ShellIcon name={section.icon} size={16} />}
-                    <span className="nav-group__label">{section.label}</span>
-                  </span>
-                  <span
-                    className={`nav-group__chevron${isCollapsed ? ' nav-group__chevron--down' : ''}`}
-                    aria-hidden="true"
-                  >
-                    ▾
-                  </span>
-                </button>
+                const isCollapsed = collapsed[section.label]
+                return (
+                  <div className={`nav-group${isCollapsed ? ' nav-group--collapsed' : ''}`} key={section.label}>
+                    <button
+                      aria-expanded={!isCollapsed}
+                      className="nav-group__toggle"
+                      onClick={() => toggleSection(section.label)}
+                      tabIndex={navOpen ? 0 : -1}
+                      type="button"
+                    >
+                      <span className="nav-group__title">
+                        {section.icon && <ShellIcon name={section.icon} size={16} />}
+                        <span className="nav-group__label">{section.label}</span>
+                      </span>
+                      <span
+                        className={`nav-group__chevron${isCollapsed ? ' nav-group__chevron--down' : ''}`}
+                        aria-hidden="true"
+                      >
+                        ▾
+                      </span>
+                    </button>
 
-                {!isCollapsed && (
-                  <div className="nav-group__content">{section.items.map((item) => renderNavLink(item))}</div>
-                )}
-              </div>
-            )
-          })}
+                    {!isCollapsed && (
+                      <div className="nav-group__content">{section.items.map((item) => renderNavLink(item))}</div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
 
           <div className="nav__controls">
             <UserCard />

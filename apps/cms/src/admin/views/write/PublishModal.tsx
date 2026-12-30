@@ -1,10 +1,18 @@
 'use client'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { formatDate } from 'cloud-blog/shared/post-utils'
+import { ShellIcon } from '../../shell/icons'
 import { CoverUploader } from '../../components/CoverUploader'
 import { DateField } from '../../components/DateField'
 import { TagPicker, splitTagText } from '../../components/TagPicker'
-import { createTerm, fetchSelectableCategories, fetchTerms, type TermOption } from '../lib/api'
+import {
+  apiErrorMessage,
+  apiJson,
+  createTerm,
+  fetchSelectableCategories,
+  fetchTerms,
+  type TermOption,
+} from '../lib/api'
 
 /** 发布前的元信息（文章与随笔共用结构，字段按集合取用） */
 export interface PublishMeta {
@@ -121,20 +129,18 @@ export const PublishModal: React.FC<Props> = ({
       // 把「当前已有的内容」当作上次结果发过去：再次点星星时模型会换一种写法，
       // 而不是把同一句话原样吐回来。首次生成时这些字段为空，不影响结果。
       const previous = (target === 'title' ? title : description).trim()
-      const res = await fetch('/api/admin/ai-compose', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'meta', target, content, previous: previous || undefined }),
-      })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error((data as { error?: string }).error || '生成失败')
-      const model = String((data as { model?: string }).model ?? '').trim()
+      const data = await apiJson<{ model?: string; title?: string; description?: string }>(
+        'POST',
+        '/api/admin/ai-compose',
+        { action: 'meta', target, content, previous: previous || undefined },
+      )
+      const model = String(data.model ?? '').trim()
       if (target === 'title') {
-        const title = String((data as { title?: string }).title ?? '').trim()
+        const title = String(data.title ?? '').trim()
         if (title) setTitle(title)
         setAiTip('已生成标题')
       } else {
-        const description = String((data as { description?: string }).description ?? '').trim()
+        const description = String(data.description ?? '').trim()
         if (description) {
           setDescription(description)
           setDescriptionModel(model)
@@ -142,7 +148,7 @@ export const PublishModal: React.FC<Props> = ({
         setAiTip('已生成摘要')
       }
     } catch (e) {
-      setError('AI 生成失败：' + (e as Error).message)
+      setError('AI 生成失败：' + apiErrorMessage(e, '生成失败'))
     } finally {
       setAiBusy(false)
     }
@@ -159,18 +165,16 @@ export const PublishModal: React.FC<Props> = ({
     }
     setAiBusy(true)
     try {
-      const res = await fetch('/api/admin/ai-compose', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'slug', content, previous: slug.trim() || undefined }),
+      const data = await apiJson<{ slug?: string }>('POST', '/api/admin/ai-compose', {
+        action: 'slug',
+        content,
+        previous: slug.trim() || undefined,
       })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error((data as { error?: string }).error || '生成失败')
-      const next = String((data as { slug?: string }).slug ?? '').trim()
+      const next = String(data.slug ?? '').trim()
       if (next) setSlug(next)
       setAiTip('已生成 URL 标识')
     } catch (e) {
-      setError('AI 生成失败：' + (e as Error).message)
+      setError('AI 生成失败：' + apiErrorMessage(e, '生成失败'))
     } finally {
       setAiBusy(false)
     }
@@ -338,20 +342,7 @@ export const PublishModal: React.FC<Props> = ({
               onClick={() => void generateMeta('title')}
               disabled={aiBusy || saving}
             >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 2l1.9 5.6L20 9.5l-6.1 1.9L12 17l-1.9-5.6L4 9.5l6.1-1.9L12 2z" />
-                <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
-              </svg>
+              <ShellIcon name="sparkles" size={16} strokeWidth={1.7} />
             </button>
           </div>
 
@@ -375,20 +366,7 @@ export const PublishModal: React.FC<Props> = ({
                   onClick={() => void generateSlug()}
                   disabled={aiBusy || saving}
                 >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 2l1.9 5.6L20 9.5l-6.1 1.9L12 17l-1.9-5.6L4 9.5l6.1-1.9L12 2z" />
-                    <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
-                  </svg>
+                  <ShellIcon name="sparkles" size={16} strokeWidth={1.7} />
                 </button>
               </div>
               {slug.trim() && (
@@ -421,20 +399,7 @@ export const PublishModal: React.FC<Props> = ({
               onClick={() => void generateMeta('description')}
               disabled={aiBusy || saving}
             >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 2l1.9 5.6L20 9.5l-6.1 1.9L12 17l-1.9-5.6L4 9.5l6.1-1.9L12 2z" />
-                <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
-              </svg>
+              <ShellIcon name="sparkles" size={16} strokeWidth={1.7} />
             </button>
           </div>
           {aiBusy && <p className="publish-modal__ai-tip">AI 正在阅读正文…</p>}

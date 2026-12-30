@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { errorJson } from '../../../lib/api-response'
 import { resolveEffectiveStorageConfig } from '../../../lib/third-party-config'
 import { scheduleLazyGc } from '../../../lib/comment-image-gc'
 import { clientIp } from '../../../lib/client-ip'
@@ -79,9 +80,6 @@ function rateLimited(ip: string): boolean {
   }
   return false
 }
-
-const errorJson = (message: string, status: number) =>
-  NextResponse.json({ errors: [{ message }] }, { status, headers: { 'Cache-Control': 'no-store' } })
 
 /**
  * 把上传异常压成一段**不含任何敏感信息**的短码，拼进 502 文案。

@@ -3,8 +3,8 @@
  * GET：读取 5 个分区的配置与文件存储实际状态。
  * PUT：按分区保存（body: { section, value }），仅保存当前分区。
  */
-import { NextResponse } from 'next/server'
 import { getDb } from '../../../../lib/blog-sync'
+import { json } from '../../../../lib/api-response'
 import { verifyRequestUser } from '../../../../lib/feishu-session'
 import { isSameOriginRequest } from '../../../../lib/same-origin'
 import {
@@ -16,9 +16,6 @@ import {
 export const dynamic = 'force-dynamic'
 
 const SECTIONS: ThirdPartySection[] = ['baidu-stats', 'baidu-key', 'smtp', 'storage', 'hcaptcha']
-
-const json = (data: unknown, status = 200) =>
-  NextResponse.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
 
 async function guard(request: Request) {
   if (!isSameOriginRequest(request)) return json({ error: '跨站请求被拒绝' }, 403)

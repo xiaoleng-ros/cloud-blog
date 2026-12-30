@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { APIError } from 'payload'
+import { errorJson } from '../../../lib/api-response'
 import { verifyRequestUser } from '../../../lib/feishu-session'
 import { isSameOriginRequest } from '../../../lib/same-origin'
 import { validatePasswordStrength } from '../../../lib/password'
@@ -23,10 +24,6 @@ import { getDb } from '../../../lib/blog-sync'
  */
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
-
-/** 统一的错误响应（errors 数组形态，兼容 Payload REST 客户端） */
-const errorJson = (message: string, status: number) =>
-  NextResponse.json({ errors: [{ message }] }, { status, headers: { 'Cache-Control': 'no-store' } })
 
 /**
  * 按 Payload 本地策略算法校验密码。

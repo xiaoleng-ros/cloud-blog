@@ -6,9 +6,8 @@
  * POST /api/admin/ai-models/fetch-models  用 Key 从平台拉取可用模型列表
  */
 
-import { NextResponse } from 'next/server'
-
 import { AI_PLATFORM_PRESETS, getPlatformPreset } from 'cloud-blog/shared/ai-presets'
+import { err, json } from '../../../../lib/api-response'
 import { getDb } from '../../../../lib/blog-sync'
 import { verifyRequestUser } from '../../../../lib/feishu-session'
 import { isSameOriginRequest } from '../../../../lib/same-origin'
@@ -20,9 +19,6 @@ import {
   type AiProviderConfig,
   type ChatMessage,
 } from '../../../../lib/ai-service'
-
-const json = (data: unknown, status = 200) => NextResponse.json(data, { status })
-const err = (message: string, status = 400) => json({ error: message }, status)
 
 async function guard(request: Request) {
   if (!isSameOriginRequest(request)) return err('跨站请求被拒绝', 403)

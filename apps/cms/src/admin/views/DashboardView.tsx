@@ -22,7 +22,8 @@
  */
 import { Link, useConfig } from '@payloadcms/ui'
 import { useEffect, useState } from 'react'
-import { REQUEST_TIMEOUT_MS } from './lib/api'
+import { apiJson } from './lib/api'
+import { fmt } from './lib/format'
 import { PageHeader } from '../components/PageHeader'
 
 /** 统计卡片数据结构 */
@@ -62,19 +63,6 @@ type ListResponse<T> = {
   totalDocs: number
 }
 
-/**
- * 格式化日期为中文短格式
- * @param value 日期字符串或 undefined
- * @returns 形如 2026-08-25 的字符串；无值时返回 '—'
- */
-const formatDate = (value?: string) => {
-  if (!value) return '—'
-  const d = new Date(value)
-  const mm = String(d.getMonth() + 1).padStart(2, '0')
-  const dd = String(d.getDate()).padStart(2, '0')
-  return `${d.getFullYear()}-${mm}-${dd}`
-}
-
 /** 仪表盘组件（挂在 admin.components.views.dashboard） */
 export const DashboardView = () => {
   // 读取 admin 根路由用于拼接跳转链接
@@ -100,36 +88,17 @@ export const DashboardView = () => {
      *      depth=0 不展开关联，进一步减小响应体积。
      */
     const load = async () => {
-      // Supabase pooler 抖动时这些 GET 可能挂 60s+，统一挂 35s 超时，
-      // 任一请求超时/失败 → 走 catch 置错误态（卡片显示「加载失败」而不是永久转圈）
-      const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+      // 统一走 apiJson：内置 35s 超时、非 2xx 抛 ApiError；任一请求超时/失败 → 走 catch 置错误态
+      // （卡片显示「加载失败」而不是永久转圈），不会静默回落到 0 被误读成「还没有内容」
       try {
-        const [postsRes, notesRes, catesRes, tagsRes, mediaRes, latestPostsRes, latestNotesRes] = await Promise.all([
-          fetch('/api/posts?limit=1&depth=0', { signal: controller.signal }),
-          fetch('/api/notes?limit=1&depth=0', { signal: controller.signal }),
-          fetch('/api/categories?limit=1&depth=0', { signal: controller.signal }),
-          fetch('/api/tags?limit=1&depth=0', { signal: controller.signal }),
-          fetch('/api/media?limit=1&depth=0', { signal: controller.signal }),
-          fetch('/api/posts?sort=-createdAt&limit=5&depth=0', { signal: controller.signal }),
-          fetch('/api/notes?sort=-date&limit=5&depth=0', { signal: controller.signal }),
-        ])
-
-        // 解析列表响应：非 2xx（未登录 401/403、服务端 5xx）时抛错，交由下方 catch 统一置错误态，
-        // 不再静默回落到 0，避免「统计全 0」被误读成「还没有内容」。
-        const toJson = async <T,>(res: Response): Promise<ListResponse<T>> => {
-          if (!res.ok) throw new Error(`HTTP ${res.status}`)
-          return (await res.json()) as ListResponse<T>
-        }
-
         const [posts, notes, cates, tags, media, latestPosts, latestNotes] = await Promise.all([
-          toJson<RecentPost>(postsRes),
-          toJson<RecentNote>(notesRes),
-          toJson<unknown>(catesRes),
-          toJson<unknown>(tagsRes),
-          toJson<unknown>(mediaRes),
-          toJson<RecentPost>(latestPostsRes),
-          toJson<RecentNote>(latestNotesRes),
+          apiJson<ListResponse<RecentPost>>('GET', '/api/posts?limit=1&depth=0'),
+          apiJson<ListResponse<RecentNote>>('GET', '/api/notes?limit=1&depth=0'),
+          apiJson<ListResponse<unknown>>('GET', '/api/categories?limit=1&depth=0'),
+          apiJson<ListResponse<unknown>>('GET', '/api/tags?limit=1&depth=0'),
+          apiJson<ListResponse<unknown>>('GET', '/api/media?limit=1&depth=0'),
+          apiJson<ListResponse<RecentPost>>('GET', '/api/posts?sort=-createdAt&limit=5&depth=0'),
+          apiJson<ListResponse<RecentNote>>('GET', '/api/notes?sort=-date&limit=5&depth=0'),
         ])
 
         setStats({
@@ -145,7 +114,6 @@ export const DashboardView = () => {
       } catch {
         setError(true)
       } finally {
-        clearTimeout(timer)
         setLoading(false)
       }
     }
@@ -216,7 +184,7 @@ export const DashboardView = () => {
                     className="dashboard__list-row"
                   >
                     <span className="dashboard__list-title">{post.title || '（无标题）'}</span>
-                    <span className="dashboard__list-date">{formatDate(post.createdAt)}</span>
+                    <span className="dashboard__list-date">{fmt(post.createdAt)}</span>
                   </Link>
                 </li>
               ))}
@@ -247,8 +215,8 @@ export const DashboardView = () => {
                     prefetch={false}
                     className="dashboard__list-row"
                   >
-                    <span className="dashboard__list-title">{note.title || note.mood || formatDate(note.date)}</span>
-                    <span className="dashboard__list-date">{formatDate(note.date)}</span>
+                    <span className="dashboard__list-title">{note.title || note.mood || fmt(note.date)}</span>
+                    <span className="dashboard__list-date">{fmt(note.date)}</span>
                   </Link>
                 </li>
               ))}

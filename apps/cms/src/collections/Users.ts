@@ -1,18 +1,15 @@
 import type { CollectionConfig } from 'payload'
 import { APIError } from 'payload'
+import { isCmsAdminEmail } from '../lib/admin-identity'
 import { validatePasswordStrength } from '../lib/password'
 
 /**
  * 后台管理员邮箱白名单（逗号分隔）。
  * 用于「谁能查看/管理其他账号」——本博客是单人后台，不引入额外的角色表，
  * 环境变量即最小可用的管理员判定。未配置时每个人只能读写自己的账号。
+ * 解析与判定统一收口在 lib/admin-identity.ts（与评论管理闸门共用同一口径）。
  */
-const CMS_ADMINS = (process.env.CMS_ADMIN_EMAILS ?? '')
-  .split(',')
-  .map((s) => s.trim().toLowerCase())
-  .filter(Boolean)
-
-const isCmsAdmin = (user?: { email?: string } | null) => !!user?.email && CMS_ADMINS.includes(user.email.toLowerCase())
+const isCmsAdmin = (user?: { email?: string } | null) => isCmsAdminEmail(user?.email)
 
 /** 管理员用户集合（用于登录后台） */
 export const Users: CollectionConfig = {

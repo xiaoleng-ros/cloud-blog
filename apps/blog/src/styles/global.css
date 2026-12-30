@@ -24,6 +24,8 @@
   --accent-soft: #f1e7cf;
   --accent-line: rgba(58, 50, 38, 0.3);
   /* 参考图中「林一」名字高亮为粉色，品牌强调色同步偏粉 */
+  /* 蓝色玻璃/文档页统一的天空蓝主色（原多处硬编码已收敛到此 token） */
+  --glass-blue: var(--glass-blue);
   --brand: #e85a7a;
   --brand-soft: rgba(232, 90, 122, 0.13);
   /* 品牌色的「文字版」。--brand / --sticky-* 是按色块设计的：它们铺在标签、
@@ -254,8 +256,12 @@ main {
   animation: hero-title-gradient 6s linear infinite;
 }
 @keyframes hero-title-gradient {
-  0% { background-position: 0% center; }
-  100% { background-position: 200% center; }
+  0% {
+    background-position: 0% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
 }
 @media (min-width: 640px) {
   .home-page .hero-title {
@@ -293,8 +299,8 @@ main {
   background: linear-gradient(
     to bottom,
     transparent,
-    color-mix(in srgb, #38bdf8 82%, transparent) 28%,
-    color-mix(in srgb, #38bdf8 82%, transparent) 72%,
+    color-mix(in srgb, var(--glass-blue) 82%, transparent) 28%,
+    color-mix(in srgb, var(--glass-blue) 82%, transparent) 72%,
     transparent
   );
   color: transparent;
@@ -1505,7 +1511,7 @@ p {
    每页一份挂在 BaseLayout 末尾，入口是导航搜索按钮与 / 、⌘K。
    结果行由脚本 innerHTML 生成，而 Astro 的 scoped style 只给模板里
    存在的节点打属性，JS 造出来的节点匹配不上，所以这里必须写在全局。
-   视觉沿用全站统一的蓝色玻璃风格：#38bdf8 高亮 + slate 半透明玻璃底。 */
+   视觉沿用全站统一的蓝色玻璃风格：var(--glass-blue) 高亮 + slate 半透明玻璃底。 */
 html.is-search-open {
   overflow: hidden;
 }
@@ -1539,14 +1545,14 @@ html.is-search-open {
   width: min(41rem, 100%);
   max-height: min(35rem, calc(100vh - 6rem));
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, #38bdf8 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glass-blue) 22%, transparent);
   border-radius: 1.15rem;
   background: rgba(22, 31, 46, 0.94);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 0 0 1px color-mix(in srgb, #38bdf8 8%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--glass-blue) 8%, transparent),
     0 22px 55px -16px rgba(0, 0, 0, 0.7),
-    0 0 46px color-mix(in srgb, #38bdf8 12%, transparent);
+    0 0 46px color-mix(in srgb, var(--glass-blue) 12%, transparent);
   backdrop-filter: blur(18px) saturate(125%);
 }
 
@@ -1562,19 +1568,19 @@ html.is-search-open {
   align-items: center;
   gap: 0.75rem;
   padding: 1.05rem 1.3rem;
-  border-bottom: 1px solid color-mix(in srgb, #38bdf8 13%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--glass-blue) 13%, transparent);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent);
 }
 
 .palette__field-icon {
   flex: none;
-  color: #38bdf8;
-  filter: drop-shadow(0 0 8px color-mix(in srgb, #38bdf8 45%, transparent));
+  color: var(--glass-blue);
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--glass-blue) 45%, transparent));
   transition: filter var(--t-fast) var(--ease-out);
 }
 
 .palette__field:focus-within .palette__field-icon {
-  filter: drop-shadow(0 0 12px color-mix(in srgb, #38bdf8 70%, transparent));
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--glass-blue) 70%, transparent));
 }
 
 .palette__input {
@@ -1583,7 +1589,7 @@ html.is-search-open {
   border: 0;
   background: transparent;
   color: #f1f5f9;
-  caret-color: #38bdf8;
+  caret-color: var(--glass-blue);
   font: inherit;
   font-size: 1.08rem;
   letter-spacing: 0.01em;
@@ -1613,7 +1619,7 @@ html.is-search-open {
   font-size: 0.92rem;
   line-height: 1.6;
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, #38bdf8 28%, transparent) transparent;
+  scrollbar-color: color-mix(in srgb, var(--glass-blue) 28%, transparent) transparent;
 }
 
 .palette__results::-webkit-scrollbar {
@@ -1623,18 +1629,18 @@ html.is-search-open {
 .palette__results::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
   border-radius: 999px;
-  background: color-mix(in srgb, #38bdf8 26%, transparent);
+  background: color-mix(in srgb, var(--glass-blue) 26%, transparent);
   background-clip: padding-box;
 }
 
 .palette__group {
   margin: 0.8rem 0.6rem 0.35rem;
-  color: #38bdf8;
+  color: var(--glass-blue);
   font-family: var(--font-hand-cn);
   font-size: 0.98rem;
   font-weight: 700;
   letter-spacing: 0.08em;
-  text-shadow: 0 0 18px color-mix(in srgb, #38bdf8 25%, transparent);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--glass-blue) 25%, transparent);
 }
 
 .palette__group:first-child {
@@ -1658,12 +1664,12 @@ html.is-search-open {
 
 .palette__row:hover,
 .palette__row.is-active {
-  border-color: color-mix(in srgb, #38bdf8 26%, transparent);
-  background: color-mix(in srgb, #38bdf8 10%, rgba(30, 41, 59, 0.5));
+  border-color: color-mix(in srgb, var(--glass-blue) 26%, transparent);
+  background: color-mix(in srgb, var(--glass-blue) 10%, rgba(30, 41, 59, 0.5));
 }
 
 .palette__row.is-active {
-  box-shadow: inset 3px 0 0 #38bdf8;
+  box-shadow: inset 3px 0 0 var(--glass-blue);
 }
 
 .palette__row-icon {
@@ -1671,9 +1677,9 @@ html.is-search-open {
   place-items: center;
   width: 2rem;
   height: 2rem;
-  border: 1px solid color-mix(in srgb, #38bdf8 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glass-blue) 22%, transparent);
   border-radius: 0.65rem;
-  background: color-mix(in srgb, #38bdf8 8%, transparent);
+  background: color-mix(in srgb, var(--glass-blue) 8%, transparent);
   color: #7dd3fc;
   transition:
     background-color var(--t-fast) var(--ease-out),
@@ -1683,9 +1689,9 @@ html.is-search-open {
 
 .palette__row:hover .palette__row-icon,
 .palette__row.is-active .palette__row-icon {
-  border-color: color-mix(in srgb, #38bdf8 55%, transparent);
-  background: color-mix(in srgb, #38bdf8 18%, transparent);
-  color: #38bdf8;
+  border-color: color-mix(in srgb, var(--glass-blue) 55%, transparent);
+  background: color-mix(in srgb, var(--glass-blue) 18%, transparent);
+  color: var(--glass-blue);
 }
 
 .palette__row-main {
@@ -1729,7 +1735,7 @@ html.is-search-open {
 .palette mark {
   padding: 0 0.12em;
   border-radius: 0.24em;
-  background: color-mix(in srgb, #38bdf8 26%, transparent);
+  background: color-mix(in srgb, var(--glass-blue) 26%, transparent);
   color: #bae6fd;
   font-weight: inherit;
 }
@@ -1743,7 +1749,7 @@ html.is-search-open {
 }
 
 .palette__link {
-  color: #38bdf8;
+  color: var(--glass-blue);
   font-weight: 700;
   text-underline-offset: 3px;
 }
@@ -1781,7 +1787,7 @@ html.is-search-open {
   align-items: center;
   gap: 1.15rem;
   padding: 0.65rem 1.3rem 0.72rem;
-  border-top: 1px solid color-mix(in srgb, #38bdf8 10%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--glass-blue) 10%, transparent);
   background: rgba(15, 23, 42, 0.35);
   color: #7c8ba1;
   font-size: 0.8rem;
@@ -1799,9 +1805,9 @@ html.is-search-open {
   min-width: 1.45rem;
   height: 1.35rem;
   padding: 0 0.35rem;
-  border: 1px solid color-mix(in srgb, #38bdf8 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glass-blue) 22%, transparent);
   border-radius: 0.4rem;
-  background: color-mix(in srgb, #38bdf8 7%, transparent);
+  background: color-mix(in srgb, var(--glass-blue) 7%, transparent);
   color: #a5c8e8;
   font-family: inherit;
   font-size: 0.75rem;
@@ -2612,11 +2618,11 @@ html.is-search-open {
   width: 3rem;
   height: 3rem;
   padding: 0;
-  border: 1px solid color-mix(in srgb, #38bdf8 32%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glass-blue) 32%, transparent);
   border-radius: 50%;
   /* 玻璃底 + 顶部柔光：比原先的实心深色更轻、更透，和右侧栏卡片同一套语言 */
   background:
-    radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, #38bdf8 16%, transparent) 0%, transparent 62%),
+    radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--glass-blue) 16%, transparent) 0%, transparent 62%),
     color-mix(in srgb, var(--surface) 42%, transparent);
   color: color-mix(in srgb, var(--text) 88%, transparent);
   box-shadow:
@@ -2658,16 +2664,16 @@ html.is-search-open {
 }
 
 .to-top__ring-track {
-  stroke: color-mix(in srgb, #38bdf8 14%, transparent);
+  stroke: color-mix(in srgb, var(--glass-blue) 14%, transparent);
 }
 
 .to-top__ring-bar {
-  stroke: #38bdf8;
+  stroke: var(--glass-blue);
   stroke-linecap: round;
   /* 半径 46 → 周长 2πr ≈ 289.03；JS 只改 stroke-dashoffset */
   stroke-dasharray: 289.03;
   stroke-dashoffset: 289.03;
-  filter: drop-shadow(0 0 4px color-mix(in srgb, #38bdf8 55%, transparent));
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--glass-blue) 55%, transparent));
   transition: stroke-dashoffset 0.12s linear;
 }
 
@@ -2686,11 +2692,11 @@ html.is-search-open {
 
 .to-top.is-visible:hover {
   color: #7dd3fc;
-  border-color: color-mix(in srgb, #38bdf8 68%, transparent);
+  border-color: color-mix(in srgb, var(--glass-blue) 68%, transparent);
   transform: translateY(-3px) scale(1);
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, #ffffff 30%, transparent),
-    0 10px 28px color-mix(in srgb, #38bdf8 34%, transparent);
+    0 10px 28px color-mix(in srgb, var(--glass-blue) 34%, transparent);
 }
 
 .to-top.is-visible:hover .to-top__arrow {
@@ -3995,7 +4001,9 @@ html[data-theme='dark'] .post-nav__mask {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--surface) 92%, var(--surface-muted));
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .cbox [data-waline] .wl-card-item:hover {
@@ -5992,7 +6000,7 @@ a.site-more__item:hover {
  * 表现是折线与数字全变默认黑（stroke: var(--traffic-accent) 解析失败）。
  */
 .traffic-card {
-  --traffic-accent: #38bdf8;
+  --traffic-accent: var(--glass-blue);
 }
 
 /* 卡片标题与图标统一放大（模板里 h3 写的是 text-[1rem]） */
@@ -6002,8 +6010,12 @@ a.site-more__item:hover {
 }
 
 /* 首页右栏的卡片间距由 aside 统一控制；文章页的 aside 不带该属性，另用组件自身的 mb-6 */
-aside[data-sync-block="siteAge"] > div { margin-bottom: 0.6rem !important; }
-aside[data-sync-block="siteAge"] > div:last-child { margin-bottom: 0 !important; }
+aside[data-sync-block='siteAge'] > div {
+  margin-bottom: 0.6rem !important;
+}
+aside[data-sync-block='siteAge'] > div:last-child {
+  margin-bottom: 0 !important;
+}
 .traffic-badge {
   font-size: 0.84rem;
   font-weight: 700;
@@ -6027,8 +6039,15 @@ aside[data-sync-block="siteAge"] > div:last-child { margin-bottom: 0 !important;
   margin-bottom: 0.85rem;
   overflow: hidden;
 }
-.traffic-chart svg { width: 100%; height: 100%; display: block; }
-.traffic-grid { stroke: color-mix(in srgb, var(--traffic-accent) 22%, transparent); stroke-width: 1; }
+.traffic-chart svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.traffic-grid {
+  stroke: color-mix(in srgb, var(--traffic-accent) 22%, transparent);
+  stroke-width: 1;
+}
 .traffic-line {
   stroke: var(--traffic-accent);
   stroke-width: 2.5;
@@ -6037,9 +6056,15 @@ aside[data-sync-block="siteAge"] > div:last-child { margin-bottom: 0 !important;
   fill: color-mix(in srgb, var(--traffic-accent) 22%, transparent);
 }
 .traffic-total {
-  display: flex; flex-direction: column; gap: 0.15rem; margin-bottom: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-bottom: 0.85rem;
 }
-.traffic-label { font-size: 0.94rem; color: color-mix(in srgb, var(--text) 78%, transparent); }
+.traffic-label {
+  font-size: 0.94rem;
+  color: color-mix(in srgb, var(--text) 78%, transparent);
+}
 .traffic-value {
   font-size: 2.1rem;
   font-weight: 800;
@@ -6047,59 +6072,114 @@ aside[data-sync-block="siteAge"] > div:last-child { margin-bottom: 0 !important;
   letter-spacing: 0.5px;
   text-shadow: 0 0 18px color-mix(in srgb, var(--traffic-accent) 42%, transparent);
 }
-.traffic-value b { font-size: 1.08rem; font-weight: 700; margin-left: 0.2rem; opacity: 0.95; color: var(--traffic-accent); }
-.traffic-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; }
+.traffic-value b {
+  font-size: 1.08rem;
+  font-weight: 700;
+  margin-left: 0.2rem;
+  opacity: 0.95;
+  color: var(--traffic-accent);
+}
+.traffic-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+}
 .traffic-stat {
-  display: flex; flex-direction: column; gap: 0.25rem;
-  padding: 0.62rem 0.8rem; border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.62rem 0.8rem;
+  border-radius: 9px;
   background: color-mix(in srgb, var(--traffic-accent) 7%, transparent);
   border: 1px solid color-mix(in srgb, var(--traffic-accent) 22%, transparent);
 }
-.traffic-stat-label { font-size: 0.88rem; color: color-mix(in srgb, var(--text) 76%, transparent); }
-.traffic-stat-val { font-size: 1.25rem; font-weight: 800; color: var(--traffic-accent); }
-.traffic-info-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.traffic-stat-label {
+  font-size: 0.88rem;
+  color: color-mix(in srgb, var(--text) 76%, transparent);
+}
+.traffic-stat-val {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--traffic-accent);
+}
+.traffic-info-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
 .traffic-info-list li {
-  display: flex; justify-content: space-between; align-items: center;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   padding: 0.68rem 0;
   border-bottom: 1px dashed color-mix(in srgb, var(--traffic-accent) 28%, transparent);
   font-size: 1.04rem;
 }
-.traffic-info-list li:last-child { border-bottom: 0; }
-.traffic-info-list li span { color: color-mix(in srgb, var(--text) 86%, transparent); }
-.traffic-info-list li b { color: var(--traffic-accent); font-weight: 800; font-size: 1.12rem; }
+.traffic-info-list li:last-child {
+  border-bottom: 0;
+}
+.traffic-info-list li span {
+  color: color-mix(in srgb, var(--text) 86%, transparent);
+}
+.traffic-info-list li b {
+  color: var(--traffic-accent);
+  font-weight: 800;
+  font-size: 1.12rem;
+}
 /* === 首页最新文章卡片放大 === */
-.post-preview-card { padding: 1.5rem 1.75rem; }
-.post-preview-card h3 { font-size: 1.75rem !important; line-height: 1.3; font-weight: 700; }
-.post-preview-card a.font-semibold { font-size: 1.75rem !important; line-height: 1.3; }
-.post-preview-card p.mt-2 { font-size: 1.15rem !important; line-height: 1.75; margin-top: 0.6875rem !important; }
-.post-preview-card .mt-3 { font-size: 1.05rem !important; }
+.post-preview-card {
+  padding: 1.5rem 1.75rem;
+}
+.post-preview-card h3 {
+  font-size: 1.75rem !important;
+  line-height: 1.3;
+  font-weight: 700;
+}
+.post-preview-card a.font-semibold {
+  font-size: 1.75rem !important;
+  line-height: 1.3;
+}
+.post-preview-card p.mt-2 {
+  font-size: 1.15rem !important;
+  line-height: 1.75;
+  margin-top: 0.6875rem !important;
+}
+.post-preview-card .mt-3 {
+  font-size: 1.05rem !important;
+}
 
 /* === 卡片淡蓝色边框 + 外发光，增强层次感 === */
 .post-preview-card {
-  border-color: color-mix(in srgb, #38bdf8 38%, transparent) !important;
-  box-shadow: 0 0 0 1px color-mix(in srgb, #38bdf8 14%, transparent), 0 6px 24px color-mix(in srgb, #38bdf8 10%, transparent) !important;
+  border-color: color-mix(in srgb, var(--glass-blue) 38%, transparent) !important;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--glass-blue) 14%, transparent),
+    0 6px 24px color-mix(in srgb, var(--glass-blue) 10%, transparent) !important;
 }
-aside[data-sync-block="siteAge"] > div {
-  border-color: color-mix(in srgb, #38bdf8 38%, transparent) !important;
-  box-shadow: 0 0 0 1px color-mix(in srgb, #38bdf8 14%, transparent) !important;
+aside[data-sync-block='siteAge'] > div {
+  border-color: color-mix(in srgb, var(--glass-blue) 38%, transparent) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--glass-blue) 14%, transparent) !important;
 }
 
 /* hover 时：标题、#标签变蓝，边框发光增强，与案例图二一致 */
 .post-preview-card:hover,
 .post-preview-card:focus-within {
-  border-color: color-mix(in srgb, #38bdf8 70%, transparent) !important;
-  background: color-mix(in srgb, #38bdf8 6%, var(--card-bg)) !important;
-  box-shadow: 0 0 0 1px color-mix(in srgb, #38bdf8 30%, transparent), 0 8px 32px color-mix(in srgb, #38bdf8 22%, transparent) !important;
+  border-color: color-mix(in srgb, var(--glass-blue) 70%, transparent) !important;
+  background: color-mix(in srgb, var(--glass-blue) 6%, var(--card-bg)) !important;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--glass-blue) 30%, transparent),
+    0 8px 32px color-mix(in srgb, var(--glass-blue) 22%, transparent) !important;
 }
 .post-preview-card:hover h3,
 .post-preview-card:hover a.font-semibold,
 .post-preview-card:focus-within h3 {
-  color: #38bdf8 !important;
+  color: var(--glass-blue) !important;
 }
-.post-preview-card:hover a[href^="/tags/"],
+.post-preview-card:hover a[href^='/tags/'],
 .post-preview-card:hover .text-foreground\/40 {
-  color: #38bdf8 !important;
-  text-decoration-color: color-mix(in srgb, #38bdf8 60%, transparent) !important;
+  color: var(--glass-blue) !important;
+  text-decoration-color: color-mix(in srgb, var(--glass-blue) 60%, transparent) !important;
 }
 
 /* === 首页"最新文章"标题放大 + 右侧淡蓝横线 === */
@@ -6107,13 +6187,13 @@ aside[data-sync-block="siteAge"] > div {
   font-size: 1.45rem !important;
 }
 #recent-posts .flex .h-px {
-  background: linear-gradient(to right, color-mix(in srgb, #38bdf8 22%, transparent), transparent) !important;
+  background: linear-gradient(to right, color-mix(in srgb, var(--glass-blue) 22%, transparent), transparent) !important;
 }
 
 /* === 说说卡片：上移 20px + 放大 + 收紧下方间距（文章区整体上移） === */
 #bber-talk {
-  margin-top: -2.3214rem !important;  /* 说说整体往上移约 32.5px */
-  padding-bottom: 0.5rem !important;   /* 收紧与下方文章区的间距 */
+  margin-top: -2.3214rem !important; /* 说说整体往上移约 32.5px */
+  padding-bottom: 0.5rem !important; /* 收紧与下方文章区的间距 */
 }
 .talk-card {
   padding-top: 0.75rem !important;
@@ -6143,7 +6223,7 @@ aside[data-sync-block="siteAge"] > div {
 }
 
 /* === 右栏顶部与左侧"最新文章"横线对齐 === */
-aside[data-sync-block="siteAge"] {
+aside[data-sync-block='siteAge'] {
   margin-top: 23px !important;
 }
 
@@ -6157,7 +6237,7 @@ aside[data-sync-block="siteAge"] {
 /* 导航文字加轻微阴影，透明背景下滚动也清晰 */
 #main-header .header-logo-text,
 #main-header .nav-link {
-  text-shadow: 0 1px 3px rgba(0,0,0,0.35);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 /* === 让顶部背景图清晰显示，不透出黑色 body（对齐图二风格） === */
@@ -6219,42 +6299,42 @@ aside[data-sync-block="siteAge"] {
 
 /* === 归档页：文章条目高亮与分类/标签页卡片对齐 ===
  * 归档 .post-card 原来走 fuse 主题的 accent（#eceff4 近白）高亮，
- * 分类/标签页的 .post-preview-card 用的是淡蓝 #38bdf8 边框 + 外发光。
+ * 分类/标签页的 .post-preview-card 用的是淡蓝 var(--glass-blue) 边框 + 外发光。
  * 这里把同一套蓝色高亮套到归档条目上：常态蓝边 + 轻发光，悬停蓝边增强、
  * 背景泛蓝、阴影加大，标题/日期圆点/时间轴节点一起变蓝。 */
 .fuse-archive .post-card {
-  border-color: color-mix(in srgb, #38bdf8 38%, transparent) !important;
+  border-color: color-mix(in srgb, var(--glass-blue) 38%, transparent) !important;
   box-shadow:
-    0 0 0 1px color-mix(in srgb, #38bdf8 14%, transparent),
-    0 6px 24px color-mix(in srgb, #38bdf8 10%, transparent) !important;
+    0 0 0 1px color-mix(in srgb, var(--glass-blue) 14%, transparent),
+    0 6px 24px color-mix(in srgb, var(--glass-blue) 10%, transparent) !important;
 }
 .fuse-archive .post-card:hover,
 .fuse-archive .post-card:focus-visible {
-  border-color: color-mix(in srgb, #38bdf8 70%, transparent) !important;
-  background: color-mix(in srgb, #38bdf8 6%, var(--card-bg)) !important;
+  border-color: color-mix(in srgb, var(--glass-blue) 70%, transparent) !important;
+  background: color-mix(in srgb, var(--glass-blue) 6%, var(--card-bg)) !important;
   box-shadow:
-    0 0 0 1px color-mix(in srgb, #38bdf8 30%, transparent),
-    0 8px 32px color-mix(in srgb, #38bdf8 22%, transparent) !important;
+    0 0 0 1px color-mix(in srgb, var(--glass-blue) 30%, transparent),
+    0 8px 32px color-mix(in srgb, var(--glass-blue) 22%, transparent) !important;
 }
 .fuse-archive .post-card:hover .post-title,
 .fuse-archive .post-card:focus-visible .post-title {
-  color: #38bdf8 !important;
+  color: var(--glass-blue) !important;
   text-shadow: none !important;
 }
 .fuse-archive .post-card:hover .post-day,
 .fuse-archive .post-card:focus-visible .post-day {
-  color: #38bdf8 !important;
+  color: var(--glass-blue) !important;
   opacity: 0.85;
-  text-shadow: 0 0 15px color-mix(in srgb, #38bdf8 40%, transparent) !important;
+  text-shadow: 0 0 15px color-mix(in srgb, var(--glass-blue) 40%, transparent) !important;
 }
 .fuse-archive .post-card .post-dot {
-  border-color: color-mix(in srgb, #38bdf8 40%, transparent);
+  border-color: color-mix(in srgb, var(--glass-blue) 40%, transparent);
 }
 .fuse-archive .post-card:hover .post-dot,
 .fuse-archive .post-card:focus-visible .post-dot {
-  background: #38bdf8 !important;
-  border-color: #38bdf8 !important;
-  box-shadow: 0 0 10px color-mix(in srgb, #38bdf8 50%, transparent) !important;
+  background: var(--glass-blue) !important;
+  border-color: var(--glass-blue) !important;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--glass-blue) 50%, transparent) !important;
 }
 
 /* 小屏收一档，避免标题撑破卡片 */
@@ -6435,17 +6515,17 @@ aside[data-sync-block="siteAge"] {
  * 之前只有发展历程 / 隐私政策是蓝色高亮，其余页面（友链、留言、订阅、归档、
  * 分类、标签等）沿用 fuse 主题默认样式：白字 + 灰色渐变底 + 灰色徽章，整体发闷，
  * 而且各页字号与内边距不一致（实测 189 / 196 / 208 / 212px）。这里统一为一套
- * 尺寸与蓝色高亮：标题、徽章等关键词统一 #38bdf8，与蓝色 info 页保持同款。 */
+ * 尺寸与蓝色高亮：标题、徽章等关键词统一 var(--glass-blue)，与蓝色 info 页保持同款。 */
 .page-hero {
   width: 100%;
   margin: 0 auto 2.5rem !important;
   padding: 2.1rem 2.3rem 1.9rem !important;
-  border: 1px solid color-mix(in srgb, #38bdf8 14%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--glass-blue) 14%, transparent) !important;
   border-radius: 1.15rem !important;
   background: rgba(30, 41, 59, 0.55) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 0 0 1px color-mix(in srgb, #38bdf8 8%, transparent) !important;
+    0 0 0 1px color-mix(in srgb, var(--glass-blue) 8%, transparent) !important;
 }
 .page-hero .aurora-orb,
 .page-hero .aurora-mouse {
@@ -6453,10 +6533,10 @@ aside[data-sync-block="siteAge"] {
 }
 .page-hero h1,
 .page-hero h1 .glow-text {
-  color: #38bdf8 !important;
-  -webkit-text-fill-color: #38bdf8 !important;
+  color: var(--glass-blue) !important;
+  -webkit-text-fill-color: var(--glass-blue) !important;
   background: none !important;
-  text-shadow: 0 0 24px color-mix(in srgb, #38bdf8 28%, transparent);
+  text-shadow: 0 0 24px color-mix(in srgb, var(--glass-blue) 28%, transparent);
 }
 .page-hero h1 {
   margin: 0 !important;
@@ -6485,10 +6565,10 @@ aside[data-sync-block="siteAge"] {
   align-items: center;
   gap: 0.3rem;
   padding: 0.24rem 0.78rem !important;
-  border: 1px solid color-mix(in srgb, #38bdf8 55%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--glass-blue) 55%, transparent) !important;
   border-radius: 999px;
-  background: color-mix(in srgb, #38bdf8 8%, transparent) !important;
-  color: #38bdf8 !important;
+  background: color-mix(in srgb, var(--glass-blue) 8%, transparent) !important;
+  color: var(--glass-blue) !important;
   font-size: 1.05rem !important;
   line-height: 1.35;
   text-decoration: none;
@@ -6500,8 +6580,8 @@ aside[data-sync-block="siteAge"] {
 .page-hero .hero-badge:hover,
 .page-hero .hero-link:hover,
 .page-hero .hero-badge:focus-visible {
-  border-color: color-mix(in srgb, #38bdf8 85%, transparent) !important;
-  background: color-mix(in srgb, #38bdf8 18%, transparent) !important;
+  border-color: color-mix(in srgb, var(--glass-blue) 85%, transparent) !important;
+  background: color-mix(in srgb, var(--glass-blue) 18%, transparent) !important;
   color: #bae6fd !important;
 }
 
@@ -6510,38 +6590,42 @@ aside[data-sync-block="siteAge"] {
  * 算出来都是白色，整块头部偏黑灰。这里统一改用站内蓝色高亮。 */
 .article-page .post-title {
   background: none !important;
-  color: #38bdf8 !important;
-  -webkit-text-fill-color: #38bdf8 !important;
-  text-shadow: 0 0 28px color-mix(in srgb, #38bdf8 28%, transparent);
+  color: var(--glass-blue) !important;
+  -webkit-text-fill-color: var(--glass-blue) !important;
+  text-shadow: 0 0 28px color-mix(in srgb, var(--glass-blue) 28%, transparent);
 }
 .article-page .post-header > div {
-  border-color: color-mix(in srgb, #38bdf8 14%, transparent) !important;
+  border-color: color-mix(in srgb, var(--glass-blue) 14%, transparent) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 0 0 1px color-mix(in srgb, #38bdf8 8%, transparent) !important;
+    0 0 0 1px color-mix(in srgb, var(--glass-blue) 8%, transparent) !important;
 }
 .article-page .post-hero-bg {
   background:
-    radial-gradient(circle at 20% 5%, color-mix(in srgb, #38bdf8 12%, transparent) 0%, transparent 45%),
-    radial-gradient(ellipse 80% 60% at 80% 95%, color-mix(in srgb, #38bdf8 8%, transparent) 0%, transparent 55%) !important;
+    radial-gradient(circle at 20% 5%, color-mix(in srgb, var(--glass-blue) 12%, transparent) 0%, transparent 45%),
+    radial-gradient(
+      ellipse 80% 60% at 80% 95%,
+      color-mix(in srgb, var(--glass-blue) 8%, transparent) 0%,
+      transparent 55%
+    ) !important;
 }
 .article-page .post-category-badge,
 .article-page .post-tag-badge {
-  border-color: color-mix(in srgb, #38bdf8 55%, transparent) !important;
-  background: color-mix(in srgb, #38bdf8 8%, transparent) !important;
-  color: #38bdf8 !important;
+  border-color: color-mix(in srgb, var(--glass-blue) 55%, transparent) !important;
+  background: color-mix(in srgb, var(--glass-blue) 8%, transparent) !important;
+  color: var(--glass-blue) !important;
 }
 .article-page .post-category-badge:hover,
 .article-page .post-tag-badge:hover {
-  border-color: color-mix(in srgb, #38bdf8 85%, transparent) !important;
-  background: color-mix(in srgb, #38bdf8 18%, transparent) !important;
+  border-color: color-mix(in srgb, var(--glass-blue) 85%, transparent) !important;
+  background: color-mix(in srgb, var(--glass-blue) 18%, transparent) !important;
   color: #bae6fd !important;
 }
 .article-page .post-header i[class*='text-accent'] {
-  color: color-mix(in srgb, #38bdf8 78%, transparent) !important;
+  color: color-mix(in srgb, var(--glass-blue) 78%, transparent) !important;
 }
 .article-page .post-header .ai-summary-brand {
-  color: #38bdf8;
+  color: var(--glass-blue);
 }
 
 /* 归档 / 分类 / 标签页多套了一层 .app-layout 内边距，把页头宽度拉回与其他页一致 */
@@ -6581,10 +6665,10 @@ body.fuse-about .about-profile__avatar {
   border-radius: 50%;
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, #38bdf8 75%, transparent),
+    color-mix(in srgb, var(--glass-blue) 75%, transparent),
     color-mix(in srgb, #818cf8 35%, transparent)
   );
-  box-shadow: 0 0 26px color-mix(in srgb, #38bdf8 22%, transparent);
+  box-shadow: 0 0 26px color-mix(in srgb, var(--glass-blue) 22%, transparent);
 }
 body.fuse-about .about-profile__avatar img {
   display: block;
@@ -6608,9 +6692,9 @@ body.fuse-about .about-profile__main .info-paragraph:last-child {
 body.fuse-about .marker-highlight {
   padding: 0 0.28em;
   border-radius: 6px;
-  background: color-mix(in srgb, #38bdf8 16%, transparent);
+  background: color-mix(in srgb, var(--glass-blue) 16%, transparent);
   color: #7dd3fc;
-  box-shadow: inset 0 -1px 0 color-mix(in srgb, #38bdf8 28%, transparent);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--glass-blue) 28%, transparent);
 }
 
 /* 便签：保留后台配置的色相，只做淡色玻璃卡片 */
@@ -6621,7 +6705,7 @@ body.fuse-about .about-notes {
   margin-top: 1.5rem;
 }
 body.fuse-about .about-note {
-  --note-color: #38bdf8;
+  --note-color: var(--glass-blue);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -6638,7 +6722,7 @@ body.fuse-about .about-note {
     background-color 0.2s ease;
 }
 body.fuse-about .about-note::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0 auto 0 0;
   width: 3px;
@@ -6672,12 +6756,12 @@ body.fuse-about .skill-grid {
   gap: 1.5rem 1rem;
   justify-items: center;
   padding: 1.5rem 1.25rem 1.35rem;
-  border: 1px solid color-mix(in srgb, #38bdf8 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glass-blue) 14%, transparent);
   border-radius: 1rem;
   background: rgba(30, 41, 59, 0.42);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 0 0 1px color-mix(in srgb, #38bdf8 6%, transparent);
+    0 0 0 1px color-mix(in srgb, var(--glass-blue) 6%, transparent);
 }
 body.fuse-about .skill-ring {
   gap: 0.65rem;
@@ -6685,8 +6769,8 @@ body.fuse-about .skill-ring {
 body.fuse-about .skill-ring__track {
   width: 6rem;
   height: 6rem;
-  border: 1px solid color-mix(in srgb, #38bdf8 24%, transparent);
-  background: color-mix(in srgb, #38bdf8 6%, rgba(15, 23, 42, 0.6));
+  border: 1px solid color-mix(in srgb, var(--glass-blue) 24%, transparent);
+  background: color-mix(in srgb, var(--glass-blue) 6%, rgba(15, 23, 42, 0.6));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 body.fuse-about .skill-ring__fill {
@@ -6723,7 +6807,7 @@ body.fuse-about .proj-section__head {
 }
 body.fuse-about .proj-section__label {
   margin: 0 0 0.45rem;
-  color: #38bdf8;
+  color: var(--glass-blue);
   font-family: var(--font-hand-cn);
   font-size: 1.7rem;
   font-weight: 700;
@@ -6755,8 +6839,8 @@ body.fuse-about .proj {
     background-color 0.2s ease;
 }
 body.fuse-about .proj:hover {
-  border-color: color-mix(in srgb, #38bdf8 38%, transparent);
-  background: color-mix(in srgb, #38bdf8 7%, rgba(30, 41, 59, 0.45));
+  border-color: color-mix(in srgb, var(--glass-blue) 38%, transparent);
+  background: color-mix(in srgb, var(--glass-blue) 7%, rgba(30, 41, 59, 0.45));
   transform: translateY(-2px);
 }
 body.fuse-about .proj__icon {
@@ -6765,17 +6849,17 @@ body.fuse-about .proj__icon {
   justify-content: center;
   width: 2.5rem;
   height: 2.5rem;
-  border: 1px solid color-mix(in srgb, #38bdf8 24%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glass-blue) 24%, transparent);
   border-radius: 0.8rem;
-  background: color-mix(in srgb, #38bdf8 8%, transparent);
-  color: #38bdf8;
+  background: color-mix(in srgb, var(--glass-blue) 8%, transparent);
+  color: var(--glass-blue);
 }
 body.fuse-about .proj__title a {
   color: #f8fafc;
   text-decoration: none;
 }
 body.fuse-about .proj:hover .proj__title a {
-  color: #38bdf8;
+  color: var(--glass-blue);
 }
 body.fuse-about .proj__desc,
 body.fuse-about .proj__owner,
@@ -6783,9 +6867,9 @@ body.fuse-about .proj__foot {
   color: #94a3b8;
 }
 body.fuse-about .proj__tags small {
-  border: 1px solid color-mix(in srgb, #38bdf8 24%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glass-blue) 24%, transparent);
   border-radius: 999px;
-  background: color-mix(in srgb, #38bdf8 8%, transparent);
+  background: color-mix(in srgb, var(--glass-blue) 8%, transparent);
   color: #7dd3fc;
 }
 

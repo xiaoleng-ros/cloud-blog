@@ -13,6 +13,7 @@
  * 加载中仅刷新数据区，页头 / Tab / 工具栏骨架常驻。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { PageHeader } from '../../components/PageHeader'
 import { DateRangeField } from '../../components/DateField'
 import { Toast, useToast } from '../../components/Toast'
@@ -402,55 +403,28 @@ export const TrashViewInner = () => {
       )}
 
       {/* 单条彻底删除确认 */}
-      {deleting && (
-        <div className="drafts__confirm-mask" onClick={() => setDeleting(null)}>
-          <div className="drafts__confirm" onClick={(e) => e.stopPropagation()}>
-            <h3>确认彻底删除</h3>
-            <p>「{deleting.title}」将被永久删除，无法恢复，确定继续吗？</p>
-            <div className="drafts__confirm-actions">
-              <button type="button" className="drafts__op" onClick={() => setDeleting(null)}>
-                取消
-              </button>
-              <button type="button" className="drafts__op drafts__op--danger" onClick={() => void confirmDelete()}>
-                彻底删除
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={!!deleting}
+        title="确认彻底删除"
+        confirmLabel="彻底删除"
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setDeleting(null)}
+      >
+        {deleting ? `「${deleting.title}」将被永久删除，无法恢复，确定继续吗？` : ''}
+      </ConfirmDialog>
 
       {/* 批量彻底删除确认（带进度显示） */}
-      {confirmBatchDelete && (
-        <div className="drafts__confirm-mask" onClick={() => !batchBusy && setConfirmBatchDelete(null)}>
-          <div className="drafts__confirm" onClick={(e) => e.stopPropagation()}>
-            <h3>确认批量彻底删除</h3>
-            <p>确定将选中的 {confirmBatchDelete.length} 条内容永久删除吗？此操作无法恢复。</p>
-            {batchProgress && (
-              <p className="manage__delete-progress">
-                删除中 {batchProgress.current} / {batchProgress.total}…
-              </p>
-            )}
-            <div className="drafts__confirm-actions">
-              <button
-                type="button"
-                className="drafts__op"
-                disabled={batchBusy}
-                onClick={() => setConfirmBatchDelete(null)}
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                className="drafts__op drafts__op--danger"
-                disabled={batchBusy}
-                onClick={() => void confirmBatchDeleteAction()}
-              >
-                {batchProgress ? '删除中…' : '彻底删除'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={!!confirmBatchDelete}
+        title="确认批量彻底删除"
+        confirmLabel={batchProgress ? '删除中…' : '彻底删除'}
+        busy={batchBusy}
+        progress={batchProgress}
+        onConfirm={() => void confirmBatchDeleteAction()}
+        onCancel={() => setConfirmBatchDelete(null)}
+      >
+        {confirmBatchDelete ? `确定将选中的 ${confirmBatchDelete.length} 条内容永久删除吗？此操作无法恢复。` : ''}
+      </ConfirmDialog>
 
       {/* 批量恢复进度（覆盖层，不阻塞页面） */}
       {batchProgress && !confirmBatchDelete && (
