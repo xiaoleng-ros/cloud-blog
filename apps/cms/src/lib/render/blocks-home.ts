@@ -313,14 +313,13 @@ export function renderFooterInner(
   footer: {
     subtitle: string
     channels: Array<{ name: string; icon: string; href: string }>
-    groups: Array<{ name: string; icon: string; href: string }>
   },
   siteName: string,
   icp = '',
   avatarSrc = '/avatars/avatar.png',
 ): string {
-  const hasLinks = footer.channels.length > 0 || footer.groups.length > 0
-  const socialHtml = [...footer.channels, ...footer.groups]
+  const hasLinks = footer.channels.length > 0
+  const socialHtml = footer.channels
     .map((item) => {
       const href = safeHref(item.href, '')
       const icon = hasIcon(item.icon) ? iconSvg(item.icon, 18) : `<span class="text-xs">${escapeHtml(item.name.slice(0, 2))}</span>`

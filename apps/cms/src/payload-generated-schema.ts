@@ -492,7 +492,6 @@ export const site_settings = pgTable('site_settings', {
   socials: varchar('socials'),
   footerSubtitle: varchar('footer_subtitle'),
   footerChannels: varchar('footer_channels'),
-  footerGroups: varchar('footer_groups'),
   aboutParagraphs: varchar('about_paragraphs'),
   aboutNotes: varchar('about_notes'),
   skills: varchar('skills'),

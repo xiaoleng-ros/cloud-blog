@@ -121,15 +121,6 @@ export const SiteSettings: GlobalConfig = {
                   '每行一条「名称 链接」。支持 Bilibili / YouTube / RSS 图标，其余名称按文字展示。链接以 http 开头用新标签打开。',
               },
             },
-            {
-              name: 'footerGroups',
-              type: 'textarea',
-              label: '页脚群组',
-              admin: {
-                rows: 4,
-                description: '每行一条「名称 链接」，链接可留空仅填名称（展示为纯文字标签）。支持 QQ / 微信图标。',
-              },
-            },
           ],
         },
         {

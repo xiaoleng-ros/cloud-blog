@@ -27,16 +27,14 @@ const NAV_SCROLL_KEY = 'admin-nav-scroll-top'
 let persistedScrollTop = 0
 
 /**
- * 分组的默认开合状态。
- * 进后台最常见的事是写文章，所以默认只展开「总览」「创作」；
- * 「管理」「系统」收起，用的时候自己点开。
+ * 分组的默认开合状态（与 ThriveX 一致：默认全部展开，当前页面子项直接可见并高亮）。
  *
  * 这个状态必须持久化：CustomNav 每次路由切换都会被整块重挂载（同上），
- * 只放 React state 的话，点开「管理」再点里面的菜单，导航一重挂载又被折回去了。
- * 存 sessionStorage：同一标签页内保持用户选择，关掉标签页下次回到默认。
+ * 只放 React state 的话，折叠某组再点菜单，导航一重挂载就被还原了。
+ * 存 sessionStorage：同一标签页内保持用户手动选择，关掉标签页下次回到默认全展开。
  */
-const NAV_COLLAPSED_KEY = 'admin-nav-collapsed'
-const DEFAULT_COLLAPSED: Readonly<Record<string, boolean>> = { 管理: true, 系统: true }
+const NAV_COLLAPSED_KEY = 'admin-nav-collapsed-v3'
+const DEFAULT_COLLAPSED: Readonly<Record<string, boolean>> = {}
 
 function readCollapsed(): Record<string, boolean> {
   try {
@@ -163,7 +161,20 @@ export const CustomNav = () => {
           ref={wrapRef}
         >
           <div className="nav__brand">
-            <img alt="" className="nav__brand-logo" src="/cloud-icons/cloud-dark.png" />
+            <span className="nav__brand-logo" aria-hidden="true">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+              </svg>
+            </span>
             <span className="nav__brand-text">
               <span className="nav__brand-title">云上笔记</span>
               <span className="nav__brand-sub">Cloud Blog Admin</span>
@@ -183,8 +194,13 @@ export const CustomNav = () => {
                 }
 
                 const isCollapsed = collapsed[section.label]
+                // 分组内含当前激活页面时分组标题同步点亮为蓝色（ThriveX 父子菜单激活样式）
+                const hasActiveItem = section.items.some((item) => buildAdminHref(item.path, adminRoute) === activeHref)
                 return (
-                  <div className={`nav-group${isCollapsed ? ' nav-group--collapsed' : ''}`} key={section.label}>
+                  <div
+                    className={`nav-group${isCollapsed ? ' nav-group--collapsed' : ''}${hasActiveItem ? ' nav-group--active' : ''}`}
+                    key={section.label}
+                  >
                     <button
                       aria-expanded={!isCollapsed}
                       className="nav-group__toggle"
@@ -200,7 +216,7 @@ export const CustomNav = () => {
                         className={`nav-group__chevron${isCollapsed ? ' nav-group__chevron--down' : ''}`}
                         aria-hidden="true"
                       >
-                        ▾
+                        <ShellIcon name="chevronDown" size={13} />
                       </span>
                     </button>
 

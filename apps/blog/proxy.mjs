@@ -45,8 +45,8 @@ function markAstroTargetUp() {
 // - /admin        后台管理页面
 // - /_next        Next.js 构建资源（JS/CSS chunk，HTML 中以根相对路径引用）
 // - /api          Payload REST API（后台面板数据请求）
-// - /cloud-icons  CMS public 目录下的静态图标
-const CMS_PREFIXES = ['/admin', '/_next', '/api', '/cloud-icons']
+// - /cloud-icons、/vditor  CMS public 目录下的静态资源（图标与 Vditor 运行时语言包/主题）
+const CMS_PREFIXES = ['/admin', '/_next', '/api', '/cloud-icons', '/vditor']
 
 /**
  * 判断请求路径是否属于 CMS
@@ -66,6 +66,7 @@ function isCmsPath(url) {
  */
 function proxyRequest(req, res, targetUrl, isAstro = false, allowRetry = true) {
   const target = new URL(targetUrl)
+  const proto = req.socket.encrypted ? 'https' : 'http'
   const options = {
     hostname: target.hostname,
     port: target.port,
@@ -74,6 +75,11 @@ function proxyRequest(req, res, targetUrl, isAstro = false, allowRetry = true) {
     headers: {
       ...req.headers,
       host: target.host,
+      // 透传浏览器真实访问的 Host / 协议（覆盖客户端可能夹带的旧值）：
+      // 上游 CMS 的 CSRF Origin 校验据此比对浏览器真实来源（如 http://localhost:4321），
+      // 否则 Origin 是 4321、Host 被改写成 9527，同源写请求会被误判为跨站 403。
+      'x-forwarded-host': req.headers.host || target.host,
+      'x-forwarded-proto': proto,
     },
   }
 
@@ -115,7 +121,12 @@ function forwardUpgrade(req, clientSocket, head, targetUrl) {
     port: target.port,
     path: req.url,
     method: req.method,
-    headers: { ...req.headers, host: target.host },
+    headers: {
+      ...req.headers,
+      host: target.host,
+      'x-forwarded-host': req.headers.host || target.host,
+      'x-forwarded-proto': req.socket.encrypted ? 'https' : 'http',
+    },
   }
 
   const proxyReq = http.request(options)

@@ -25,6 +25,7 @@ import { useEffect, useState } from 'react'
 import { apiJson } from './lib/api'
 import { fmt } from './lib/format'
 import { PageHeader } from '../components/PageHeader'
+import { ShellIcon } from '../shell/icons'
 
 /** 统计卡片数据结构 */
 type StatCard = {
@@ -232,21 +233,24 @@ export const DashboardView = () => {
           prefetch={false}
           className="dashboard__action dashboard__action--primary"
         >
-          ✍️ 写文章
+          <ShellIcon name="write" size={15} />
+          <span>写文章</span>
         </Link>
         <Link
           href={`${adminRoute}/write-note`}
           prefetch={false}
           className="dashboard__action dashboard__action--yellow"
         >
-          ⚡ 写随笔
+          <ShellIcon name="note" size={15} />
+          <span>写随笔</span>
         </Link>
         <Link
           href={`${adminRoute}/globals/site-settings`}
           prefetch={false}
           className="dashboard__action dashboard__action--plain"
         >
-          ⚙️ 站点设置
+          <ShellIcon name="settings" size={15} />
+          <span>站点设置</span>
         </Link>
       </section>
     </div>

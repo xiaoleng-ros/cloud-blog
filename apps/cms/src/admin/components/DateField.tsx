@@ -8,14 +8,25 @@
  *
  * 值一律是 YYYY-MM-DD 文本，空值传空串；面板用 fixed 定位，躲开「卡内滚动」容器的裁剪。
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 
 // 客户端在首帧绘制前跑（消除弹层闪位），SSR 无 window 时退化为 useEffect 避免告警
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 const WEEK_LABELS = ['一', '二', '三', '四', '五', '六', '日']
 const PANEL_W = 300
-const PANEL_H = 384
+// 面板高度兜底常量（优先读 panelRef 实测高度，仅在 DOM 尚未挂载时兜底）
+const PANEL_H = 353
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
 const toDateText = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
@@ -53,6 +64,7 @@ const calendarGlyph = dpIcon(
 /** 打开时：点面板外 / Esc 关闭，并把面板贴到触发框下方（放不下就翻到上方） */
 const useFloatingPanel = (open: boolean, close: () => void) => {
   const rootRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const [panelPos, setPanelPos] = useState<CSSProperties>({ position: 'fixed', top: 0, left: 0 })
 
   useEffect(() => {
@@ -73,15 +85,47 @@ const useFloatingPanel = (open: boolean, close: () => void) => {
 
   useIsoLayoutEffect(() => {
     if (!open) return
-    const r = rootRef.current?.getBoundingClientRect()
-    if (!r) return
-    const spaceBelow = window.innerHeight - r.bottom
-    const top = spaceBelow >= PANEL_H + 12 ? r.bottom + 6 : Math.max(12, r.top - PANEL_H - 6)
-    const left = Math.min(Math.max(12, r.left), window.innerWidth - PANEL_W - 12)
-    setPanelPos({ position: 'fixed', top, left, width: PANEL_W })
+
+    /**
+     * 按面板真实渲染高度贴边定位（下方优先，放不下才翻上方，杜绝写死高度造成的悬空缝隙）。
+     * 捕获阶段监听 scroll：站点设置面板自身滚动时，fixed 面板也会实时跟随触发框而不脱钩。
+     */
+    const updatePosition = () => {
+      const r = rootRef.current?.getBoundingClientRect()
+      if (!r) return
+      const ph = panelRef.current?.offsetHeight || PANEL_H
+      const margin = 12
+      const gap = 6
+      const spaceBelow = window.innerHeight - r.bottom - margin
+      const spaceAbove = r.top - margin
+
+      let top = r.bottom + gap
+      if (spaceBelow < ph + gap && spaceAbove >= ph + gap) {
+        top = r.top - ph - gap
+      } else if (spaceBelow < ph + gap && spaceAbove < ph + gap) {
+        // 窗口过矮两边都放不下：放剩余空间更大的一侧，并夹在视口内
+        top =
+          spaceAbove > spaceBelow
+            ? Math.max(margin, r.top - ph - gap)
+            : Math.min(r.bottom + gap, window.innerHeight - ph - margin)
+      }
+
+      const left = Math.min(Math.max(margin, r.left), window.innerWidth - PANEL_W - margin)
+      setPanelPos((prev) =>
+        prev.top === top && prev.left === left ? prev : { position: 'fixed', top, left, width: PANEL_W },
+      )
+    }
+
+    updatePosition()
+    window.addEventListener('resize', updatePosition)
+    window.addEventListener('scroll', updatePosition, true)
+    return () => {
+      window.removeEventListener('resize', updatePosition)
+      window.removeEventListener('scroll', updatePosition, true)
+    }
   }, [open])
 
-  return { rootRef, panelPos }
+  return { rootRef, panelRef, panelPos }
 }
 
 /** 日历面板：挂载即定位到 value 所在月（无值则当月），所以切换目标时靠 key 重挂载来复位 */
@@ -89,10 +133,12 @@ const CalendarPanel = ({
   value,
   onPick,
   style,
+  panelRef,
 }: {
   value: string
   onPick: (text: string) => void
   style?: CSSProperties
+  panelRef?: RefObject<HTMLDivElement | null>
 }) => {
   const [view, setView] = useState(() => {
     const base = parseDateText(value) ?? new Date()
@@ -114,7 +160,7 @@ const CalendarPanel = ({
   const shiftYear = (delta: number) => setView((v) => new Date(v.getFullYear() + delta, v.getMonth(), 1))
 
   return (
-    <div className="date-picker" style={style}>
+    <div className="date-picker" ref={panelRef} style={style}>
       <div className="date-picker__head">
         <span className="date-picker__nav">
           <button type="button" className="date-picker__nav-btn" onClick={() => shiftYear(-1)} aria-label="上一年">
@@ -189,8 +235,8 @@ export const DateField: React.FC<{
   placeholder?: string
 }> = ({ value, onChange, placeholder = '请选择日期' }) => {
   const [open, setOpen] = useState(false)
-  const close = () => setOpen(false)
-  const { rootRef, panelPos } = useFloatingPanel(open, close)
+  const close = useCallback(() => setOpen(false), [])
+  const { rootRef, panelRef, panelPos } = useFloatingPanel(open, close)
 
   return (
     <div className="date-field" ref={rootRef}>
@@ -205,6 +251,7 @@ export const DateField: React.FC<{
       {open && (
         <CalendarPanel
           value={value}
+          panelRef={panelRef}
           style={panelPos}
           onPick={(text) => {
             onChange(text)
@@ -228,8 +275,8 @@ export const DateRangeField: React.FC<{
 }> = ({ from, to, onChange }) => {
   const [open, setOpen] = useState(false)
   const [target, setTarget] = useState<'from' | 'to'>('from')
-  const close = () => setOpen(false)
-  const { rootRef, panelPos } = useFloatingPanel(open, close)
+  const close = useCallback(() => setOpen(false), [])
+  const { rootRef, panelRef, panelPos } = useFloatingPanel(open, close)
 
   const pick = (text: string) => {
     if (target === 'from') {
@@ -278,7 +325,15 @@ export const DateRangeField: React.FC<{
       >
         {calendarGlyph}
       </button>
-      {open && <CalendarPanel key={target} value={target === 'from' ? from : to} style={panelPos} onPick={pick} />}
+      {open && (
+        <CalendarPanel
+          key={target}
+          value={target === 'from' ? from : to}
+          panelRef={panelRef}
+          style={panelPos}
+          onPick={pick}
+        />
+      )}
     </div>
   )
 }

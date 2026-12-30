@@ -1145,6 +1145,18 @@ img.gravatar-account {
   flex-shrink: 0;
 }
 
+.social-links-field__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.social-links-field__icon svg {
+  display: block;
+}
+
 .social-links-field__select {
   appearance: none;
   min-width: 6.5rem;
@@ -4327,7 +4339,8 @@ button.comments__caret:hover {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   gap: 20px;
-  align-items: start;
+  /* 左侧标签卡与右侧编辑卡底边拉齐，短卡向下延伸，不在下方露出背景空缺 */
+  align-items: stretch;
 }
 
 @media (max-width: 1024px) {

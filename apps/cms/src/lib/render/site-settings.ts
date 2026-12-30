@@ -66,13 +66,11 @@ export function getFooterData(settings: Record<string, any> | null) {
     return {
       subtitle: OFFLINE_FOOTER.subtitle,
       channels: OFFLINE_FOOTER.channels,
-      groups: OFFLINE_FOOTER.groups,
     }
   }
   return {
     subtitle: settings.footerSubtitle ?? '',
     channels: parseFooterLines(settings.footerChannels),
-    groups: parseFooterLines(settings.footerGroups),
   }
 }
 

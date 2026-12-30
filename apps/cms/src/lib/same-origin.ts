@@ -1,47 +1,92 @@
 /**
- * 带 cookie 的写操作的同源校验（防 CSRF）。
+ * 同源请求判定（CSRF 防护）
  *
- * ==================== 为什么不能「没有 Origin 就放行」 ====================
+ * 作用：带 cookie 的写接口必须确认请求来自本站页面，防止恶意网站借浏览器自动携带的登录态跨站发起写操作。
  *
- * 旧实现在三个地方各写了一份 `if (!origin) return true`：
- *   - lib/comments-admin-guard.ts 的 sameOrigin()
- *   - app/api/change-password/route.ts
- *   - app/api/feishu/bind/route.ts
+ * 历史教训（2026-12 回归测试发现）：旧实现在缺少 Origin 头时直接 `return true`（认为非浏览器放行）。
+ * 但中间人/恶意扩展/curl 伪造很容易剥掉 Origin 头，形成 CSRF 绕过缺口。
  *
- * 「Origin 缺失」在**现代浏览器发起的跨站请求里根本不会出现**：CORS 规范要求
- * 浏览器对所有 CORS 安全的方法（POST/PUT/PATCH/DELETE）附带 Origin。所以
- * 「没有 Origin ⇒ 放行」这条分支唯一服务的就是非浏览器客户端（curl、脚本），
- * 而它们本来也发不出「借用受害者 cookie」的请求 —— 它对 CSRF 毫无防护价值，
- * 却把闸门开给了任何能让浏览器不发 Origin 的路径（旧版浏览器、部分
- * same-origin 导航形态、被中间件改写头的链路）。
+ * 因此统一改为「拒绝匿名缺省」策略（security review §4.3 / §5.2）：
+ * - 有 Origin：必须与浏览器实际访问本站的同源地址严格一致（协议 + 域名 + 端口全等）。
+ * - 无 Origin：要求 `Sec-Fetch-Site: same-origin`（现代浏览器对同源 fetch/form 都会自动带上），
+ *   或明确为 `none`（地址栏直接访问/书签触发）。`cross-site` / `same-site`（不同端口子域）一律拒绝。
+ * - Origin 解析失败一律拒绝，不做「解析失败即放行」的宽松处理。
  *
- * 真正该用的是一个浏览器**无法伪造**的信号：Sec-Fetch-Site。
- *   1. Origin 存在 → 严格同源比较。
- *   2. Origin 缺失 → 看 Sec-Fetch-Site：
- *      - `same-origin` / `same-site` / `none`（直接导航）→ 放行；
- *      - `cross-site` → 拒绝（这就是跨站攻击的指纹）；
- *      - 头缺失（非浏览器客户端）→ 放行，因为它无法携带受害者的 cookie 完成 CSRF。
+ * 关于 4321 单端口统一入口（proxy.mjs → CMS 9527）：
+ * 代理会把上游 Host 改写成 `localhost:9527`，若只拿它和 `Origin: http://localhost:4321` 比对，必然误判跨站。
+ * 标准做法是由代理透传 `X-Forwarded-Host` / `X-Forwarded-Proto`（浏览器真实访问的地址），
+ * 后端据此还原外部 Origin 参与严格全等比对；跨站域名（如 https://evil.example.com）依旧不在候选集中、仍然拒绝。
+ * 注意：浏览器不允许跨站脚本伪造 Host 头，自定义 X-Forwarded-Host 在非简单请求下也会先触发 CORS 预检并被拒绝。
+ */
+
+/** 取多值转发头的首段并去空白（形如 "https, http" 或 "a.com, b.com"） */
+function firstHeaderToken(value: string | null): string {
+  if (!value) return ''
+  return value.split(',')[0].trim()
+}
+
+/**
+ * 汇总本次请求合法的「本站外部 Origin」候选集合。
+ * 包含：上游内部 URL Origin、Host 头拼出的 Origin、代理透传 X-Forwarded-Host 拼出的 Origin。
  *
- * 注意：`same-site` 放行意味着跨子域被允许。本站只有一个业务域，若将来上多子域
- * 且其中任一子域可被第三方内容影响，应把 `same-site` 收紧掉。
- *
- * 已知的本地联调限制（沿用改动前注释的结论）：博客 4321 代理 → CMS 9527 时，
- * proxy.mjs 把 Host 重写成 9527 而 Origin 仍是 4321，全等比较必然判跨站。
- * 后台写操作请在 9527 直连做，4321 只用来验前台。
+ * @param request 传入的 Fetch Request
+ * @returns 合法外部 Origin 字符串集合（形如 http://localhost:4321）
+ */
+function getExpectedOrigins(request: Request): Set<string> {
+  const expected = new Set<string>()
+  let urlProto = 'http:'
+  try {
+    const u = new URL(request.url)
+    expected.add(u.origin)
+    urlProto = u.protocol
+  } catch {
+    /* request.url 异常时忽略该候选 */
+  }
+
+  const forwardedProtoRaw = firstHeaderToken(request.headers.get('x-forwarded-proto'))
+  const forwardedProto = forwardedProtoRaw.endsWith(':')
+    ? forwardedProtoRaw
+    : forwardedProtoRaw
+      ? `${forwardedProtoRaw}:`
+      : urlProto
+
+  // Host 与 X-Forwarded-Host 各自配上转发协议与直连协议组成候选，再统一用 URL 规范化默认端口
+  const forwardedHost = firstHeaderToken(request.headers.get('x-forwarded-host'))
+  const directHost = firstHeaderToken(request.headers.get('host'))
+  const pairs: Array<[string, string]> = [
+    [forwardedProto, forwardedHost],
+    [urlProto, forwardedHost],
+    [forwardedProto, directHost],
+    [urlProto, directHost],
+  ]
+  for (const [proto, host] of pairs) {
+    if (!host || !/^https?:$/.test(proto)) continue
+    try {
+      expected.add(new URL(`${proto}//${host}`).origin)
+    } catch {
+      /* 非法 Host 跳过 */
+    }
+  }
+  return expected
+}
+
+/**
+ * 判断请求是否来自本站同源。
+ * @param request 传入的 Fetch Request
+ * @returns 是否同源可信（true 才允许执行写操作）
  */
 export function isSameOriginRequest(request: Request): boolean {
   const originHeader = request.headers.get('origin')
   if (originHeader) {
     try {
-      return new URL(originHeader).origin === new URL(request.url).origin
+      const origin = new URL(originHeader).origin
+      return getExpectedOrigins(request).has(origin)
     } catch {
-      // 畸形 Origin（非 URL 字符串）按跨站处理，不能让 new URL 抛 500
       return false
     }
   }
 
-  // Origin 缺失：退到浏览器同样无法伪造的 Sec-Fetch-Site
-  const site = request.headers.get('sec-fetch-site')
-  if (!site) return true
-  return site !== 'cross-site'
+  const fetchSite = (request.headers.get('sec-fetch-site') || '').toLowerCase()
+  if (fetchSite === 'same-origin' || fetchSite === 'none') return true
+  return false
 }

@@ -7,8 +7,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
+import { AI_PLATFORM_PRESETS } from 'cloud-blog/shared/ai-presets'
+
 import { ShellIcon } from '../../shell/icons'
 import { apiJson, apiErrorMessage } from '../lib/api'
+import siliconflowLogo from '../../../../public/ai-logos/siliconflow.svg'
+import zhipuLogo from '../../../../public/ai-logos/zhipu.png'
+import deepseekLogo from '../../../../public/ai-logos/deepseek.png'
+import kimiLogo from '../../../../public/ai-logos/kimi.png'
 
 export interface AiPresetOption {
   id: string
@@ -26,23 +32,70 @@ export interface AiDialogValue {
   hasSavedKey?: boolean
 }
 
-/** 平台官方 logo 文件（放在 public/ai-logos/，直接从各平台官网下载的原图） */
-const PLATFORM_LOGO: Record<string, string> = {
-  siliconflow: '/ai-logos/siliconflow.svg',
-  zhipu: '/ai-logos/zhipu.png',
-  deepseek: '/ai-logos/deepseek.png',
-  moonshot: '/ai-logos/kimi.png',
+/**
+ * 平台官方 logo（各平台官网原图）：
+ * 通过静态 import 交给 Next 打包到 /_next/static/media/ 下（带内容哈希）。
+ * 这样无论经 4321 统一代理还是直连 9527 或线上 standalone 部署，
+ * 都走后台自身的 /_next 静态资源通道加载，不依赖 public 根路径转发。
+ */
+const PLATFORM_LOGO: Record<string, unknown> = {
+  siliconflow: siliconflowLogo,
+  zhipu: zhipuLogo,
+  deepseek: deepseekLogo,
+  moonshot: kimiLogo,
 }
 
-/** 平台官方 logo 图标：直接使用官网下载的原始 logo 文件 */
+/**
+ * 把静态资源模块（Webpack 返回字符串、Next 图片模块返回 { src } 对象）统一解析成图片 URL。
+ * @param mod 静态 import 返回的模块值
+ * @returns 可直接放入 <img src> 的地址；无法解析时返回空串
+ */
+function resolveLogoUrl(mod: unknown): string {
+  if (typeof mod === 'string') return mod
+  if (mod && typeof mod === 'object' && 'src' in mod) {
+    const src = (mod as { src?: unknown }).src
+    if (typeof src === 'string') return src
+  }
+  return ''
+}
+
+/**
+ * 平台官方 logo 图标：优先展示官网原始 logo；极端加载失败时用品牌色简称徽标兜底，绝不显示浏览器裂图。
+ * @param id 平台预设 id（如 zhipu / deepseek）
+ * @param size 图标边长像素
+ */
 export function PlatformIcon({ id, size = 18 }: { id: string; size?: number }) {
-  const src = PLATFORM_LOGO[id]
-  if (!src) {
+  const [loadFailed, setLoadFailed] = useState(false)
+  // 切换平台时重置失败标记，防止上一个平台的失败状态残留
+  useEffect(() => {
+    setLoadFailed(false)
+  }, [id])
+
+  const src = resolveLogoUrl(PLATFORM_LOGO[id])
+  if (!src || loadFailed) {
+    // 兜底徽标：优先取平台预设的简称和品牌色
+    const preset = AI_PLATFORM_PRESETS.find((p) => p.id === id)
+    const label = preset?.short || id.slice(0, 2).toUpperCase()
+    const color = preset?.color || '#64748b'
+    const fontSize = label.length > 2 ? Math.round(size * 0.42) : Math.round(size * 0.5)
     return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M12 7v5l3 2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      </svg>
+      <span
+        style={{
+          width: size,
+          height: size,
+          borderRadius: Math.round(size * 0.26),
+          background: color,
+          color: '#fff',
+          fontSize,
+          fontWeight: 700,
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          lineHeight: 1,
+        }}
+      >
+        {label}
+      </span>
     )
   }
   return (
@@ -51,6 +104,7 @@ export function PlatformIcon({ id, size = 18 }: { id: string; size?: number }) {
       alt=""
       width={size}
       height={size}
+      onError={() => setLoadFailed(true)}
       style={{ objectFit: 'contain', display: 'block' }}
       draggable={false}
     />

@@ -295,148 +295,155 @@ export const MediaViewInner = () => {
         }
       />
 
-      {/* 工具栏：搜索 + 批量删除 */}
-      <div className="trash__toolbar">
-        <input
-          type="search"
-          className="trash__search"
-          placeholder="搜索文件名..."
-          value={titleInput}
-          onChange={(e) => setTitleInput(e.target.value)}
-          aria-label="搜索文件名"
-        />
-        <div className="manage__actions">
-          <button
-            type="button"
-            className="manage__action manage__action--danger"
-            disabled={selected.size === 0 || batchBusy}
-            onClick={() => setConfirmBatchDelete([...selected])}
-          >
-            批量删除{selected.size ? `（${selected.size}）` : ''}
-          </button>
-        </div>
-      </div>
-
-      {/* 全选栏 */}
-      {!loading && rows.length > 0 && (
-        <div className="media__select-bar">
-          <label className="media__select-all">
-            <input type="checkbox" checked={allOnPageSelected} onChange={toggleSelectAll} aria-label="全选本页图片" />
-            <span>全选（{rows.length}）</span>
-          </label>
-          {selected.size > 0 && <span className="media__selected-count">已选 {selected.size} 张</span>}
-        </div>
-      )}
-
-      {/* 网格内容区 */}
-      <div className="media__grid-wrap">
-        {loading ? (
-          <p className="drafts__empty">加载中…</p>
-        ) : rows.length === 0 ? (
-          <div className="media__empty">
-            <span className="media__empty-icon" aria-hidden="true">
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4">
-                <rect x="3" y="3" width="18" height="18" rx="2" />
-                <circle cx="8.5" cy="8.5" r="1.5" />
-                <path d="M21 15l-5-5L5 21" />
-              </svg>
-            </span>
-            <h3>还没有图片</h3>
-            <p>上传图片后可用于文章封面、正文插图等场景</p>
+      {/* 主体白卡：工具栏 + 全选栏 + 图片网格 + 分页合在同一张卡片内 */}
+      <section className="list-card">
+        {/* 工具栏：搜索 + 批量删除 */}
+        <div className="trash__toolbar">
+          <input
+            type="search"
+            className="trash__search"
+            placeholder="搜索文件名..."
+            value={titleInput}
+            onChange={(e) => setTitleInput(e.target.value)}
+            aria-label="搜索文件名"
+          />
+          <div className="manage__actions">
             <button
               type="button"
-              className="manage__action"
-              disabled={uploading}
-              onClick={() => singleFileRef.current?.click()}
+              className="manage__action manage__action--danger"
+              disabled={selected.size === 0 || batchBusy}
+              onClick={() => setConfirmBatchDelete([...selected])}
             >
-              上传图片
+              批量删除{selected.size ? `（${selected.size}）` : ''}
             </button>
           </div>
-        ) : (
-          <div className="media__grid">
-            {rows.map((row) => (
-              <div key={row.id} className={`media__card${selected.has(row.id) ? ' media__card--selected' : ''}`}>
-                {/* 缩略图 */}
-                <div className="media__thumb">
-                  <img src={row.url} alt={row.alt || row.filename} loading="lazy" onClick={() => setPreview(row)} />
-                  {/* 勾选框 */}
-                  <input
-                    type="checkbox"
-                    className="media__card-check"
-                    checked={selected.has(row.id)}
-                    onChange={() => toggleRow(row.id)}
-                    aria-label={`选择 ${row.filename}`}
-                  />
-                  {/* alt 标记 */}
-                  {row.alt && (
-                    <span className="media__alt-badge" title="已设置替代文本">
-                      A
-                    </span>
-                  )}
-                </div>
-                {/* 信息区 */}
-                <div className="media__info">
-                  <p className="media__filename" title={row.filename}>
-                    {row.filename}
-                  </p>
-                  <p className="media__meta">
-                    {fmtSize(row.filesize)}
-                    {row.width && row.height ? ` · ${row.width}×${row.height}` : ''}
-                  </p>
-                  <div className="media__actions">
-                    <button type="button" className="drafts__op" onClick={() => setPreview(row)}>
-                      预览
-                    </button>
-                    <button type="button" className="drafts__op" onClick={() => openEdit(row)}>
-                      编辑
-                    </button>
-                    <button type="button" className="drafts__op drafts__op--danger" onClick={() => setConfirmDel(row)}>
-                      删除
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
+        </div>
+
+        {/* 全选栏 */}
+        {!loading && rows.length > 0 && (
+          <div className="media__select-bar">
+            <label className="media__select-all">
+              <input type="checkbox" checked={allOnPageSelected} onChange={toggleSelectAll} aria-label="全选本页图片" />
+              <span>全选（{rows.length}）</span>
+            </label>
+            {selected.size > 0 && <span className="media__selected-count">已选 {selected.size} 张</span>}
           </div>
         )}
-      </div>
 
-      {/* 上传进度 */}
-      {uploadProgress && (
-        <div className="media__progress-bar">
-          <span>
-            上传中 {uploadProgress.current} / {uploadProgress.total}…
-          </span>
-          <div className="media__progress-track">
-            <div
-              className="media__progress-fill"
-              style={{
-                width: `${(uploadProgress.current / uploadProgress.total) * 100}%`,
-              }}
-            />
+        {/* 网格内容区 */}
+        <div className="media__grid-wrap">
+          {loading ? (
+            <p className="drafts__empty">加载中…</p>
+          ) : rows.length === 0 ? (
+            <div className="media__empty">
+              <span className="media__empty-icon" aria-hidden="true">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <path d="M21 15l-5-5L5 21" />
+                </svg>
+              </span>
+              <h3>还没有图片</h3>
+              <p>上传图片后可用于文章封面、正文插图等场景</p>
+              <button
+                type="button"
+                className="manage__action"
+                disabled={uploading}
+                onClick={() => singleFileRef.current?.click()}
+              >
+                上传图片
+              </button>
+            </div>
+          ) : (
+            <div className="media__grid">
+              {rows.map((row) => (
+                <div key={row.id} className={`media__card${selected.has(row.id) ? ' media__card--selected' : ''}`}>
+                  {/* 缩略图 */}
+                  <div className="media__thumb">
+                    <img src={row.url} alt={row.alt || row.filename} loading="lazy" onClick={() => setPreview(row)} />
+                    {/* 勾选框 */}
+                    <input
+                      type="checkbox"
+                      className="media__card-check"
+                      checked={selected.has(row.id)}
+                      onChange={() => toggleRow(row.id)}
+                      aria-label={`选择 ${row.filename}`}
+                    />
+                    {/* alt 标记 */}
+                    {row.alt && (
+                      <span className="media__alt-badge" title="已设置替代文本">
+                        A
+                      </span>
+                    )}
+                  </div>
+                  {/* 信息区 */}
+                  <div className="media__info">
+                    <p className="media__filename" title={row.filename}>
+                      {row.filename}
+                    </p>
+                    <p className="media__meta">
+                      {fmtSize(row.filesize)}
+                      {row.width && row.height ? ` · ${row.width}×${row.height}` : ''}
+                    </p>
+                    <div className="media__actions">
+                      <button type="button" className="drafts__op" onClick={() => setPreview(row)}>
+                        预览
+                      </button>
+                      <button type="button" className="drafts__op" onClick={() => openEdit(row)}>
+                        编辑
+                      </button>
+                      <button
+                        type="button"
+                        className="drafts__op drafts__op--danger"
+                        onClick={() => setConfirmDel(row)}
+                      >
+                        删除
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* 上传进度 */}
+        {uploadProgress && (
+          <div className="media__progress-bar">
+            <span>
+              上传中 {uploadProgress.current} / {uploadProgress.total}…
+            </span>
+            <div className="media__progress-track">
+              <div
+                className="media__progress-fill"
+                style={{
+                  width: `${(uploadProgress.current / uploadProgress.total) * 100}%`,
+                }}
+              />
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* 分页 */}
-      {total > PAGE_SIZE && (
-        <div className="drafts__pager">
-          <button type="button" className="drafts__op" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-            上一页
-          </button>
-          <span className="drafts__pager-info">
-            {page} / {pageCount}（共 {total} 张）
-          </span>
-          <button
-            type="button"
-            className="drafts__op"
-            disabled={page >= pageCount}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            下一页
-          </button>
-        </div>
-      )}
+        {/* 分页 */}
+        {total > PAGE_SIZE && (
+          <div className="drafts__pager">
+            <button type="button" className="drafts__op" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+              上一页
+            </button>
+            <span className="drafts__pager-info">
+              {page} / {pageCount}（共 {total} 张）
+            </span>
+            <button
+              type="button"
+              className="drafts__op"
+              disabled={page >= pageCount}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              下一页
+            </button>
+          </div>
+        )}
+      </section>
 
       {/* 图片预览 */}
       {preview && (

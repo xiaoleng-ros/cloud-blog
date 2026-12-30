@@ -49,8 +49,7 @@ const SETTINGS = {
   bio: '这里记录 AI、代码、剪辑和生活观察。',
   socials: 'github https://github.com/xl\ntwitter https://twitter.com/xl\n某种平台 https://example.com/a',
   footerSubtitle: '用 Astro + Payload 搭的双应用博客。',
-  footerChannels: 'GitHub https://github.com/xl\nRSS\n邮箱 mailto:a@b.c',
-  footerGroups: '归档 /archive\n关于 /about\n友链 /friends',
+  footerChannels: 'GitHub https://github.com/xl\nRSS\n邮箱 mailto:a@b.c\n归档 /archive\n关于 /about\n友链 /friends',
   aboutParagraphs: '第一段关于我。\n\n第二段还在写。',
   notes:
     '[{"title":"持续学习","subtitle":"每周至少一篇","color":"cyan"},{"title":"动手优先","subtitle":"先跑起来再说","color":"pink"}]',
@@ -125,7 +124,6 @@ function makeSnapshots() {
       ...SETTINGS,
       socials: '',
       footerChannels: '',
-      footerGroups: '',
       aboutParagraphs: '',
       notes: '',
       skills: '',

@@ -377,10 +377,10 @@ export function AnalyticsViewInner() {
     <div className="settings tp-view">
       <style>{`
         .tp-view {
-          --tp-blue: #5aa2f4;
-          --tp-blue-hover: #4a93ee;
-          --tp-blue-soft: rgba(90, 162, 244, 0.1);
-          --tp-blue-ring: rgba(90, 162, 244, 0.16);
+          --tp-blue: #60a5fa;
+          --tp-blue-hover: #3b82f6;
+          --tp-blue-soft: rgba(96, 165, 250, 0.1);
+          --tp-blue-ring: rgba(96, 165, 250, 0.16);
           --tp-w: 50%;
           gap: 10px;
         }
@@ -502,7 +502,7 @@ export function AnalyticsViewInner() {
           color: var(--theme-elevation-900);
           background: var(--theme-elevation-0);
           border: 1px solid var(--theme-elevation-200);
-          border-radius: 6px;
+          border-radius: 8px;
           outline: none;
           box-shadow: none;
           transition: border-color 120ms ease, box-shadow 120ms ease;
@@ -553,7 +553,7 @@ export function AnalyticsViewInner() {
           height: 36px;
           margin-top: 22px;
           border: none;
-          border-radius: 6px;
+          border-radius: 8px;
           background: var(--tp-blue);
           color: #fff;
           font-size: 14px;

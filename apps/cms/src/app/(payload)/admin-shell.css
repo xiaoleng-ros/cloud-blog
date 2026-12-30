@@ -424,12 +424,6 @@ html[data-theme='dark'] .template-minimal__wrap {
   margin-top: 0;
 }
 
-/* 云字标识是深色图，暗底上几乎看不见；按线性图标的方式反白 */
-html[data-theme='dark'] .nav__brand-logo,
-html[data-theme='dark'] .shell-header__brand img {
-  filter: invert(1) brightness(0.92);
-}
-
 .usercard {
   position: relative;
   width: 100%;
@@ -606,39 +600,6 @@ html[data-theme='dark'] .shell-header__brand img {
   background: var(--shell-surface);
   color: var(--theme-elevation-600);
   cursor: pointer;
-}
-
-.shell-header__brand {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding-right: 0.6rem;
-  margin-right: 0.15rem;
-  border-right: 1px solid var(--shell-line);
-  color: var(--theme-elevation-900);
-  font-family: 'STXingkai', '华文行楷', 'STKaiti', '华文楷体', 'KaiTi', '楷体', serif;
-  font-size: 0.93rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.shell-header__brand img {
-  width: 1.45rem;
-  height: 1.45rem;
-}
-
-/* 侧栏展开时品牌已经在卡片顶部出现过一次，顶栏不再重复；
-   默认隐藏、只在收起态显示，避免等 JS 打 data 属性造成闪烁 */
-@media (min-width: 1025px) {
-  .shell-header__brand {
-    display: none;
-  }
-
-  html[data-shell-nav='closed'] .shell-header__brand {
-    display: flex;
-  }
 }
 
 .shell-header__actions {

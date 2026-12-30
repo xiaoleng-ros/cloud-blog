@@ -248,159 +248,162 @@ export const TrashViewInner = () => {
     <div className="drafts trash">
       <PageHeader title="回收站" />
 
-      <div className="drafts__tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'posts'}
-          className={`drafts__tab${tab === 'posts' ? ' drafts__tab--active' : ''}`}
-          onClick={() => switchTab('posts')}
-        >
-          文章
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'notes'}
-          className={`drafts__tab${tab === 'notes' ? ' drafts__tab--active' : ''}`}
-          onClick={() => switchTab('notes')}
-        >
-          随笔
-        </button>
-      </div>
-
-      {/* 工具栏：标题搜索 + 发布时间范围 + 批量操作 */}
-      <div className="trash__toolbar">
-        <input
-          type="search"
-          className="trash__search"
-          placeholder="搜索标题..."
-          value={titleInput}
-          onChange={(e) => setTitleInput(e.target.value)}
-          aria-label="搜索标题"
-        />
-        <DateRangeField
-          from={from}
-          to={to}
-          onChange={(range) => {
-            setFrom(range.from)
-            setTo(range.to)
-            setPage(1)
-          }}
-        />
-
-        <div className="manage__actions">
+      {/* 主体白卡：类型页签 + 工具栏 + 表格 + 分页合在同一张卡片内 */}
+      <section className="list-card">
+        <div className="drafts__tabs" role="tablist">
           <button
             type="button"
-            className="manage__action"
-            disabled={selected.size === 0 || batchBusy}
-            onClick={() => void handleBatchRestore()}
+            role="tab"
+            aria-selected={tab === 'posts'}
+            className={`drafts__tab${tab === 'posts' ? ' drafts__tab--active' : ''}`}
+            onClick={() => switchTab('posts')}
           >
-            批量恢复{selected.size ? `（${selected.size}）` : ''}
+            文章
           </button>
           <button
             type="button"
-            className="manage__action manage__action--danger"
-            disabled={selected.size === 0 || batchBusy}
-            onClick={() => setConfirmBatchDelete([...selected])}
+            role="tab"
+            aria-selected={tab === 'notes'}
+            className={`drafts__tab${tab === 'notes' ? ' drafts__tab--active' : ''}`}
+            onClick={() => switchTab('notes')}
           >
-            批量彻底删除{selected.size ? `（${selected.size}）` : ''}
+            随笔
           </button>
         </div>
-      </div>
 
-      <div className="drafts__list">
-        <table className="drafts__table">
-          <thead>
-            <tr>
-              <th className="manage__check-col">
-                <input type="checkbox" checked={allOnPageSelected} onChange={toggleSelectAll} aria-label="全选本页" />
-              </th>
-              <th>标题</th>
-              <th>摘要</th>
-              <th>分类</th>
-              <th>标签</th>
-              <th>浏览量</th>
-              <th>评论</th>
-              <th>发布时间</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
+        {/* 工具栏：标题搜索 + 发布时间范围 + 批量操作 */}
+        <div className="trash__toolbar">
+          <input
+            type="search"
+            className="trash__search"
+            placeholder="搜索标题..."
+            value={titleInput}
+            onChange={(e) => setTitleInput(e.target.value)}
+            aria-label="搜索标题"
+          />
+          <DateRangeField
+            from={from}
+            to={to}
+            onChange={(range) => {
+              setFrom(range.from)
+              setTo(range.to)
+              setPage(1)
+            }}
+          />
+
+          <div className="manage__actions">
+            <button
+              type="button"
+              className="manage__action"
+              disabled={selected.size === 0 || batchBusy}
+              onClick={() => void handleBatchRestore()}
+            >
+              批量恢复{selected.size ? `（${selected.size}）` : ''}
+            </button>
+            <button
+              type="button"
+              className="manage__action manage__action--danger"
+              disabled={selected.size === 0 || batchBusy}
+              onClick={() => setConfirmBatchDelete([...selected])}
+            >
+              批量彻底删除{selected.size ? `（${selected.size}）` : ''}
+            </button>
+          </div>
+        </div>
+
+        <div className="drafts__list">
+          <table className="drafts__table">
+            <thead>
               <tr>
-                <td colSpan={colCount}>
-                  <p className="drafts__empty">加载中…</p>
-                </td>
+                <th className="manage__check-col">
+                  <input type="checkbox" checked={allOnPageSelected} onChange={toggleSelectAll} aria-label="全选本页" />
+                </th>
+                <th>标题</th>
+                <th>摘要</th>
+                <th>分类</th>
+                <th>标签</th>
+                <th>浏览量</th>
+                <th>评论</th>
+                <th>发布时间</th>
+                <th>操作</th>
               </tr>
-            ) : rows.length === 0 ? (
-              <tr>
-                <td colSpan={colCount}>
-                  <p className="drafts__empty">暂无数据</p>
-                </td>
-              </tr>
-            ) : (
-              rows.map((row) => (
-                <tr key={row.id}>
-                  <td className="manage__check-col">
-                    <input
-                      type="checkbox"
-                      checked={selected.has(row.id)}
-                      onChange={() => toggleRow(row.id)}
-                      aria-label={`选择 ${row.title}`}
-                    />
-                  </td>
-                  <td className="drafts__cell-title">{row.title}</td>
-                  <td className="drafts__cell-desc">{row.excerpt}</td>
-                  <td>{tagPill(row.categoryNames)}</td>
-                  <td>{tagPill(row.tagNames)}</td>
-                  {/* 浏览量 / 评论：新后台暂无数据源，占位展示 */}
-                  <td className="drafts__muted">—</td>
-                  <td className="drafts__muted">—</td>
-                  <td className="drafts__cell-date">{fmt(row.publishedAt)}</td>
-                  <td className="drafts__cell-ops">
-                    <button
-                      type="button"
-                      className="drafts__op"
-                      disabled={busyId === row.id}
-                      onClick={() => void handleRestore(row)}
-                    >
-                      恢复
-                    </button>
-                    <button
-                      type="button"
-                      className="drafts__op drafts__op--danger"
-                      disabled={busyId === row.id}
-                      onClick={() => setDeleting({ collection: tab, id: row.id, title: row.title })}
-                    >
-                      彻底删除
-                    </button>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan={colCount}>
+                    <p className="drafts__empty">加载中…</p>
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {total > 10 && (
-        <div className="drafts__pager">
-          <button type="button" className="drafts__op" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-            上一页
-          </button>
-          <span className="drafts__pager-info">
-            {page} / {pageCount}（共 {total} 条）
-          </span>
-          <button
-            type="button"
-            className="drafts__op"
-            disabled={page >= pageCount}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            下一页
-          </button>
+              ) : rows.length === 0 ? (
+                <tr>
+                  <td colSpan={colCount}>
+                    <p className="drafts__empty">暂无数据</p>
+                  </td>
+                </tr>
+              ) : (
+                rows.map((row) => (
+                  <tr key={row.id}>
+                    <td className="manage__check-col">
+                      <input
+                        type="checkbox"
+                        checked={selected.has(row.id)}
+                        onChange={() => toggleRow(row.id)}
+                        aria-label={`选择 ${row.title}`}
+                      />
+                    </td>
+                    <td className="drafts__cell-title">{row.title}</td>
+                    <td className="drafts__cell-desc">{row.excerpt}</td>
+                    <td>{tagPill(row.categoryNames)}</td>
+                    <td>{tagPill(row.tagNames)}</td>
+                    {/* 浏览量 / 评论：新后台暂无数据源，占位展示 */}
+                    <td className="drafts__muted">—</td>
+                    <td className="drafts__muted">—</td>
+                    <td className="drafts__cell-date">{fmt(row.publishedAt)}</td>
+                    <td className="drafts__cell-ops">
+                      <button
+                        type="button"
+                        className="drafts__op"
+                        disabled={busyId === row.id}
+                        onClick={() => void handleRestore(row)}
+                      >
+                        恢复
+                      </button>
+                      <button
+                        type="button"
+                        className="drafts__op drafts__op--danger"
+                        disabled={busyId === row.id}
+                        onClick={() => setDeleting({ collection: tab, id: row.id, title: row.title })}
+                      >
+                        彻底删除
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
-      )}
+
+        {total > 10 && (
+          <div className="drafts__pager">
+            <button type="button" className="drafts__op" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+              上一页
+            </button>
+            <span className="drafts__pager-info">
+              {page} / {pageCount}（共 {total} 条）
+            </span>
+            <button
+              type="button"
+              className="drafts__op"
+              disabled={page >= pageCount}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              下一页
+            </button>
+          </div>
+        )}
+      </section>
 
       {/* 单条彻底删除确认 */}
       <ConfirmDialog

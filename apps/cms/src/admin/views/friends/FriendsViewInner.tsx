@@ -214,160 +214,163 @@ export const FriendsViewInner = () => {
         }
       />
 
-      {/* 工具栏：搜索 + 状态页签 */}
-      <div className="trash__toolbar">
-        <input
-          type="search"
-          className="trash__search"
-          placeholder="搜索站点名称、地址或描述..."
-          value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
-          aria-label="搜索友链"
-        />
-        <div className="friends__filters" role="tablist" aria-label="按状态筛选">
-          {STATUS_TABS.map((tab) => {
-            const active = status === tab.key
-            const count = counts[tab.key] ?? 0
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                className={`friends__filter${active ? ' friends__filter--active' : ''}`}
-                onClick={() => setStatus(tab.key)}
-              >
-                {tab.label}
-                {count > 0 && <span className="friends__filter-count">{count}</span>}
-              </button>
-            )
-          })}
+      {/* 主体白卡：筛选工具栏 + 友链网格/空态合在同一张卡片内 */}
+      <section className="list-card">
+        {/* 工具栏：搜索 + 状态页签 */}
+        <div className="trash__toolbar">
+          <input
+            type="search"
+            className="trash__search"
+            placeholder="搜索站点名称、地址或描述..."
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            aria-label="搜索友链"
+          />
+          <div className="friends__filters" role="tablist" aria-label="按状态筛选">
+            {STATUS_TABS.map((tab) => {
+              const active = status === tab.key
+              const count = counts[tab.key] ?? 0
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={`friends__filter${active ? ' friends__filter--active' : ''}`}
+                  onClick={() => setStatus(tab.key)}
+                >
+                  {tab.label}
+                  {count > 0 && <span className="friends__filter-count">{count}</span>}
+                </button>
+              )
+            })}
+          </div>
         </div>
-      </div>
 
-      {/* 卡片网格 */}
-      {loading ? (
-        <p className="drafts__empty">加载中…</p>
-      ) : rows.length === 0 ? (
-        <div className="friends__empty">
-          <span className="friends__empty-icon" aria-hidden="true">
-            <ShellIcon name="friends" size={44} strokeWidth={1.4} />
-          </span>
-          <h3>还没有友链</h3>
-          <p>访客在评论区留言或发邮件申请后，在这里审核通过就会出现在前台</p>
-          <button type="button" className="manage__action friends__new" onClick={() => setDialog({ mode: 'create' })}>
-            新建第一条
-          </button>
-        </div>
-      ) : filtered.length === 0 ? (
-        <p className="drafts__empty">
-          {keyword.trim() ? `未找到匹配「${keyword.trim()}」的友链` : '这个状态下还没有友链'}
-        </p>
-      ) : (
-        <div className="friends__grid">
-          {filtered.map((row) => {
-            const key = (String(row.status ?? 'pending') as FriendStatus) ?? 'pending'
-            const meta = STATUS_META[key] ?? STATUS_META.pending
-            const busy = busyId === row.id
-            return (
-              <article key={row.id} className="friends__card" data-status={key}>
-                <header className="friends__head">
-                  <span className="friends__avatar">
-                    <span className="friends__initial" aria-hidden="true">
-                      {initialOf(row.name)}
+        {/* 卡片网格 */}
+        {loading ? (
+          <p className="drafts__empty">加载中…</p>
+        ) : rows.length === 0 ? (
+          <div className="friends__empty">
+            <span className="friends__empty-icon" aria-hidden="true">
+              <ShellIcon name="friends" size={44} strokeWidth={1.4} />
+            </span>
+            <h3>还没有友链</h3>
+            <p>访客在评论区留言或发邮件申请后，在这里审核通过就会出现在前台</p>
+            <button type="button" className="manage__action friends__new" onClick={() => setDialog({ mode: 'create' })}>
+              新建第一条
+            </button>
+          </div>
+        ) : filtered.length === 0 ? (
+          <p className="drafts__empty">
+            {keyword.trim() ? `未找到匹配「${keyword.trim()}」的友链` : '这个状态下还没有友链'}
+          </p>
+        ) : (
+          <div className="friends__grid">
+            {filtered.map((row) => {
+              const key = (String(row.status ?? 'pending') as FriendStatus) ?? 'pending'
+              const meta = STATUS_META[key] ?? STATUS_META.pending
+              const busy = busyId === row.id
+              return (
+                <article key={row.id} className="friends__card" data-status={key}>
+                  <header className="friends__head">
+                    <span className="friends__avatar">
+                      <span className="friends__initial" aria-hidden="true">
+                        {initialOf(row.name)}
+                      </span>
+                      {row.avatar ? (
+                        // 图挂了就摘掉，露出下面的首字
+                        <img
+                          src={row.avatar}
+                          alt=""
+                          loading="lazy"
+                          onError={(e) => {
+                            ;(e.currentTarget as HTMLImageElement).remove()
+                          }}
+                        />
+                      ) : null}
                     </span>
-                    {row.avatar ? (
-                      // 图挂了就摘掉，露出下面的首字
-                      <img
-                        src={row.avatar}
-                        alt=""
-                        loading="lazy"
-                        onError={(e) => {
-                          ;(e.currentTarget as HTMLImageElement).remove()
-                        }}
-                      />
-                    ) : null}
-                  </span>
-                  <div className="friends__title">
-                    <h3 className="friends__name" title={row.name}>
-                      {row.name}
-                    </h3>
-                    <a
-                      className="friends__host"
-                      href={row.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title={row.url}
-                    >
-                      {hostOf(row.url)}
-                    </a>
-                  </div>
-                  <span className={`friends__badge friends__badge--${meta.tone}`}>{meta.label}</span>
-                </header>
+                    <div className="friends__title">
+                      <h3 className="friends__name" title={row.name}>
+                        {row.name}
+                      </h3>
+                      <a
+                        className="friends__host"
+                        href={row.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={row.url}
+                      >
+                        {hostOf(row.url)}
+                      </a>
+                    </div>
+                    <span className={`friends__badge friends__badge--${meta.tone}`}>{meta.label}</span>
+                  </header>
 
-                <p className="friends__desc">
-                  {row.description?.trim() || <span className="friends__desc-empty">（没有填写描述）</span>}
-                </p>
+                  <p className="friends__desc">
+                    {row.description?.trim() || <span className="friends__desc-empty">（没有填写描述）</span>}
+                  </p>
 
-                <footer className="friends__foot">
-                  <span className="friends__meta">
-                    {row.source === 'apply' ? '访客申请' : '手动添加'} · {dateOf(row.createdAt)}
-                  </span>
-                  <div className="friends__ops">
-                    {/* 待审核只有一个动作：通过。不想要的直接删除，不留「拒绝」这个终点状态 */}
-                    {key === 'pending' && (
+                  <footer className="friends__foot">
+                    <span className="friends__meta">
+                      {row.source === 'apply' ? '访客申请' : '手动添加'} · {dateOf(row.createdAt)}
+                    </span>
+                    <div className="friends__ops">
+                      {/* 待审核只有一个动作：通过。不想要的直接删除，不留「拒绝」这个终点状态 */}
+                      {key === 'pending' && (
+                        <button
+                          type="button"
+                          className="drafts__op"
+                          disabled={busy}
+                          onClick={() => void setFriendStatus(row, 'published')}
+                        >
+                          通过
+                        </button>
+                      )}
+                      {key === 'published' && (
+                        <button
+                          type="button"
+                          className="drafts__op"
+                          disabled={busy}
+                          onClick={() => void setFriendStatus(row, 'hidden')}
+                        >
+                          隐藏
+                        </button>
+                      )}
+                      {(key === 'rejected' || key === 'hidden') && (
+                        <button
+                          type="button"
+                          className="drafts__op"
+                          disabled={busy}
+                          onClick={() => void setFriendStatus(row, 'published')}
+                        >
+                          通过
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="drafts__op"
                         disabled={busy}
-                        onClick={() => void setFriendStatus(row, 'published')}
+                        onClick={() => setDialog({ mode: 'edit', doc: row })}
                       >
-                        通过
+                        编辑
                       </button>
-                    )}
-                    {key === 'published' && (
                       <button
                         type="button"
-                        className="drafts__op"
+                        className="drafts__op drafts__op--danger"
                         disabled={busy}
-                        onClick={() => void setFriendStatus(row, 'hidden')}
+                        onClick={() => setConfirmDel(row)}
                       >
-                        隐藏
+                        删除
                       </button>
-                    )}
-                    {(key === 'rejected' || key === 'hidden') && (
-                      <button
-                        type="button"
-                        className="drafts__op"
-                        disabled={busy}
-                        onClick={() => void setFriendStatus(row, 'published')}
-                      >
-                        通过
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="drafts__op"
-                      disabled={busy}
-                      onClick={() => setDialog({ mode: 'edit', doc: row })}
-                    >
-                      编辑
-                    </button>
-                    <button
-                      type="button"
-                      className="drafts__op drafts__op--danger"
-                      disabled={busy}
-                      onClick={() => setConfirmDel(row)}
-                    >
-                      删除
-                    </button>
-                  </div>
-                </footer>
-              </article>
-            )
-          })}
-        </div>
-      )}
+                    </div>
+                  </footer>
+                </article>
+              )
+            })}
+          </div>
+        )}
+      </section>
 
       {/* 新建 / 编辑：页面内弹窗，不跳原生编辑页 */}
       <FriendFormDialog

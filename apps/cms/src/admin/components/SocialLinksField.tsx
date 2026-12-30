@@ -12,9 +12,10 @@
 import { FieldLabel, useField } from '@payloadcms/ui'
 import type React from 'react'
 import { useCallback, useMemo } from 'react'
-// 平台圆点颜色取自前台图标表的官方色：后台色板与前台显示不会各说各话
-import { BRAND_ICONS } from 'cloud-blog/shared/icon-paths'
+// 与前台共用同一张图标表：后台选择器与前台社交图标不会各说各话
+import { BRAND_ICONS, hasIcon } from 'cloud-blog/shared/icon-paths'
 import { socialIconFor } from 'cloud-blog/shared/site-defaults'
+import { IconPreview } from '../views/navigation/nav-shared'
 
 /** 圆点兜底色：没有官方色的平台（抖音暂无可核实的官方色、GitHub 是线性图标）用它 */
 const DOT_FALLBACK = '#8d8d8d'
@@ -154,11 +155,17 @@ export const SocialLinksField: React.FC<{ path: string; label?: string }> = ({ p
             <div className="social-links-field__row" key={`${item.platform}-${index}`}>
               {/* 平台选择器 */}
               <div className="social-links-field__platform">
-                <span
-                  className="social-links-field__dot"
-                  style={{ backgroundColor: option.color }}
-                  aria-hidden="true"
-                />
+                {hasIcon(socialIconFor(option.value)) ? (
+                  <span className="social-links-field__icon" aria-hidden="true">
+                    <IconPreview name={socialIconFor(option.value)} size={20} />
+                  </span>
+                ) : (
+                  <span
+                    className="social-links-field__dot"
+                    style={{ backgroundColor: option.color }}
+                    aria-hidden="true"
+                  />
+                )}
                 <select
                   id={index === 0 ? path : undefined}
                   value={item.platform}

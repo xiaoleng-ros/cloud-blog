@@ -438,205 +438,212 @@ export const ManageViewInner = ({ collection }: { collection: Collection }) => {
         }
       />
 
-      {/* 工具栏 */}
-      <div className="trash__toolbar manage__toolbar">
-        <input
-          type="search"
-          className="trash__search"
-          placeholder="搜索标题..."
-          value={titleInput}
-          onChange={(e) => setTitleInput(e.target.value)}
-          aria-label="搜索标题"
-        />
-        <select
-          className="manage__select"
-          value={catFilter}
-          aria-label="按分类筛选"
-          onChange={(e) => {
-            setCatFilter(e.target.value)
-            setPage(1)
-          }}
-        >
-          <option value="">分类</option>
-          {cats.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        <select
-          className="manage__select"
-          value={tagFilter}
-          aria-label="按标签筛选"
-          onChange={(e) => {
-            setTagFilter(e.target.value)
-            setPage(1)
-          }}
-        >
-          <option value="">标签</option>
-          {tags.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
-        <DateRangeField
-          from={from}
-          to={to}
-          onChange={(range) => {
-            setFrom(range.from)
-            setTo(range.to)
-            setPage(1)
-          }}
-        />
-        <button type="button" className="manage__reset" onClick={resetFilters} aria-label="重置筛选" title="重置">
-          ↺
-        </button>
-
-        <div className="manage__actions">
-          <div className="manage__export">
-            <button type="button" className="manage__action" disabled={busy} onClick={() => setExportOpen((v) => !v)}>
-              导出 ▾
-            </button>
-            {exportOpen && (
-              <div className="manage__export-menu">
-                <button type="button" onClick={() => void exportAll()}>
-                  导出全部（当前筛选）
-                </button>
-                <button type="button" disabled={selected.size === 0} onClick={() => void exportSelected()}>
-                  导出选中（{selected.size}）
-                </button>
-              </div>
-            )}
-          </div>
-          <button
-            type="button"
-            className="manage__action"
-            disabled={busy}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            导入
-          </button>
+      {/* 主体白卡：工具栏 + 表格 + 分页合在同一张卡片内（ThriveX 列表布局） */}
+      <section className="list-card">
+        {/* 工具栏 */}
+        <div className="trash__toolbar manage__toolbar">
           <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            hidden
+            type="search"
+            className="trash__search"
+            placeholder="搜索标题..."
+            value={titleInput}
+            onChange={(e) => setTitleInput(e.target.value)}
+            aria-label="搜索标题"
+          />
+          <select
+            className="manage__select"
+            value={catFilter}
+            aria-label="按分类筛选"
             onChange={(e) => {
-              const file = e.target.files?.[0]
-              if (file) void handleImportFile(file)
-              e.target.value = ''
+              setCatFilter(e.target.value)
+              setPage(1)
+            }}
+          >
+            <option value="">分类</option>
+            {cats.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <select
+            className="manage__select"
+            value={tagFilter}
+            aria-label="按标签筛选"
+            onChange={(e) => {
+              setTagFilter(e.target.value)
+              setPage(1)
+            }}
+          >
+            <option value="">标签</option>
+            {tags.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+          <DateRangeField
+            from={from}
+            to={to}
+            onChange={(range) => {
+              setFrom(range.from)
+              setTo(range.to)
+              setPage(1)
             }}
           />
-          <button
-            type="button"
-            className="manage__action manage__action--danger"
-            disabled={busy || selected.size === 0}
-            onClick={() => setConfirmIds([...selected])}
-          >
-            删除{selected.size ? `（${selected.size}）` : ''}
+          <button type="button" className="manage__reset" onClick={resetFilters} aria-label="重置筛选" title="重置">
+            ↺
           </button>
-        </div>
-      </div>
 
-      <div className="drafts__list">
-        <table className="drafts__table">
-          <thead>
-            <tr>
-              <th className="manage__check-col">
-                <input type="checkbox" checked={allOnPageSelected} onChange={toggleSelectAll} aria-label="全选本页" />
-              </th>
-              <th>{meta.hasCover ? '封面' : '日期'}</th>
-              <th>标题</th>
-              <th>摘要</th>
-              <th>分类</th>
-              <th>标签</th>
-              <th>浏览</th>
-              <th>评论</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
+          <div className="manage__actions">
+            <div className="manage__export">
+              <button type="button" className="manage__action" disabled={busy} onClick={() => setExportOpen((v) => !v)}>
+                导出 ▾
+              </button>
+              {exportOpen && (
+                <div className="manage__export-menu">
+                  <button type="button" onClick={() => void exportAll()}>
+                    导出全部（当前筛选）
+                  </button>
+                  <button type="button" disabled={selected.size === 0} onClick={() => void exportSelected()}>
+                    导出选中（{selected.size}）
+                  </button>
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              className="manage__action"
+              disabled={busy}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              导入
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                if (file) void handleImportFile(file)
+                e.target.value = ''
+              }}
+            />
+            <button
+              type="button"
+              className="manage__action manage__action--danger"
+              disabled={busy || selected.size === 0}
+              onClick={() => setConfirmIds([...selected])}
+            >
+              删除{selected.size ? `（${selected.size}）` : ''}
+            </button>
+          </div>
+        </div>
+
+        <div className="drafts__list">
+          <table className="drafts__table">
+            <thead>
               <tr>
-                <td colSpan={colCount}>
-                  <p className="drafts__empty">加载中…</p>
-                </td>
+                <th className="manage__check-col">
+                  <input type="checkbox" checked={allOnPageSelected} onChange={toggleSelectAll} aria-label="全选本页" />
+                </th>
+                <th>{meta.hasCover ? '封面' : '日期'}</th>
+                <th>标题</th>
+                <th>摘要</th>
+                <th>分类</th>
+                <th>标签</th>
+                <th>浏览</th>
+                <th>评论</th>
+                <th>操作</th>
               </tr>
-            ) : rows.length === 0 ? (
-              <tr>
-                <td colSpan={colCount}>
-                  <p className="manage__empty">{meta.emptyText}</p>
-                </td>
-              </tr>
-            ) : (
-              rows.map((row) => (
-                <tr key={row.id}>
-                  <td className="manage__check-col">
-                    <input
-                      type="checkbox"
-                      checked={selected.has(row.id)}
-                      onChange={() => toggleRow(row.id)}
-                      aria-label={`选择 ${row.title}`}
-                    />
-                  </td>
-                  <td>
-                    {meta.hasCover ? (
-                      row.cover ? (
-                        <img className="manage__cover" src={row.cover} alt="" loading="lazy" />
-                      ) : (
-                        <span className="drafts__muted">—</span>
-                      )
-                    ) : (
-                      <span className="drafts__cell-date">{fmt(row.date ?? row.createdAt)}</span>
-                    )}
-                  </td>
-                  <td className="drafts__cell-title">
-                    {row.title}
-                    {row.status === 'draft' && <i className="manage__pill manage__pill--draft">草稿</i>}
-                  </td>
-                  <td className="drafts__cell-desc">{row.excerpt}</td>
-                  <td>{tagPill(row.categoryNames)}</td>
-                  <td>{tagPill(row.tagNames)}</td>
-                  <td className="drafts__muted">—</td>
-                  <td className="drafts__muted">—</td>
-                  <td className="drafts__cell-ops">
-                    <Link href={`${adminRoute}/${meta.writePath}?id=${row.id}`} prefetch={false} className="drafts__op">
-                      编辑
-                    </Link>
-                    <button
-                      type="button"
-                      className="drafts__op drafts__op--danger"
-                      onClick={() => setConfirmIds([row.id])}
-                    >
-                      删除
-                    </button>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan={colCount}>
+                    <p className="drafts__empty">加载中…</p>
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {total > PAGE_SIZE && (
-        <div className="drafts__pager">
-          <button type="button" className="drafts__op" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-            上一页
-          </button>
-          <span className="drafts__pager-info">
-            {page} / {pageCount}（共 {total} 条）
-          </span>
-          <button
-            type="button"
-            className="drafts__op"
-            disabled={page >= pageCount}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            下一页
-          </button>
+              ) : rows.length === 0 ? (
+                <tr>
+                  <td colSpan={colCount}>
+                    <p className="manage__empty">{meta.emptyText}</p>
+                  </td>
+                </tr>
+              ) : (
+                rows.map((row) => (
+                  <tr key={row.id}>
+                    <td className="manage__check-col">
+                      <input
+                        type="checkbox"
+                        checked={selected.has(row.id)}
+                        onChange={() => toggleRow(row.id)}
+                        aria-label={`选择 ${row.title}`}
+                      />
+                    </td>
+                    <td>
+                      {meta.hasCover ? (
+                        row.cover ? (
+                          <img className="manage__cover" src={row.cover} alt="" loading="lazy" />
+                        ) : (
+                          <span className="drafts__muted">—</span>
+                        )
+                      ) : (
+                        <span className="drafts__cell-date">{fmt(row.date ?? row.createdAt)}</span>
+                      )}
+                    </td>
+                    <td className="drafts__cell-title">
+                      {row.title}
+                      {row.status === 'draft' && <i className="manage__pill manage__pill--draft">草稿</i>}
+                    </td>
+                    <td className="drafts__cell-desc">{row.excerpt}</td>
+                    <td>{tagPill(row.categoryNames)}</td>
+                    <td>{tagPill(row.tagNames)}</td>
+                    <td className="drafts__muted">—</td>
+                    <td className="drafts__muted">—</td>
+                    <td className="drafts__cell-ops">
+                      <Link
+                        href={`${adminRoute}/${meta.writePath}?id=${row.id}`}
+                        prefetch={false}
+                        className="drafts__op"
+                      >
+                        编辑
+                      </Link>
+                      <button
+                        type="button"
+                        className="drafts__op drafts__op--danger"
+                        onClick={() => setConfirmIds([row.id])}
+                      >
+                        删除
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
-      )}
+
+        {total > PAGE_SIZE && (
+          <div className="drafts__pager">
+            <button type="button" className="drafts__op" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+              上一页
+            </button>
+            <span className="drafts__pager-info">
+              {page} / {pageCount}（共 {total} 条）
+            </span>
+            <button
+              type="button"
+              className="drafts__op"
+              disabled={page >= pageCount}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              下一页
+            </button>
+          </div>
+        )}
+      </section>
 
       <ConfirmDialog
         open={!!confirmIds}

@@ -732,10 +732,6 @@ export interface SiteSetting {
    */
   footerChannels?: string | null;
   /**
-   * 每行一条「名称 链接」，链接可留空仅填名称（展示为纯文字标签）。支持 QQ / 微信图标。
-   */
-  footerGroups?: string | null;
-  /**
    * 一行一段，想换行直接回车；给部分文字加高亮写成 ==这样== 即可（旧数据里的 HTML 会在后台首次保存时自动转成该记号）。
    */
   aboutParagraphs?: string | null;
@@ -870,7 +866,6 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   socials?: T;
   footerSubtitle?: T;
   footerChannels?: T;
-  footerGroups?: T;
   aboutParagraphs?: T;
   aboutNotes?: T;
   skills?: T;

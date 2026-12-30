@@ -136,127 +136,130 @@ export const DraftsViewInner = () => {
     <div className="drafts">
       <PageHeader title="草稿箱" />
 
-      <div className="drafts__tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'posts'}
-          className={`drafts__tab${tab === 'posts' ? ' drafts__tab--active' : ''}`}
-          onClick={() => switchTab('posts')}
-        >
-          文章草稿
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'notes'}
-          className={`drafts__tab${tab === 'notes' ? ' drafts__tab--active' : ''}`}
-          onClick={() => switchTab('notes')}
-        >
-          随笔草稿
-        </button>
-      </div>
-
-      {/* 工具栏：标题搜索 + 创建时间范围 */}
-      <div className="trash__toolbar">
-        <input
-          type="search"
-          className="trash__search"
-          placeholder="搜索标题..."
-          value={titleInput}
-          onChange={(e) => setTitleInput(e.target.value)}
-          aria-label="搜索标题"
-        />
-        <DateRangeField
-          from={from}
-          to={to}
-          onChange={(range) => {
-            setFrom(range.from)
-            setTo(range.to)
-            setPage(1)
-          }}
-        />
-      </div>
-
-      <div className="drafts__list">
-        <table className="drafts__table">
-          <thead>
-            <tr>
-              <th>标题</th>
-              <th>摘要</th>
-              <th>分类</th>
-              <th>标签</th>
-              <th>浏览量</th>
-              <th>评论</th>
-              <th>创建时间</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr>
-                <td colSpan={8}>
-                  <p className="drafts__empty">加载中…</p>
-                </td>
-              </tr>
-            ) : rows.length === 0 ? (
-              <tr>
-                <td colSpan={8}>
-                  <p className="drafts__empty">暂无数据</p>
-                </td>
-              </tr>
-            ) : (
-              rows.map((row) => (
-                <tr key={row.id}>
-                  <td className="drafts__cell-title">{row.title}</td>
-                  <td className="drafts__cell-desc">{row.excerpt}</td>
-                  <td>{tagPill(row.categoryNames)}</td>
-                  <td>{tagPill(row.tagNames)}</td>
-                  {/* 浏览量 / 评论：新后台暂无数据源，占位展示 */}
-                  <td className="drafts__muted">—</td>
-                  <td className="drafts__muted">—</td>
-                  <td className="drafts__cell-date">{fmt(row.createdAt)}</td>
-                  <td className="drafts__cell-ops">
-                    <Link
-                      href={`${adminRoute}/${composePath[tab]}?id=${row.id}&draft=1`}
-                      prefetch={false}
-                      className="drafts__op"
-                    >
-                      编辑
-                    </Link>
-                    <button
-                      type="button"
-                      className="drafts__op drafts__op--danger"
-                      onClick={() => setDeleting({ collection: tab, id: row.id })}
-                    >
-                      删除
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {total > 10 && (
-        <div className="drafts__pager">
-          <button type="button" className="drafts__op" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-            上一页
-          </button>
-          <span className="drafts__pager-info">
-            {page} / {pageCount}（共 {total} 条）
-          </span>
+      {/* 主体白卡：类型页签 + 工具栏 + 表格 + 分页合在同一张卡片内 */}
+      <section className="list-card">
+        <div className="drafts__tabs" role="tablist">
           <button
             type="button"
-            className="drafts__op"
-            disabled={page >= pageCount}
-            onClick={() => setPage((p) => p + 1)}
+            role="tab"
+            aria-selected={tab === 'posts'}
+            className={`drafts__tab${tab === 'posts' ? ' drafts__tab--active' : ''}`}
+            onClick={() => switchTab('posts')}
           >
-            下一页
+            文章草稿
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'notes'}
+            className={`drafts__tab${tab === 'notes' ? ' drafts__tab--active' : ''}`}
+            onClick={() => switchTab('notes')}
+          >
+            随笔草稿
           </button>
         </div>
-      )}
+
+        {/* 工具栏：标题搜索 + 创建时间范围 */}
+        <div className="trash__toolbar">
+          <input
+            type="search"
+            className="trash__search"
+            placeholder="搜索标题..."
+            value={titleInput}
+            onChange={(e) => setTitleInput(e.target.value)}
+            aria-label="搜索标题"
+          />
+          <DateRangeField
+            from={from}
+            to={to}
+            onChange={(range) => {
+              setFrom(range.from)
+              setTo(range.to)
+              setPage(1)
+            }}
+          />
+        </div>
+
+        <div className="drafts__list">
+          <table className="drafts__table">
+            <thead>
+              <tr>
+                <th>标题</th>
+                <th>摘要</th>
+                <th>分类</th>
+                <th>标签</th>
+                <th>浏览量</th>
+                <th>评论</th>
+                <th>创建时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan={8}>
+                    <p className="drafts__empty">加载中…</p>
+                  </td>
+                </tr>
+              ) : rows.length === 0 ? (
+                <tr>
+                  <td colSpan={8}>
+                    <p className="drafts__empty">暂无数据</p>
+                  </td>
+                </tr>
+              ) : (
+                rows.map((row) => (
+                  <tr key={row.id}>
+                    <td className="drafts__cell-title">{row.title}</td>
+                    <td className="drafts__cell-desc">{row.excerpt}</td>
+                    <td>{tagPill(row.categoryNames)}</td>
+                    <td>{tagPill(row.tagNames)}</td>
+                    {/* 浏览量 / 评论：新后台暂无数据源，占位展示 */}
+                    <td className="drafts__muted">—</td>
+                    <td className="drafts__muted">—</td>
+                    <td className="drafts__cell-date">{fmt(row.createdAt)}</td>
+                    <td className="drafts__cell-ops">
+                      <Link
+                        href={`${adminRoute}/${composePath[tab]}?id=${row.id}&draft=1`}
+                        prefetch={false}
+                        className="drafts__op"
+                      >
+                        编辑
+                      </Link>
+                      <button
+                        type="button"
+                        className="drafts__op drafts__op--danger"
+                        onClick={() => setDeleting({ collection: tab, id: row.id })}
+                      >
+                        删除
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {total > 10 && (
+          <div className="drafts__pager">
+            <button type="button" className="drafts__op" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+              上一页
+            </button>
+            <span className="drafts__pager-info">
+              {page} / {pageCount}（共 {total} 条）
+            </span>
+            <button
+              type="button"
+              className="drafts__op"
+              disabled={page >= pageCount}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              下一页
+            </button>
+          </div>
+        )}
+      </section>
 
       <ConfirmDialog
         open={!!deleting}

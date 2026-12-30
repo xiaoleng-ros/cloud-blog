@@ -97,8 +97,8 @@ interface SyncCacheState {
    * 为什么不能只靠 updatedAt：Payload 的 upsertRow 在「只改 array 字段」时不写主行
    * （`hasMainRowData` 判定把「只剩 updatedAt/createdAt」视为无主行数据，
    * 见 @payloadcms/drizzle/dist/upsertRow/index.js），于是 navigation.updated_at
-   * 在只增删改 navItems（数组字段）时**保持不变**；site-settings 的 socials/footerGroups/
-   * skills/aboutParagraphs 等 array 字段同理。版本号若只由 updatedAt 拼成，
+   * 在只增删改 navItems（数组字段）时**保持不变**；site-settings 的 socials/
+   * skills/aboutParagraphs 等 textarea 字段同理。版本号若只由 updatedAt 拼成，
    * 这类改动会让版本号恒定不变 → 区块缓存永不失效 → 前台永远显示旧内容。
    * 序号在钩子里自增，等于把「确实发生过一次写入」编码进版本号。
    *

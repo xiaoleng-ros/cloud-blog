@@ -7,7 +7,7 @@
  *   - 后台可用、字段留空 → 前台就是空，绝不回退默认。
  *
  * 为什么必须集中在一处：blog 的 Astro 层与 cms 的 blog-render 注入层各自抄了一份字面量，
- * 删掉一边、另一边还在，于是出现「后台页脚群组明明是空的，前台却长出 QQ / 微信」的幽灵兜底。
+ * 删掉一边、另一边还在，于是出现「后台页脚链接明明是空的，前台却长出 QQ / 微信」的幽灵兜底。
  */
 import { formatAboutLine, type NoteItem, type SkillItem } from './about-format'
 
@@ -28,7 +28,6 @@ export interface OfflineHero {
 export interface OfflineFooter {
   subtitle: string
   channels: FooterLinkItem[]
-  groups: FooterLinkItem[]
 }
 
 export interface OfflineAbout {
@@ -118,7 +117,6 @@ export const OFFLINE_SOCIALS: Array<{ platform: string; href: string; label: str
   { platform: 'rss', href: '/rss.xml', label: 'RSS 订阅' },
 ]
 
-/** 群组没有兜底：后台不填，前台就不该出现任何群组标签 */
 export const OFFLINE_FOOTER: OfflineFooter = {
   subtitle: '剪辑 · AI · Code',
   channels: [
@@ -127,7 +125,6 @@ export const OFFLINE_FOOTER: OfflineFooter = {
     { name: '邮箱', icon: 'mail', href: 'mailto:1873048956@qq.com' },
     { name: 'RSS', icon: 'rss', href: '/rss.xml' },
   ],
-  groups: [],
 }
 
 export const OFFLINE_ABOUT: OfflineAbout = {

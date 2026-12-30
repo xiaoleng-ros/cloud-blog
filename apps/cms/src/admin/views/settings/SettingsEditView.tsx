@@ -166,16 +166,6 @@ const SECTIONS: SectionDef[] = [
         editor: 'footer',
         span: 2,
         rows: 5,
-        hint: '名称首词命中图标才有图形：Bilibili / YouTube / RSS / X / 抖音 / 小红书 / 网易云音乐 / QQ / 微信 / GitHub，或线性图标名（mail / archive / globe…），其余按文字展示。http 链接新标签打开。',
-      },
-      {
-        name: 'footerGroups',
-        label: '页脚群组',
-        type: 'textarea',
-        editor: 'footer',
-        span: 2,
-        rows: 4,
-        hint: '链接可留空，只填名称时前台展示为纯文字标签。支持 QQ / 微信图标。',
       },
     ],
   },
@@ -206,7 +196,6 @@ const SECTIONS: SectionDef[] = [
         editor: 'notes',
         span: 2,
         rows: 4,
-        hint: '每条便签一行：标题、副文字，颜色点色板即选（含自定义任意色）。',
       },
       {
         name: 'skills',
@@ -215,7 +204,6 @@ const SECTIONS: SectionDef[] = [
         editor: 'skills',
         span: 2,
         rows: 6,
-        hint: '每条技能一行：名称、副标题、数值 0-100，颜色点色板即选（含自定义任意色）。',
       },
     ],
   },
@@ -403,7 +391,7 @@ export const SettingsEditView = () => {
           </div>
         </nav>
 
-        <section className="settings__panel">
+        <section className="settings__panel" data-section={active ?? undefined}>
           {active === null ? (
             // SSR/水合前：每个分区的标题、说明、输入框骨架、保存钮全部就位，
             // 由 CSS :target 按 URL 哈希只显示对应分区（无哈希显示默认第一项），
@@ -492,7 +480,7 @@ function SectionBody({
     <div className="settings__grid">
       {sec.fields.map((f) =>
         f.editor ? (
-          <div className="settings__field settings__field--full" key={f.name}>
+          <div className="settings__field settings__field--full" key={f.name} data-field={f.name}>
             {f.editor === 'notes' ? (
               <NotesEditor
                 label={f.label}
@@ -517,7 +505,7 @@ function SectionBody({
             )}
           </div>
         ) : f.widget === 'uploader' ? (
-          <div className="settings__field settings__field--full" key={f.name}>
+          <div className="settings__field settings__field--full" key={f.name} data-field={f.name}>
             <span className="settings__field-label">{f.label}</span>
             {f.hint && <span className="settings__field-hint">{f.hint}</span>}
             <CoverUploader
@@ -530,6 +518,7 @@ function SectionBody({
         ) : (
           <label
             key={f.name}
+            data-field={f.name}
             className={`settings__field${f.span === 2 ? ' settings__field--full' : ''}${f.narrow ? ' settings__field--narrow' : ''}`}
           >
             <span className="settings__field-label">

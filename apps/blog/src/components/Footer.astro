@@ -13,8 +13,7 @@ const author = settings?.siteAuthor ?? site.author;
 const avatarSrc = siteIconUrl(settings?.siteIcon, 'avatar-sm');
 const footer = await getFooter();
 const channels = footer.channels;
-const groups = footer.groups;
-const hasLinks = channels.length > 0 || groups.length > 0;
+const hasLinks = channels.length > 0;
 const icp = settings === null ? OFFLINE_ICP : (settings.siteIcp?.trim() ?? "");
 const siteName = settings?.siteName ?? site.name;
 ---
@@ -36,7 +35,7 @@ const siteName = settings?.siteName ?? site.name;
           <p class="tracking-wide text-foreground/48" style="font-size:16px;line-height:1.4">联系方式</p>
           {hasLinks && (
             <ul class="flex flex-wrap items-center justify-center gap-2 md:justify-end" role="list">
-              {[...channels, ...groups].map(({ name, icon, href }) => (
+              {channels.map(({ name, icon, href }) => (
                 <li>
                   {href ? (
                     <a tabindex="0" href={href} aria-label={name} title={name} target={href.startsWith("http") ? "_blank" : undefined} rel={href.startsWith("http") ? "noopener noreferrer" : undefined} class="footer-social-btn group relative flex size-9 items-center justify-center rounded-xl border border-border/20 bg-muted/20 transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:bg-accent/10 focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none">

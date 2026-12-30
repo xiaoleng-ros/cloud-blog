@@ -386,8 +386,6 @@ async function main() {
         '邮箱 mailto:1873048956@qq.com',
         'RSS /rss.xml',
       ].join('\n')
-    const footerGroups = global?.footerGroups ?? ''
-
     // ---- 关于页（同样仅当为空时写入默认值） ----
     const aboutParagraphs =
       global?.aboutParagraphs ??
@@ -417,7 +415,6 @@ async function main() {
         socials,
         footerSubtitle,
         footerChannels,
-        footerGroups,
         aboutParagraphs,
         aboutNotes,
         skills,

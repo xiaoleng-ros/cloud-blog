@@ -26,10 +26,8 @@ type Props = {
 }
 
 const ShellHeader = () => {
-  const { config } = useConfig()
   const { navOpen, setNavOpen } = useNav()
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const adminRoute = config.routes.admin
 
   // 顶栏左边界要让位给侧栏卡片。CSS 里把「展开」当成默认态，这里只补收起态，
   // 否则首帧没有 data 属性、顶栏会先铺满整幅盖住侧栏（刷新时闪一下）。
@@ -56,14 +54,9 @@ const ShellHeader = () => {
       <div aria-hidden="true" className="shell-header__band" />
 
       <header className="shell-header">
-        {/* 标签条必须是第一个 flex 项，它的左边缘才等于内容列卡片的左边缘；
-            汉堡与品牌放在它后面，窄屏时不会把标签条往右推。 */}
+        {/* 标签条作为第一个 flex 项，左边缘与下方内容卡对齐；
+            品牌 Logo 只放在左侧栏顶部（ThriveX 布局），顶栏不再重复品牌文字。 */}
         <PageTab />
-
-        <a className="shell-header__brand" href={adminRoute}>
-          <img alt="" src="/cloud-icons/cloud-dark.png" />
-          <span>云上笔记</span>
-        </a>
 
         <div className="shell-header__actions">
           <button className="shell-cmdentry" onClick={() => setPaletteOpen(true)} type="button">

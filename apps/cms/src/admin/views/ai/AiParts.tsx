@@ -138,16 +138,16 @@ html[data-theme='dark'] .ai-stat__num{color:var(--theme-elevation-100)}
 .ai-btn--sm{padding:.4rem .75rem;font-size:.8rem}
 .ai-btn--block{width:100%;padding:.65rem 1rem;font-size:.88rem}
 
-/* 布局 */
-.ai-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:1.15rem;align-items:start}
+/* 布局：同一排卡片必须底边拉齐（stretch），短内容卡自动向下延伸填满，绝不在下方留出背景空缺 */
+.ai-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:1.15rem;align-items:stretch}
 @media(max-width:1000px){.ai-layout{grid-template-columns:1fr}}
-.ai-section{overflow:hidden}
+.ai-section{overflow:hidden;display:flex;flex-direction:column}
 /* 卡头跟外层卡共用不透明白底（不能用接近页面底色的 elevation-50，否则卡头像直接写在背景上） */
 .ai-card-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.35rem;border-bottom:1px solid var(--theme-elevation-200);background:var(--card-solid-bg,#ffffff)}
 .ai-section-title{font-size:1rem;font-weight:650;margin:0;color:var(--theme-elevation-900)}
 html[data-theme='dark'] .ai-section-title{color:var(--theme-elevation-100)}
 .ai-section-sub{font-size:.78rem;color:var(--theme-elevation-500);margin:.2rem 0 0}
-.ai-card-body{padding:1.25rem 1.35rem}
+.ai-card-body{padding:1.25rem 1.35rem;flex:1}
 
 /* 空状态 */
 .ai-empty{padding:3rem 1.5rem;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.6rem}

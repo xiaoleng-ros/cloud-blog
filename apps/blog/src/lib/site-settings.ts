@@ -41,10 +41,9 @@ export interface SiteSettingsData {
   bio?: string
   /** 社交链接：textarea 字符串，每行一条「平台 链接」 */
   socials?: string
-  /** 页脚：副标题与链接/群组（textarea 字符串） */
+  /** 页脚：副标题与链接（textarea 字符串） */
   footerSubtitle?: string
   footerChannels?: string
-  footerGroups?: string
   /** 页脚：ICP 备案号 */
   siteIcp?: string
   /** 网站配置：对外展示的正式站点地址（友链页「我的博客信息」用，留空回退 SITE_URL） */
@@ -165,7 +164,6 @@ export type FooterItem = FooterLinkItem
 export interface FooterData {
   subtitle: string
   channels: FooterItem[]
-  groups: FooterItem[]
 }
 
 /**
@@ -181,16 +179,15 @@ function parseFooterLines(raw?: string | null): FooterItem[] {
     .map((i) => ({ name: i.name, icon: footerIconFor(i.name), href: i.href }))
 }
 
-/** 页脚内容：后台原样（链接/群组各按行解析），仅后台不可用时用离线兜底 */
+/** 页脚内容：后台原样（按行解析），仅后台不可用时用离线兜底 */
 export async function getFooter(): Promise<FooterData> {
   const settings = await getSiteSettings()
   if (settings === null) {
-    return { subtitle: OFFLINE_FOOTER.subtitle, channels: OFFLINE_FOOTER.channels, groups: OFFLINE_FOOTER.groups }
+    return { subtitle: OFFLINE_FOOTER.subtitle, channels: OFFLINE_FOOTER.channels }
   }
   return {
     subtitle: settings.footerSubtitle ?? '',
     channels: parseFooterLines(settings.footerChannels),
-    groups: parseFooterLines(settings.footerGroups),
   }
 }
 

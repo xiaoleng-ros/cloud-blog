@@ -1,197 +1,382 @@
 'use client'
 
 /**
- * 站点设置 · 自定义字段编辑器（社交链接 / 页脚行 / 便签 / 技能环）
+ * 站点设置 · 自定义字段编辑器（社交链接 / 页脚链接 / 便签 / 技能环）
  *
- * 从 SettingsEditView 拆出的受控子组件（value + onChange）：
- * 社交链接复用 SocialLinksField 的平台解析/序列化，便签/技能环复用 shared/about-format，
- * 存储格式与前台解析保持一致。
+ * 交互统一：全部采用同款分段行输入框（38px 高、竖线分栏、行尾 × 删除、下方蓝色添加按钮），
+ * 行内直接修改即时生效；颜色通过行首色块展开色板选择，不再有摘要卡片与编辑弹窗。
+ *
+ * 数据契约不变：复用原有序列化/解析函数，写入格式与前台解析保持一致。
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  notesFromBatch,
-  notesToBatch,
   parseNotes,
   parseSkills,
   PRESET_COLORS,
-  skillsFromBatch,
-  skillsToBatch,
   stringifyNotes,
   stringifySkills,
   type NoteItem,
   type SkillItem,
 } from 'cloud-blog/shared/about-format'
 import { parseSocials, PLATFORM_OPTIONS, stringifySocials, type Platform } from '../../components/SocialLinksField'
+import { hasIcon } from 'cloud-blog/shared/icon-paths'
+import { footerIconFor, socialIconFor } from 'cloud-blog/shared/site-defaults'
+import { IconPreview } from '../navigation/nav-shared'
 
-/** 社交链接面板：与 SocialLinksField 相同的行卡片交互，但值来自本视图 state */ export function SocialsEditor({
-  value,
-  onChange,
+/** 平台图标：与前台共用 shared/icon-paths 的品牌图形与官方色；查不到图标时落回灰色小圆点 */
+function PlatformIcon({
+  platform,
+  size = 20,
+  iconFor = socialIconFor,
 }: {
-  value: string
-  onChange: (v: string) => void
+  platform: string
+  size?: number
+  iconFor?: (raw: string) => string
 }) {
-  const items = parseSocials(value)
+  const icon = iconFor(platform)
+  return hasIcon(icon) ? (
+    <span className="soc-dd__icon">
+      <IconPreview name={icon} size={size} />
+    </span>
+  ) : (
+    <span className="soc-dd__dot" />
+  )
+}
 
-  const replace = (next: typeof items) => onChange(stringifySocials(next))
+/** 根据存储的颜色值（token / hex / 空）取预览色块色值，供卡片左侧色标显示 */
+function resolveSwatch(color: string): string {
+  if (color.startsWith('#')) return color
+  const preset = PRESET_COLORS.find((c) => c.token === color)
+  return preset ? preset.swatch : '#60a5fa'
+}
+
+/**
+ * 行内颜色选择：色块 + 浮层色板，存值仍为预设 token / hex / 空串（与前台颜色解析完全兼容）。
+ * 点击外部或 Esc 关闭，与平台下拉同一套交互。
+ */
+function InlineColorSelect({ value, onChange }: { value: string; onChange: (color: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const pick = (color: string) => {
+    onChange(color)
+    setOpen(false)
+  }
 
   return (
-    <div className="social-links-field settings__socials">
-      <div className="social-links-field__list">
-        {items.length === 0 && (
-          <div className="social-links-field__empty">还没有添加社交链接，点击下方按钮添加一条。</div>
-        )}
-        {items.map((item, index) => {
-          const option = PLATFORM_OPTIONS.find((p) => p.value === item.platform) ?? PLATFORM_OPTIONS[0]
-          return (
-            <div className="social-links-field__row" key={`${item.platform}-${index}`}>
-              <div className="social-links-field__platform">
-                <span
-                  className="social-links-field__dot"
-                  style={{ backgroundColor: option.color }}
-                  aria-hidden="true"
-                />
-                <select
-                  value={item.platform}
-                  onChange={(e) =>
-                    replace(items.map((it, i) => (i === index ? { ...it, platform: e.target.value as Platform } : it)))
-                  }
-                  className="social-links-field__select"
-                >
-                  {PLATFORM_OPTIONS.map((opt) => (
-                    <option value={opt.value} key={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <input
-                type="text"
-                value={item.href}
-                onChange={(e) => replace(items.map((it, i) => (i === index ? { ...it, href: e.target.value } : it)))}
-                placeholder="https://..."
-                className="social-links-field__input"
-              />
-              <button
-                type="button"
-                onClick={() => replace(items.filter((_, i) => i !== index))}
-                className="social-links-field__remove"
-                aria-label="删除此链接"
-                title="删除"
-              >
-                ×
-              </button>
-            </div>
-          )
-        })}
-      </div>
+    <div className={`soc-color${open ? ' soc-color--open' : ''}`} ref={rootRef}>
       <button
         type="button"
-        onClick={() => replace([...items, { platform: 'bilibili' as Platform, href: '' }])}
-        className="social-links-field__add"
+        className="soc-color__trigger"
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        aria-label="选择颜色"
+        onClick={() => setOpen((v) => !v)}
       >
-        + 添加社交链接
+        <span className="soc-color__chip" style={{ backgroundColor: resolveSwatch(value) }} aria-hidden="true" />
+        <svg
+          className="soc-dd__chevron"
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
       </button>
-      <p className="social-links-field__hint">
-        每行保存为「平台 链接」格式，前台会自动匹配对应图标。支持 {PLATFORM_OPTIONS.map((p) => p.label).join(' / ')}
-        ；认不出图标的平台不会消失，前台按纯文字显示平台名。
-      </p>
-    </div>
-  )
-}
 
-/** 颜色选择：5 个预设主题色点 + 原生取色器（任意颜色）。存 token 或 hex，空 = 前台默认色 */
-function ColorPicker({ value, onChange }: { value: string; onChange: (color: string) => void }) {
-  const isCustom = value.startsWith('#')
-  return (
-    <span className="about-color">
-      {PRESET_COLORS.map((c) => (
-        <button
-          type="button"
-          key={c.token}
-          className={`about-color__dot${value === c.token ? ' about-color__dot--on' : ''}`}
-          style={{ backgroundColor: c.swatch }}
-          title={c.label}
-          aria-label={c.label}
-          onClick={() => onChange(c.token)}
-        />
-      ))}
-      <label
-        className={`about-color__dot about-color__dot--custom${isCustom ? ' about-color__dot--on' : ''}`}
-        style={isCustom ? { backgroundColor: value } : undefined}
-        title="自定义颜色"
-      >
-        <input type="color" value={isCustom ? value : '#ffdf8a'} onChange={(e) => onChange(e.target.value)} />
-      </label>
-    </span>
-  )
-}
-
-/** 行编辑器公共外壳：头部（字段名 + 「批量文本」切换胶囊）+ 列表 + 添加按钮；批量模式整块换成 textarea */
-const DEFAULT_BATCH_PLACEHOLDER = '每行一条，用竖线分隔，颜色可省略：\n坐标广州|1995 年生|green\n吃素|偶尔|#c9e6a4'
-
-function ListEditorShell({
-  label,
-  hint,
-  batch,
-  batchText,
-  emptyText,
-  addLabel,
-  batchPlaceholder,
-  onAdd,
-  onToggleBatch,
-  onBatchText,
-  children,
-}: {
-  label: string
-  hint?: string
-  batch: boolean
-  batchText: string
-  emptyText: string
-  addLabel: string
-  batchPlaceholder?: string
-  onAdd: () => void
-  onToggleBatch: () => void
-  onBatchText: (t: string) => void
-  children: ReactNode
-}) {
-  const isEmpty = Array.isArray(children) && children.length === 0
-  return (
-    <div className="social-links-field about-list-field">
-      <div className="about-list-field__head">
-        <div className="about-list-field__titles">
-          <span className="settings__field-label">{label}</span>
-          {hint && <span className="settings__field-hint">{hint}</span>}
-        </div>
-        <button type="button" className="about-list-field__toggle" onClick={onToggleBatch}>
-          {batch ? '逐条编辑' : '批量文本'}
-        </button>
-      </div>
-      {batch ? (
-        <textarea
-          className="about-list-field__batch"
-          value={batchText}
-          rows={6}
-          placeholder={batchPlaceholder ?? DEFAULT_BATCH_PLACEHOLDER}
-          onChange={(e) => onBatchText(e.target.value)}
-        />
-      ) : (
-        <>
-          <div className="social-links-field__list">
-            {isEmpty ? <div className="social-links-field__empty">{emptyText}</div> : children}
-          </div>
-          <button type="button" className="social-links-field__add" onClick={onAdd}>
-            {addLabel}
+      {open && (
+        <div className="soc-dd__menu soc-color__menu" role="listbox" aria-label="选择颜色">
+          {PRESET_COLORS.map((c) => (
+            <button
+              type="button"
+              key={c.token}
+              role="option"
+              aria-selected={value === c.token}
+              className="soc-dd__option"
+              onClick={() => pick(c.token)}
+            >
+              <span className="soc-color__opt-chip" style={{ backgroundColor: c.swatch }} aria-hidden="true" />
+              <span className="soc-dd__opt-label">{c.label}</span>
+              {value === c.token && <span className="soc-dd__check">✓</span>}
+            </button>
+          ))}
+          <button
+            type="button"
+            role="option"
+            aria-selected={value === ''}
+            className="soc-dd__option"
+            onClick={() => pick('')}
+          >
+            <span className="soc-color__opt-chip soc-color__opt-chip--default" aria-hidden="true" />
+            <span className="soc-dd__opt-label">默认色</span>
+            {value === '' && <span className="soc-dd__check">✓</span>}
           </button>
-        </>
+          <label
+            className="soc-dd__option"
+            role="option"
+            aria-selected={value.startsWith('#')}
+            title="点击选择任意颜色"
+          >
+            <span
+              className="soc-color__opt-chip"
+              style={value.startsWith('#') ? { backgroundColor: value } : undefined}
+              aria-hidden="true"
+            />
+            <span className="soc-dd__opt-label">{value.startsWith('#') ? value : '自定义颜色'}</span>
+            <input
+              type="color"
+              className="soc-color__native"
+              value={resolveSwatch(value)}
+              onChange={(e) => onChange(e.target.value)}
+              aria-label="自定义颜色"
+            />
+          </label>
+        </div>
       )}
     </div>
   )
 }
 
-/** 便签行编辑器：每行「标题 + 副文字 + 颜色点」，可切批量文本模式 */
+/** 行尾删除按钮（与社交链接/页脚输入框同款） */
+function RemoveRowButton({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <button type="button" className="soc-remove" onClick={onClick} title={`删除 ${label}`} aria-label={`删除 ${label}`}>
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        aria-hidden="true"
+      >
+        <path d="M18 6 6 18M6 6l12 12" />
+      </svg>
+    </button>
+  )
+}
+
+/* ---------------- 社交链接编辑器 ---------------- */
+
+/**
+ * 精致平台下拉选择器：外观与普通输入框文字一致（无原生大黑箭头），
+ * 点击展开不透明白底圆角浮层菜单（平台图标 + 中文名 + 选中勾），点外部或 Esc 关闭。
+ * 图标直接复用前台 Icon.astro 那张 shared/icon-paths 表，RSS 用官方橙色电波标。
+ */
+function PlatformDropdown({
+  value,
+  onChange,
+  iconFor = socialIconFor,
+  options = PLATFORM_OPTIONS,
+}: {
+  value: string
+  onChange: (value: string) => void
+  iconFor?: (raw: string) => string
+  options?: ReadonlyArray<{ value: string; label: string }>
+}) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const current = options.find((p) => p.value === value)
+  const displayLabel = current ? current.label : value
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const chevron = (
+    <svg
+      className="soc-dd__chevron"
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  )
+
+  const menu = open && (
+    <div className="soc-dd__menu" role="listbox" aria-label="选择平台">
+      {options.map((opt) => {
+        const selected = opt.value === value
+        return (
+          <button
+            type="button"
+            key={opt.value}
+            role="option"
+            aria-selected={selected}
+            className={`soc-dd__option${selected ? ' soc-dd__option--selected' : ''}`}
+            onClick={() => {
+              onChange(opt.value)
+              setOpen(false)
+            }}
+          >
+            <PlatformIcon platform={opt.value} iconFor={iconFor} />
+            <span className="soc-dd__opt-label">{opt.label}</span>
+            {selected && <span className="soc-dd__check">✓</span>}
+          </button>
+        )
+      })}
+      {!options.some((p) => p.value === value) && (
+        <div className="soc-dd__option soc-dd__option--selected">
+          <PlatformIcon platform={value} iconFor={iconFor} />
+          <span className="soc-dd__opt-label">{value}</span>
+        </div>
+      )}
+    </div>
+  )
+
+  return (
+    <div className={`soc-dd${open ? ' soc-dd--open' : ''}`} ref={rootRef}>
+      <button
+        type="button"
+        className="soc-dd__trigger"
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        onClick={() => setOpen((v) => !v)}
+      >
+        <PlatformIcon platform={value} iconFor={iconFor} />
+        <span className="soc-dd__label">{displayLabel}</span>
+        {chevron}
+      </button>
+      {menu}
+    </div>
+  )
+}
+
+/**
+ * 社交链接面板：与全站输入框同尺寸（38px 高、14px 字号、10px 圆角）的分段输入框。
+ * 左段固定 112px 窄宽放平台名，左段右边框即清晰竖线分隔（不对半开），右段占满剩余宽度填写链接。
+ */
+export function SocialsEditor({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const items = useMemo(() => parseSocials(value), [value])
+  const urlInputsRef = useRef<Array<HTMLInputElement | null>>([])
+  const shouldFocusLastRef = useRef(false)
+
+  // 新增输入框后自动聚焦新行的链接栏
+  useEffect(() => {
+    if (!shouldFocusLastRef.current) return
+    shouldFocusLastRef.current = false
+    urlInputsRef.current[items.length - 1]?.focus()
+  }, [items.length])
+
+  const replace = (next: typeof items) => onChange(stringifySocials(next))
+
+  const updateItem = (index: number, patch: Partial<(typeof items)[number]>) => {
+    replace(items.map((it, i) => (i === index ? { ...it, ...patch } : it)))
+  }
+
+  const addRow = () => {
+    shouldFocusLastRef.current = true
+    replace([...items, { platform: PLATFORM_OPTIONS[0].value as Platform, href: '' }])
+  }
+
+  return (
+    <div className="settings__socials entry-socials">
+      <div className="soc-list">
+        {items.map((item, index) => (
+          <div className="soc-field" key={index}>
+            {/* 左段（窄 112px）：平台名下拉，右边框即清晰竖线分隔（不对半开） */}
+            <PlatformDropdown value={item.platform} onChange={(platform) => updateItem(index, { platform })} />
+
+            {/* 右段（宽，剩余全部空间）：具体链接 */}
+            <input
+              ref={(el) => {
+                urlInputsRef.current[index] = el
+              }}
+              type="text"
+              className="soc-url"
+              value={item.href}
+              placeholder="https://... 填写具体链接地址"
+              aria-label={`第 ${index + 1} 条链接地址`}
+              onChange={(e) => updateItem(index, { href: e.target.value })}
+            />
+
+            {/* 右端删除按钮 */}
+            <button
+              type="button"
+              className="soc-remove"
+              onClick={() => replace(items.filter((_, i) => i !== index))}
+              title={`删除 ${item.platform} 链接`}
+              aria-label={`删除第 ${index + 1} 条链接`}
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {items.length === 0 && <p className="soc-empty-text">还没有社交链接，点击下方按钮添加一条。</p>}
+
+      <div className="soc-actions">
+        <button type="button" className="soc-add" onClick={addRow}>
+          <span className="soc-add__plus" aria-hidden="true">
+            +
+          </span>{' '}
+          添加社交链接
+        </button>
+        <p className="soc-tip">左栏选择平台、右栏填写链接地址，修改完成后点击页面底部「保存」生效。</p>
+      </div>
+    </div>
+  )
+}
+
+/* ---------------- 关于页便签编辑器 ---------------- */
+
+/** 关于页便签：与社交链接/页脚同款分段行输入框（颜色 | 标题 | 副文字 | ×） */
 export function NotesEditor({
   label,
-  hint,
   value,
   onChange,
 }: {
@@ -201,76 +386,61 @@ export function NotesEditor({
   onChange: (v: string) => void
 }) {
   const items = useMemo(() => parseNotes(value), [value])
-  const [batch, setBatch] = useState(false)
-  const [batchText, setBatchText] = useState('')
-
   const replace = (next: NoteItem[]) => onChange(stringifyNotes(next))
   const update = (index: number, patch: Partial<NoteItem>) =>
     replace(items.map((it, i) => (i === index ? { ...it, ...patch } : it)))
 
-  const toggleBatch = () => {
-    if (!batch) setBatchText(notesToBatch(items))
-    else onChange(stringifyNotes(notesFromBatch(batchText, items)))
-    setBatch(!batch)
-  }
-
   return (
-    <ListEditorShell
-      label={label}
-      hint={hint}
-      batch={batch}
-      batchText={batchText}
-      onBatchText={(t) => {
-        setBatchText(t)
-        onChange(stringifyNotes(notesFromBatch(t, items)))
-      }}
-      emptyText="还没有便签，点击下方按钮添加一条。"
-      addLabel="+ 添加便签"
-      onAdd={() => replace([...items, { title: '', subtitle: '', color: '' }])}
-      onToggleBatch={toggleBatch}
-    >
-      {items.map((it, index) => (
-        <div className="social-links-field__row about-row" key={index}>
-          <span className="about-row__cell about-row__cell--grow">
-            <i className="about-row__cap">标题</i>
+    <div className="entry-editor-wrap">
+      <span className="settings__field-label">{label}</span>
+      <div className="soc-list">
+        {items.map((it, index) => (
+          <div className="soc-field" key={index}>
+            <InlineColorSelect value={it.color} onChange={(color) => update(index, { color })} />
             <input
               type="text"
-              className="social-links-field__input"
+              className="soc-seg"
               value={it.title}
+              placeholder="标题"
+              aria-label={`第 ${index + 1} 条便签标题`}
               onChange={(e) => update(index, { title: e.target.value })}
             />
-          </span>
-          <span className="about-row__cell about-row__cell--grow">
-            <i className="about-row__cap">副文字</i>
             <input
               type="text"
-              className="social-links-field__input"
+              className="soc-seg"
               value={it.subtitle}
+              placeholder="副文字"
+              aria-label={`第 ${index + 1} 条便签副文字`}
               onChange={(e) => update(index, { subtitle: e.target.value })}
             />
-          </span>
-          <span className="about-row__cell about-row__cell--end">
-            <ColorPicker value={it.color} onChange={(c) => update(index, { color: c })} />
-          </span>
-          <button
-            type="button"
-            className="social-links-field__remove about-row__remove"
-            aria-label="删除此便签"
-            title="删除"
-            onClick={() => replace(items.filter((_, i) => i !== index))}
-          >
-            ×
-          </button>
-        </div>
-      ))}
-    </ListEditorShell>
+            <RemoveRowButton
+              label={`第 ${index + 1} 条便签`}
+              onClick={() => replace(items.filter((_, i) => i !== index))}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="soc-actions">
+        <button
+          type="button"
+          className="soc-add"
+          onClick={() => replace([...items, { title: '', subtitle: '', color: 'yellow' }])}
+        >
+          <span className="soc-add__plus" aria-hidden="true">
+            +
+          </span>{' '}
+          添加便签
+        </button>
+      </div>
+    </div>
   )
 }
 
-/** 技能环行编辑器：每行「名称 + 副标题 + 数值 + 颜色点」，可切批量文本模式 */
+/* ---------------- 技能环编辑器 ---------------- */
+
+/** 技能环：与社交链接/页脚同款分段行输入框（颜色 | 名称 | 副标题 | 数值 | ×） */
 export function SkillsEditor({
   label,
-  hint,
   value,
   onChange,
 }: {
@@ -280,93 +450,75 @@ export function SkillsEditor({
   onChange: (v: string) => void
 }) {
   const items = useMemo(() => parseSkills(value), [value])
-  const [batch, setBatch] = useState(false)
-  const [batchText, setBatchText] = useState('')
-
   const replace = (next: SkillItem[]) => onChange(stringifySkills(next))
   const update = (index: number, patch: Partial<SkillItem>) =>
     replace(items.map((it, i) => (i === index ? { ...it, ...patch } : it)))
 
-  const toggleBatch = () => {
-    if (!batch) setBatchText(skillsToBatch(items))
-    else onChange(stringifySkills(skillsFromBatch(batchText, items)))
-    setBatch(!batch)
-  }
-
   return (
-    <ListEditorShell
-      label={label}
-      hint={hint}
-      batch={batch}
-      batchText={batchText}
-      onBatchText={(t) => {
-        setBatchText(t)
-        onChange(stringifySkills(skillsFromBatch(t, items)))
-      }}
-      emptyText="还没有技能，点击下方按钮添加一条。"
-      addLabel="+ 添加技能"
-      onAdd={() => replace([...items, { label: '', sublabel: '', value: 80, color: '' }])}
-      onToggleBatch={toggleBatch}
-    >
-      {items.map((it, index) => (
-        <div className="social-links-field__row about-row" key={index}>
-          <span className="about-row__cell about-row__cell--grow">
-            <i className="about-row__cap">名称</i>
+    <div className="entry-editor-wrap">
+      <span className="settings__field-label">{label}</span>
+      <div className="soc-list">
+        {items.map((it, index) => (
+          <div className="soc-field" key={index}>
+            <InlineColorSelect value={it.color} onChange={(color) => update(index, { color })} />
             <input
               type="text"
-              className="social-links-field__input"
+              className="soc-seg"
               value={it.label}
+              placeholder="名称"
+              aria-label={`第 ${index + 1} 条技能名称`}
               onChange={(e) => update(index, { label: e.target.value })}
             />
-          </span>
-          <span className="about-row__cell about-row__cell--grow">
-            <i className="about-row__cap">副标题</i>
             <input
               type="text"
-              className="social-links-field__input"
+              className="soc-seg"
               value={it.sublabel}
+              placeholder="副标题"
+              aria-label={`第 ${index + 1} 条技能副标题`}
               onChange={(e) => update(index, { sublabel: e.target.value })}
             />
-          </span>
-          <span className="about-row__cell about-row__cell--num">
-            <i className="about-row__cap">数值</i>
             <input
               type="number"
-              className="social-links-field__input about-row__num"
-              value={it.value}
               min={0}
               max={100}
-              aria-label="数值 0-100"
+              className="soc-seg soc-seg--num"
+              value={it.value}
+              placeholder="0-100"
+              aria-label={`第 ${index + 1} 条技能数值`}
               onChange={(e) => update(index, { value: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
             />
-          </span>
-          <span className="about-row__cell about-row__cell--end">
-            <ColorPicker value={it.color} onChange={(c) => update(index, { color: c })} />
-          </span>
-          <button
-            type="button"
-            className="social-links-field__remove about-row__remove"
-            aria-label="删除此技能"
-            title="删除"
-            onClick={() => replace(items.filter((_, i) => i !== index))}
-          >
-            ×
-          </button>
-        </div>
-      ))}
-    </ListEditorShell>
+            <RemoveRowButton
+              label={`第 ${index + 1} 条技能`}
+              onClick={() => replace(items.filter((_, i) => i !== index))}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="soc-actions">
+        <button
+          type="button"
+          className="soc-add"
+          onClick={() => replace([...items, { label: '', sublabel: '', value: 80, color: 'cyan' }])}
+        >
+          <span className="soc-add__plus" aria-hidden="true">
+            +
+          </span>{' '}
+          添加技能
+        </button>
+      </div>
+    </div>
   )
 }
 
-/** 页脚一行：名称可含空格（前台按最后一个空格切分），链接可留空 */
+/* ---------------- 页脚行编辑器 ---------------- */
+
 interface FooterLine {
   name: string
   href: string
 }
 
 /**
- * 页脚文本 → 行数组。切分规则与前台 parseFooterLines 一致（最后一个空格），
- * 空行直接忽略：新加的空行由组件本地 state 持有，不靠文本里的空行占位。
+ * 页脚文本 → 行数组。切分规则与前台 parseFooterLines 一致（最后一个空格）。
  */
 function parseFooterLines(raw: string): FooterLine[] {
   const out: FooterLine[] = []
@@ -380,15 +532,20 @@ function parseFooterLines(raw: string): FooterLine[] {
   return out
 }
 
-/** 行数组 → 页脚文本：名称与链接都空的行写成空行，前台解析会跳过 */
+/** 行数组 → 页脚文本 */
 function stringifyFooterLines(items: FooterLine[]): string {
   return items.map((it) => [it.name.trim(), it.href.trim()].filter(Boolean).join(' ')).join('\n')
 }
 
-/** 页脚行编辑器：每行「名称 + 链接」，可切批量文本模式（批量文本就是存储格式本身） */
+/** 页脚下拉的预设名称：value 写进存储文本，且全部能被前台 footerIconFor 命中 */
+const FOOTER_PLATFORM_OPTIONS = PLATFORM_OPTIONS.map((p) => ({
+  label: p.label,
+  value: p.value === 'rss' ? 'RSS' : p.label,
+}))
+
+/** 页脚链接行编辑器：与社交链接完全相同的分段输入框 */
 export function FooterLineEditor({
   label,
-  hint,
   value,
   onChange,
 }: {
@@ -397,18 +554,23 @@ export function FooterLineEditor({
   value: string
   onChange: (v: string) => void
 }) {
-  // 行内容以本地 state 为准：文本格式对「名称里正在输入的空格」是有损的
-  // （"QQ " 存成 "QQ"），若每帧从 value 反解，「QQ 交流群」这种带空格的名永远打不出来。
   const [rows, setRows] = useState(() => parseFooterLines(value))
-  const [batch, setBatch] = useState(false)
   const emittedRef = useRef<string | null>(null)
+  const urlInputsRef = useRef<Array<HTMLInputElement | null>>([])
+  const shouldFocusLastRef = useRef(false)
 
-  // value 被外部改写（首次载入、批量文本）才重新反解；自己刚写回的那次跳过
   useEffect(() => {
     if (value === emittedRef.current) return
     emittedRef.current = value
     setRows(parseFooterLines(value))
   }, [value])
+
+  // 新增行后自动聚焦新行的链接栏
+  useEffect(() => {
+    if (!shouldFocusLastRef.current) return
+    shouldFocusLastRef.current = false
+    urlInputsRef.current[rows.length - 1]?.focus()
+  }, [rows.length])
 
   const commit = (next: FooterLine[]) => {
     const text = stringifyFooterLines(next)
@@ -416,55 +578,69 @@ export function FooterLineEditor({
     setRows(next)
     onChange(text)
   }
-  const update = (index: number, patch: Partial<FooterLine>) =>
+
+  const updateRow = (index: number, patch: Partial<FooterLine>) =>
     commit(rows.map((it, i) => (i === index ? { ...it, ...patch } : it)))
 
+  const addRow = () => {
+    shouldFocusLastRef.current = true
+    commit([...rows, { name: FOOTER_PLATFORM_OPTIONS[0].value, href: '' }])
+  }
+
   return (
-    <ListEditorShell
-      label={label}
-      hint={hint}
-      batch={batch}
-      batchText={value}
-      onBatchText={onChange}
-      emptyText="还没有条目，点击下方按钮添加一条。"
-      addLabel="+ 添加一条"
-      batchPlaceholder={'每行一条「名称 链接」：\nBilibili https://space.bilibili.com/1459419286\nRSS /rss.xml'}
-      onAdd={() => commit([...rows, { name: '', href: '' }])}
-      onToggleBatch={() => setBatch(!batch)}
-    >
-      {rows.map((it, index) => (
-        <div className="social-links-field__row about-row" key={index}>
-          <span className="about-row__cell about-row__cell--grow">
-            <i className="about-row__cap">名称</i>
-            <input
-              type="text"
-              className="social-links-field__input"
+    <div className="entry-editor-wrap">
+      <span className="settings__field-label">{label}</span>
+      <div className="soc-list">
+        {rows.map((it, index) => (
+          <div className="soc-field" key={index}>
+            <PlatformDropdown
               value={it.name}
-              placeholder="Bilibili"
-              onChange={(e) => update(index, { name: e.target.value })}
+              iconFor={footerIconFor}
+              options={FOOTER_PLATFORM_OPTIONS}
+              onChange={(name) => updateRow(index, { name })}
             />
-          </span>
-          <span className="about-row__cell about-row__cell--url">
-            <i className="about-row__cap">链接</i>
             <input
+              ref={(el) => {
+                urlInputsRef.current[index] = el
+              }}
               type="text"
-              className="social-links-field__input"
+              className="soc-url"
               value={it.href}
-              placeholder="https://... 或 /rss.xml"
-              onChange={(e) => update(index, { href: e.target.value })}
+              placeholder="https://... 可留空（纯文字标签）"
+              aria-label={`第 ${index + 1} 条链接地址`}
+              onChange={(e) => updateRow(index, { href: e.target.value })}
             />
-          </span>
-          <button
-            type="button"
-            className="social-links-field__remove about-row__remove"
-            aria-label="删除此条"
-            title="删除"
-            onClick={() => commit(rows.filter((_, i) => i !== index))}
-          >
-            ×
-          </button>
-        </div>
-      ))}
-    </ListEditorShell>
+            <button
+              type="button"
+              className="soc-remove"
+              onClick={() => commit(rows.filter((_, i) => i !== index))}
+              title={`删除 ${it.name || '此条'}`}
+              aria-label={`删除第 ${index + 1} 条`}
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        ))}
+      </div>
+      <div className="soc-actions">
+        <button type="button" className="soc-add" onClick={addRow}>
+          <span className="soc-add__plus" aria-hidden="true">
+            +
+          </span>{' '}
+          添加{label.replace(/^页脚/, '') || '链接'}
+        </button>
+      </div>
+    </div>
   )
 }
