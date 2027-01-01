@@ -10,6 +10,7 @@ import { safeHref } from 'cloud-blog/shared/html-safety'
 import { siteAgeElapsed } from 'cloud-blog/shared/site-age'
 import { buildSiteStats } from 'cloud-blog/shared/site-stats'
 import { hasIcon } from 'cloud-blog/shared/icon-paths'
+import { NOTE_TALK_PLACEHOLDER, noteTalkLines } from 'cloud-blog/shared/note-talk'
 import {
   formatDate,
   sortPosts,
@@ -421,12 +422,28 @@ export function renderPostList(posts: MdEntry[], compact = false): string {
   return posts.map((p) => renderPostSummary(p, { compact })).join('')
 }
 
+/**
+ * 首页「说说」轮播条（锚点 index.astro 的 ul.talk-list[data-sync-block="notesTalk"] 的 innerHTML）。
+ *
+ * 已发布随笔按日期倒序全部输出成 <li>，由前台脚本逐条轮播；没有随笔时输出占位句。
+ * 文案提取共用 packages/shared/note-talk.ts（与 index.astro 构建期输出同源，防两套模板漂移）。
+ */
+export function renderNotesTalk(notes: MdEntry[]): string {
+  const lines = noteTalkLines(notes)
+  if (lines.length === 0) {
+    return `<li class="item is-active"><span class="talk-text">${escapeHtml(NOTE_TALK_PLACEHOLDER)}</span></li>`
+  }
+  return lines
+    .map((line, i) => `<li class="item${i === 0 ? ' is-active' : ''}"><span class="talk-text">${escapeHtml(line)}</span></li>`)
+    .join('')
+}
+
 // ---------------------------------------------------------------------------
 // 随笔页（notes.astro）
 // ---------------------------------------------------------------------------
 
 export async function homeBlocks(ctx: SyncData): Promise<Record<string, string | null>> {
-  const { posts, settings } = ctx
+  const { posts, notes, settings } = ctx
   const sorted = sortPosts(posts)
   const featured = sorted.filter((p) => Number(p.data.sticky ?? 0) > 0)
   // 与前台 index.astro 保持一致：latestPosts 输出**全量**，
@@ -449,6 +466,7 @@ export async function homeBlocks(ctx: SyncData): Promise<Record<string, string |
     heroCard: renderHeroCard(hero, socials, avatar, authorName),
     heroPicks: renderHeroPicks(heroPicks),
     latestPosts: latest.map((p) => renderHomePostCard(p)).join(''),
+    notesTalk: renderNotesTalk(notes),
     heroCount: `全部 ${posts.length} 篇`,
     siteAge: renderSiteAge(settings, sorted),
   }

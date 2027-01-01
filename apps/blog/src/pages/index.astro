@@ -26,6 +26,9 @@ import {
 } from '../lib/posts';
 import { supabaseImageTransform } from 'cloud-blog/shared/post-utils';
 import { siteIconUrl } from 'cloud-blog/shared/site-icon';
+import { NOTE_TALK_PLACEHOLDER, noteTalkLines } from 'cloud-blog/shared/note-talk';
+
+const talkLines = noteTalkLines(await getCollection("notes"));
 
 const posts = sortPosts(await getCollection("posts"));
 const featuredPosts = posts.filter((post) => (post.data.sticky ?? 0) > 0);
@@ -94,7 +97,7 @@ const authorName = settings?.siteAuthor || hero.name || siteName;
       </div>
     </section>
 
-    {/* ===== 说说占位（样式先做好，功能后续接入） ===== */}
+    {/* ===== 说说轮播：有已发布随笔时逐条轮播（全部），没有时显示占位句 ===== */}
     <section id="bber-talk" class="pb-6" aria-label="说说">
       <a href="/notes" class="talk-card app-card-interactive app-card-glow card-glow group/talk relative block overflow-hidden rounded-2xl border border-border/25 bg-[var(--card-bg)] py-2 pr-3 pl-2 backdrop-blur-sm hover:border-accent/40 hover:bg-accent/5 hover:shadow-lg hover:shadow-accent/10 focus-visible:ring-2 focus-visible:ring-accent/45 sm:py-2.5 sm:pr-4 sm:pl-2.5">
         <div class="card-glow-effect" aria-hidden="true"></div>
@@ -102,8 +105,8 @@ const authorName = settings?.siteAuthor || hero.name || siteName;
           <span class="talk-icon inline-flex size-8 shrink-0 items-center justify-center rounded-xl border border-border/25 bg-[var(--card-bg)] text-foreground/70 transition-colors duration-300 group-hover/talk:border-accent/25 group-hover/talk:bg-accent/10 group-hover/talk:text-accent">
             <i class="fa-regular fa-comment-dots text-sm leading-none" aria-hidden="true"></i>
           </span>
-          <div class="talk-viewport min-w-0 flex-1" aria-live="polite">
-            <ul class="talk-list"><li class="item is-active">记录生活与思考的碎片…</li></ul>
+          <div class="talk-viewport min-w-0 flex-1">
+            <ul class="talk-list" data-sync-block="notesTalk">{talkLines.length > 0 ? talkLines.map((line, i) => <li class={i === 0 ? "item is-active" : "item"}><span class="talk-text">{line}</span></li>) : <li class="item is-active"><span class="talk-text">{NOTE_TALK_PLACEHOLDER}</span></li>}</ul>
           </div>
           <i class="fa-solid fa-arrow-right shrink-0 text-sm leading-none text-foreground/35 transition-all duration-300 group-hover/talk:translate-x-0.5 group-hover/talk:text-accent" aria-hidden="true"></i>
         </div>
@@ -212,6 +215,77 @@ const authorName = settings?.siteAuthor || hero.name || siteName;
       document.addEventListener("blog:sync-updated", onSync);
       apply();
       window.__blogHomeMoreCleanup = () => { document.removeEventListener("blog:sync-updated", onSync); button.remove(); };
+    })();
+  </script>
+
+  <script is:inline data-astro-rerun>
+    // ── 首页「说说」轮播：有随笔时每 4.2s 翻到下一条（悬停/聚焦暂停，偏好减少动效时不自动翻），
+    //    只有一条（无随笔的占位句）时不启动定时器；blog-sync 替换区块后通过事件重新初始化。──
+    (() => {
+      window.__blogTalkCleanup?.();
+      const root = document.getElementById("bber-talk");
+      if (!root) return;
+      const INTERVAL = 4200;
+      const LEAVE_MS = 580; // 与 .talk-list .item 的 transition 时长对齐
+      const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+      let index = 0;
+      let timer = 0;
+      let leaveTimer = 0;
+
+      const items = () => Array.from(root.querySelectorAll(".talk-list > .item"));
+      const clearTimer = () => { if (timer) { window.clearInterval(timer); timer = 0; } };
+      const mark = () => {
+        items().forEach((el, i) => {
+          const active = i === index;
+          el.classList.toggle("is-active", active);
+          if (active) el.removeAttribute("aria-hidden");
+          else el.setAttribute("aria-hidden", "true");
+        });
+      };
+      const show = (next) => {
+        const list = items();
+        if (!list.length) return;
+        const prev = list[index];
+        index = ((next % list.length) + list.length) % list.length;
+        const cur = list[index];
+        if (prev && prev !== cur) {
+          prev.classList.remove("is-active");
+          prev.classList.add("is-leaving");
+          window.clearTimeout(leaveTimer);
+          leaveTimer = window.setTimeout(() => prev.classList.remove("is-leaving"), LEAVE_MS);
+        }
+        if (cur) cur.classList.remove("is-leaving");
+        mark();
+      };
+      const start = () => {
+        clearTimer();
+        index = 0;
+        items().forEach((el) => el.classList.remove("is-leaving"));
+        mark();
+        if (!reduceMotion && items().length > 1) timer = window.setInterval(() => show(index + 1), INTERVAL);
+      };
+      const pause = () => clearTimer();
+      const resume = () => {
+        if (!timer && !reduceMotion && items().length > 1) timer = window.setInterval(() => show(index + 1), INTERVAL);
+      };
+      const onSync = () => start();
+
+      root.addEventListener("mouseenter", pause);
+      root.addEventListener("mouseleave", resume);
+      root.addEventListener("focusin", pause);
+      root.addEventListener("focusout", resume);
+      document.addEventListener("blog:sync-updated", onSync);
+      start();
+
+      window.__blogTalkCleanup = () => {
+        clearTimer();
+        window.clearTimeout(leaveTimer);
+        document.removeEventListener("blog:sync-updated", onSync);
+        root.removeEventListener("mouseenter", pause);
+        root.removeEventListener("mouseleave", resume);
+        root.removeEventListener("focusin", pause);
+        root.removeEventListener("focusout", resume);
+      };
     })();
   </script>
 
