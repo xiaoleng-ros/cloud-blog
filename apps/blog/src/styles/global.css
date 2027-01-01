@@ -6904,3 +6904,36 @@ body.fuse-about .proj__tags small {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- 页脚动物插画（滚动时贴在视口底边） ----------
+ * 放在 body 末尾（Footer 之后），sticky + bottom:0：
+ *   - 页脚还没滚到视口里时，插画贴在屏幕底边，像从屏幕下沿探头；
+ *   - 滚到页面最底后，它回到文档流末尾（页脚版权栏下方）正常落位。
+ * 为什么必须挂在 body 而不是 footer 内部：sticky 受包含块约束，放 footer 里时
+ * 页脚没进入视口就粘不住。纯装饰：pointer-events:none 不挡点击。 */
+.footer-animals {
+  position: sticky;
+  bottom: 0;
+  z-index: 15;
+  flex: none;
+  width: 100%;
+  line-height: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.footer-animals img {
+  display: block;
+  width: 100%;
+  /* 高度按视口收放：矮屏不占太多，宽屏封顶 148px（约 1220px 宽），
+     用 contain + 底部对齐保证整条队伍完整显示、不被裁切 */
+  height: clamp(72px, 11vh, 148px);
+  object-fit: contain;
+  object-position: center bottom;
+  margin: 0 auto;
+}
+
+/* 暗色下压一点亮度，避免彩色玩偶在深色背景上过亮 */
+html[data-theme='dark'] .footer-animals img {
+  filter: brightness(0.9) saturate(0.95);
+}

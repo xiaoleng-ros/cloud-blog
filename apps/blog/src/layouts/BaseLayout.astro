@@ -615,6 +615,12 @@ const routeMotion = {
       <slot />
     </main>
     <Footer />
+    {/* 页脚动物插画：贴在视口底部（sticky），滚到页面最底后落回页脚下方。
+        必须挂在 body 下而不是 Footer 内部：sticky 受包含块约束，放在 footer 里时
+        页脚还没进入视口就粘不住；放在数据同步锚点之外也不受 blog-sync 影响。 */}
+    <div class="footer-animals" aria-hidden="true">
+      <img src="/images/footer-animals.webp" alt="" width="1948" height="236" loading="lazy" decoding="async" />
+    </div>
     <MusicPlayer />
     <button type="button" class="to-top" data-to-top aria-label="回到顶部">
       {/* 外圈进度环：随阅读进度填充，兼作「已读到哪儿」的提示 */}
