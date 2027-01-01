@@ -74,5 +74,8 @@ pnpm-debug.log*
 # 代码注释只能解释局部，跨模块的取舍与踩坑经验会随文件重写一起消失，必须入库。
 !docs/adr/**
 
+# 本地备份产物（backup.mjs 默认输出目录，含敏感数据，禁止入库）
+apps/cms/.backup/
+
 # Waline 表情图包：dev/build 启动时从 node_modules 落盘，运行时产物不入库
 apps/blog/public/waline-emojis/

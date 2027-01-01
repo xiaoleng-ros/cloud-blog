@@ -37,7 +37,9 @@
     "dev:cms:warm": "npm run dev:warm --workspace=apps/cms",
     "build:blog": "npm run build --workspace=apps/blog",
     "build:cms": "npm run build --workspace=apps/cms",
-    "preview:blog": "npm run preview --workspace=apps/blog"
+    "preview:blog": "npm run preview --workspace=apps/blog",
+    "backup": "node apps/cms/scripts/backup.mjs",
+    "uptime": "node apps/cms/scripts/uptime-check.mjs"
   },
   "dependencies": {
     "patch-package": "^8.0.0"

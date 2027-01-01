@@ -338,6 +338,41 @@ curl -s -D - -o /dev/null -H 'accept-encoding: br, gzip' https://blog.iceuu.icu/
 
 ---
 
+## 🛟 运维：备份与探活（GitHub Actions）
+
+数据只在东京 Supabase 一份（免费层没有 PITR / 自动备份），媒体也只在同一个 Storage 桶里。
+两条工作流补上这块保险：
+
+| 工作流                      | 频率                     | 做什么                                                                                     |
+| --------------------------- | ------------------------ | ------------------------------------------------------------------------------------------ |
+| `.github/workflows/backup.yml` | 每周一 04:10（北京时间） | `apps/cms/scripts/backup.mjs` 全量导出 Postgres `public` 全部表 + 媒体文件，**AES-256-GCM 加密**后作为 artifact 保留 90 天 |
+| `.github/workflows/uptime.yml` | 每 10 分钟               | `apps/cms/scripts/uptime-check.mjs` 探活 `/`、`/api/blog-sync?digest=1`、`/about`（可选 `/api/health`）；失败则 job 变红（GitHub 自动邮件）+ 可选 webhook 告警 |
+
+**要在 GitHub 上配的 Secrets**（Settings → Secrets and variables → Actions）：
+
+| Secret | 用途 |
+| --- | --- |
+| `POSTGRES_URL` | Supabase 连接串（与线上 CMS 同一份；备份与探活不需要 `PAYLOAD_SECRET`） |
+| `SUPABASE_S3_ACCESS_KEY_ID` / `SUPABASE_S3_SECRET_ACCESS_KEY` | Storage S3 接入密钥（媒体备份用） |
+| `SUPABASE_BUCKET` | 如 `blog-media` |
+| `SUPABASE_PROJECT_REF` | 项目 ref，用于推导 S3 endpoint（也可另配 `SUPABASE_S3_ENDPOINT`） |
+| `BACKUP_PASSPHRASE` | 备份加密口令（≥12 位）。**另存一份**——丢了就解不开备份 |
+| `HEALTH_TOKEN`（可选） | 与线上 CMS 的 `HEALTH_TOKEN` 一致时，探活会一并检查 `/api/health` |
+| `ALERT_WEBHOOK_URL`（可选） | 飞书机器人 webhook 等，探活失败时额外推送一条 |
+
+- **为什么必须加密**：本仓库是公开仓库，Actions artifact 有读权限的人都能下载；备份里含用户密码哈希、评论 IP、站点设置等敏感数据。
+- **定时任务只在默认分支 `main` 上生效**，提交到 `dev` 不会触发；首次需要先把两条工作流合并到 `main`，并配好上面的 Secrets（缺 Secrets 时 backup job 会直接报缺哪些项）。
+- 本地想手动备份（输出到 `apps/cms/.backup/`，已 gitignore）：
+  ```bash
+  node apps/cms/scripts/backup.mjs                 # 明文，含敏感数据，用完记得删
+  BACKUP_PASSPHRASE=xxx node apps/cms/scripts/backup.mjs --encrypt
+  BACKUP_PASSPHRASE=xxx node apps/cms/scripts/backup.mjs --decrypt apps/cms/.backup/cloud-blog-backup-<时间>.json.gz.enc
+  node apps/cms/scripts/uptime-check.mjs           # 本机探活一次线上
+  ```
+- 备份是逻辑导出（JSON，含 `meta` 行数与媒体 base64），用于灾难恢复时按表回填或人工取数，**不是**直接 `psql < dump.sql` 的物理备份。
+
+---
+
 ## 🛡️ 安全基线：CSP 现在是 Report-Only
 
 全站已下发 `Content-Security-Policy-Report-Only`，**观察模式，不拦截任何请求**。后台

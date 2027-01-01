@@ -1,0 +1,46 @@
+# 线上探活：每 10 分钟从 GitHub runner 检查关键公开链路。
+#
+# 检查内容见 apps/cms/scripts/uptime-check.mjs：
+#   首页 /、同步接口 /api/blog-sync?digest=1（验证 Payload + 数据库活着）、/about，
+#   以及配置了 HEALTH_TOKEN 时的 /api/health。
+#
+# 告警方式：
+#   - 失败时 job 变红，GitHub 默认会给仓库主人发邮件（零配置）；
+#   - 可选：配置 ALERT_WEBHOOK_URL secret（飞书机器人 webhook 或任意 webhook）会额外 POST 一条。
+#   - 可选：配置 HEALTH_TOKEN secret 则一并检查 /api/health（要求与线上 CMS 的 HEALTH_TOKEN 一致）。
+#
+# 注意：定时任务（schedule）只在默认分支（main）上生效；提交到 dev 不会触发。
+# 公共仓库的 Actions 分钟数不限，私有仓库每 10 分钟一次每月约 4300 次 × 1 分钟，会超免费额度。
+name: Uptime
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 检出
+        uses: actions/checkout@v4
+
+      - name: 安装 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # 探活脚本只用 Node 内置 fetch，不需要 npm install
+      - name: 探活
+        env:
+          SITE_URL: https://blog.iceuu.icu
+          HEALTH_TOKEN: ${{ secrets.HEALTH_TOKEN }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: node apps/cms/scripts/uptime-check.mjs
