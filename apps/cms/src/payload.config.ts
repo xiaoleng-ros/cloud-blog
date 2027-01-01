@@ -320,11 +320,12 @@ const PG_SSL_INSECURE = process.env.PG_SSL_INSECURE === '1'
 // 而旧实例因为连接永不归还，故障不会自愈。
 //
 // 生产改成 5：给两个实例留出余量（2 × 5 = 10 < 15），第三个实例也还挤得下。
-// 本地仍是 3（单实例、无并发预算压力）。
+// 本地给 4：本地只 1 个实例，10 + 4 = 14 仍在会话池 15 的配额内；进后台首屏并发 ~8 个
+// 查询，池子 3 条时要排 3 轮（实测每个接口 1.5~2.7s），4 条降到 2 轮。
 const PG_POOL_MAX = (() => {
   const raw = Number(process.env.PG_POOL_MAX)
   if (Number.isFinite(raw) && raw > 0) return raw
-  return IS_PRODUCTION ? 5 : 3
+  return IS_PRODUCTION ? 5 : 4
 })()
 
 /**
@@ -336,12 +337,19 @@ const PG_POOL_MAX = (() => {
  *
  * 但这个取舍在会话池上不成立 —— 详见上面 PG_POOL_MAX 的事故说明：连接不还，
  * 别的实例就拿不到。生产必须给一个有限值：活跃期连接照样复用，静默 30s 后归还，
- * 让滚动发布和冷启动有多余的池子预算。本地仍保留 0（只有一个实例，无竞争）。
+ * 让滚动发布和冷启动有多余的池子预算。
+ *
+ * 本地也要 30s（2027-01-01 实测）：原来本地留 0（永不回收），但 Supavisor 会在连接
+ * 空闲一段时间后从服务端切断它，池里留下死连接 —— 放着不动一段时间后再点后台，
+ * 首个请求拿到死连接直接报 `Connection terminated unexpectedly`（dev 日志里
+ * /api/blog-sync 500 的 cause 就是它）或卡到超时，刷新/再点一次才重建连接恢复。
+ * 30s 回收由客户端主动关闭，不会拿到已死的连接；代价是静默 >30s 后首个请求重付
+ * 一次握手（~1s），比整页没反应好得多。
  */
 const PG_IDLE_TIMEOUT_MS = (() => {
   const raw = Number(process.env.PG_IDLE_TIMEOUT_MS)
   if (Number.isFinite(raw) && raw >= 0) return raw
-  return IS_PRODUCTION ? 30_000 : 0
+  return 30_000
 })()
 
 /**
