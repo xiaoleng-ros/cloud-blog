@@ -30,6 +30,9 @@ apps/blog/repro-vite.mjs
 apps/cms/public/*
 !apps/cms/public/cloud-icons/
 !apps/cms/public/cloud-icons/**
+# AI 平台 logo 是源码素材（AiPlatformDialog.tsx 直接 import），必须入库
+!apps/cms/public/ai-logos/
+!apps/cms/public/ai-logos/**
 
 # Local environment
 .env
