@@ -42,7 +42,7 @@
 ### 1️⃣ 内容架构：从本地 Markdown → Payload CMS 唯一数据源
 
 - clay-blog 原本以本地 Markdown / JSON 为内容源；本项目新增 `apps/cms`（Payload CMS 3 + Next.js 16），把**文章、随笔、项目、分类、标签、媒体、用户、站点设置、导航**全部收进后台，前台不再维护本地内容文件。
-- 提供一次性迁移脚本 `apps/cms/src/scripts/import-markdown.ts`，把历史 Markdown 导入后台；日常维护全在后台完成。
+- 历史 Markdown 已一次性迁入后台，之后所有内容维护都在后台完成，前台不再有本地内容文件。
 - 新增 Waline 评论系统（自写 `waline-server.ts`，直连 Supabase，含点踩字段迁移与反垃圾）。
 
 ### 2️⃣ 实时性：后台改了，前台立即生效（无需重新部署）
@@ -109,7 +109,7 @@ cloud/
 │   │   │       └── posts.ts                    # 站点信息与文章排序等工具
 │   │   ├── public/                             # 静态资源
 │   │   │   ├── fuse/                           # Fuse 设计系统（复刻 blog.liushen.fun）
-│   │   │   └── images/footer-animals.png       # 页脚插画（来自 ThriveX，见来源说明）
+│   │   │   └── images/footer-animals.webp      # 页脚插画（来自 ThriveX，见来源说明）
 │   │   ├── patches/                            # astro 本地开发补丁（中文路径编码）
 │   │   ├── package.json                        # 独立依赖 + lockfile
 │   │   ├── .env.example                        # 站点环境变量示例
@@ -435,7 +435,6 @@ curl -s -H "x-csp-token: $CSP_REPORT_TOKEN" https://blog.iceuu.icu/api/csp-repor
 | `apps/cms/scripts/verify-render-parity.mjs`  | 42 个页面用例比对渲染输出与基线是否逐字相同（`npm run verify:render`，CI 与构建均执行；`--update` 重算基线）           |
 | `apps/cms/scripts/warmup.mjs`                | 部署后 / 开发期预热后台接口                                                                                            |
 | `apps/cms/scripts/pg.mjs`                    | 本地绿色版 Postgres 的 `start` / `stop` / `status`                                                                     |
-| `apps/cms/src/scripts/import-markdown.ts`    | 把历史 `apps/blog/src/content` 的 Markdown 导入后台（`npm run import:data`），用于一次性数据迁移，日常维护均在后台完成 |
 | `npm run typecheck`                          | 两个应用的类型检查（`astro check` + `tsc --noEmit`）                                                                   |
 | `npm test`                                   | `node:test` 单元测试（净化白名单 / 评论渲染 / 播放器纯逻辑，安全关键路径）                                             |
 | `npm run lint`                               | ESLint 检查（`lint:fix` 自动修复），CI 零告警门禁                                                                      |

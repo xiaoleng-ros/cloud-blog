@@ -19,7 +19,6 @@
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
-    "import:data": "cross-env NODE_OPTIONS=--no-deprecation npx tsx src/scripts/import-markdown.ts",
     "warmup": "node scripts/warmup.mjs",
     "verify:html-inject": "node scripts/verify-html-inject.mjs",
     "prerender:blog": "node scripts/prerender-blog-shells.mjs",

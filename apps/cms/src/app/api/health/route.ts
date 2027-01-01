@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { resolvePgTls } from '../../../lib/pg-tls'
 import { resolveStorageConfig, refFromUrl } from '../../../lib/supabase-storage'
 
-// 临时诊断端点（问题定位后可删除）：
+// 运维诊断端点（线上配置了 HEALTH_TOKEN 时按 token 放行、无 token 一律 404；uptime 工作流可选调用）：
 // EdgeOne 函数容器里拿不到交互式日志，这个端点把三类定位信息直接吐进 HTTP 响应：
 //   1. cwd 与「外壳目录」各候选路径是否存在 —— 定位「静态层有外壳、函数容器里没有」的打包差异
 //   2. 关键环境变量「是否被注入进程」（只报 true/false，不回显值）
