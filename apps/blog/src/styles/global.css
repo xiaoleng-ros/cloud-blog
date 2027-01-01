@@ -24,8 +24,10 @@
   --accent-soft: #f1e7cf;
   --accent-line: rgba(58, 50, 38, 0.3);
   /* 参考图中「林一」名字高亮为粉色，品牌强调色同步偏粉 */
-  /* 蓝色玻璃/文档页统一的天空蓝主色（原多处硬编码已收敛到此 token） */
-  --glass-blue: var(--glass-blue);
+  /* 蓝色玻璃/文档页统一的天空蓝主色（原多处硬编码已收敛到此 token）。
+     注意：必须写成字面量，888f2c8 全量替换时误把定义行也换成 var(--glass-blue)，
+     自引用构成循环 → 变量 guaranteed-invalid → 流量卡图表 fill 回退 SVG 默认黑色。 */
+  --glass-blue: #38bdf8;
   --brand: #e85a7a;
   --brand-soft: rgba(232, 90, 122, 0.13);
   /* 品牌色的「文字版」。--brand / --sticky-* 是按色块设计的：它们铺在标签、
